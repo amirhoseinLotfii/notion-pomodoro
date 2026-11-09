@@ -1,41 +1,98 @@
 <Window x:Class="NotionPomodoro.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="تایمر پومودورو نوشن" Height="590" Width="560" MinHeight="520" MinWidth="500"
-        WindowStartupLocation="CenterScreen" FlowDirection="RightToLeft" Background="#F4F5F7" FontFamily="Segoe UI">
-    <Grid Margin="18">
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <StackPanel Grid.Row="0">
-            <TextBlock Text="تمرکز با تسک‌های نوشن" FontSize="23" FontWeight="Bold" Foreground="#172033"/>
-            <TextBlock Text="ثبت نشست در دیتابیس‌های موجود · حالت آزمایشی Test" Margin="0,4,0,0" Foreground="#596579"/>
-        </StackPanel>
-        <Border Grid.Row="1" Margin="0,16,0,12" Padding="12" CornerRadius="10" Background="White">
+        Title="Notion Pomodoro" Uid="window.main" Icon="pack://application:,,,/Assets/NotionPomodoro.png"
+        Height="690" Width="800" MinHeight="630" MinWidth="700"
+        WindowStartupLocation="CenterScreen" FlowDirection="LeftToRight"
+        Background="#F3F6FB" FontFamily="Segoe UI" FontSize="14"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="2,0,2,22">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Width="50" Height="50" CornerRadius="15" Background="#E8EEFF" VerticalAlignment="Center">
+                <Image Source="pack://application:,,,/Assets/NotionPomodoro.png" Width="39" Height="39" Stretch="Uniform" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+            <TextBlock Uid="main.heading" Text="Focus with Notion tasks" FontSize="24" FontWeight="Bold" Foreground="#17243A" />
+            <TextBlock Uid="main.subtitle" Text="One focus block at a time. Progress is saved to Notion." Margin="0,4,0,0" Foreground="#718096" />
+            </StackPanel>
+            <Border Grid.Column="2" Background="#E7F7F1" CornerRadius="20" Padding="12,7" VerticalAlignment="Center" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="#35A889" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock x:Name="ConnectionLabel" Uid="main.connection" Text="Notion" FontSize="12" FontWeight="SemiBold" Foreground="#267B64" />
+                </StackPanel>
+            </Border>
+            <Button x:Name="SettingsButton" Uid="main.settings" Grid.Column="3" Content="Settings" Style="{StaticResource QuietButton}" Padding="14,10" VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="17" Padding="18" Margin="0,0,0,18">
             <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0"><TextBlock Text="تسک / واگذاری" Margin="0,0,0,5"/><ComboBox x:Name="TaskPicker" Height="35" DisplayMemberPath="Display"/></StackPanel>
-                <StackPanel Grid.Column="1" Margin="8,0,0,0"><TextBlock Text="تمرکز (دقیقه)" Margin="0,0,0,5"/><TextBox x:Name="FocusBox" Height="35" Text="25" VerticalContentAlignment="Center"/></StackPanel>
-                <StackPanel Grid.Column="2" Margin="8,0,0,0"><TextBlock Text="استراحت" Margin="0,0,0,5"/><TextBox x:Name="BreakBox" Height="35" Text="5" VerticalContentAlignment="Center"/></StackPanel>
-                <Button x:Name="LoadButton" Grid.Column="3" Content="بارگذاری" Height="35" Margin="8,21,0,0" Padding="12,0"/>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
+                    <TextBlock Uid="main.days" Text="Tasks by day" FontSize="12" FontWeight="SemiBold" Foreground="#718096" VerticalAlignment="Center" Margin="1,0,12,0" />
+                    <Button x:Name="PreviousDayButton" Uid="main.previous" Content="‹ Previous" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
+                    <Button x:Name="YesterdayButton" Uid="main.yesterday" Content="Yesterday" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
+                    <Button x:Name="TodayButton" Uid="main.today" Content="Today" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
+                    <TextBlock x:Name="SelectedDateLabel" Uid="main.selectedday" Text="Selected day" FontSize="12" FontWeight="SemiBold" Foreground="#4263EB" VerticalAlignment="Center" Margin="12,0,2,0" />
+                    <Button x:Name="NextDayButton" Uid="main.next" Content="Next ›" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
+                </DockPanel>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <TextBlock Uid="main.tasklabel" Text="Task and assignment" FontSize="12" FontWeight="SemiBold" Foreground="#718096" Margin="1,0,0,7" />
+                        <ComboBox x:Name="TaskPicker" Height="48" ToolTip="Select an assignment" AutomationProperties.Name="Task or assignment" />
+                    </StackPanel>
+                    <Button x:Name="LoadButton" Uid="main.load" Grid.Column="1" Content="Load tasks" Style="{StaticResource PrimaryButton}" Height="48" Margin="5,20,0,0" Padding="18,0" />
+                </Grid>
             </Grid>
         </Border>
-        <Border Grid.Row="2" CornerRadius="14" Background="White" Padding="20">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock x:Name="StateLabel" Text="آماده" FontSize="17" Foreground="#596579" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="Clock" Text="25:00" FontSize="72" FontWeight="SemiBold" Foreground="#172033" Margin="0,8,0,18" HorizontalAlignment="Center"/>
-                <WrapPanel HorizontalAlignment="Center">
-                    <Button x:Name="StartFocus" Content="شروع تمرکز" MinWidth="110" Height="40"/>
-                    <Button x:Name="StartBreak" Content="شروع استراحت" MinWidth="110" Height="40"/>
-                    <Button x:Name="PauseButton" Content="مکث" MinWidth="75" Height="40" IsEnabled="False"/>
-                    <Button x:Name="StopButton" Content="پایان" MinWidth="75" Height="40" IsEnabled="False"/>
-                    <Button x:Name="SkipButton" Content="ردکردن" MinWidth="75" Height="40" IsEnabled="False"/>
-                </WrapPanel>
-                <TextBlock Text="توقف، زمان خالص این بازه را ثبت می‌کند." Foreground="#7A8495" Margin="0,16,0,0" HorizontalAlignment="Center"/>
-            </StackPanel>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="22" Padding="28">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <StackPanel Grid.Row="0" HorizontalAlignment="Center">
+                    <TextBlock x:Name="StateLabel" Uid="main.ready" Text="Ready?" FontSize="15" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center" />
+                </StackPanel>
+                <Grid Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,10">
+                    <Ellipse Width="230" Height="230" Fill="#F7F9FE" Stroke="#E9EEFA" StrokeThickness="12" />
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Uid="main.remaining" Text="Time remaining" FontSize="12" Foreground="#718096" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="Clock" Text="25:00" FontSize="62" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#17243A" Margin="0,2,0,0" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DurationSummary" Uid="main.duration" Text="Focus 25 min  ·  Break 5 min" FontSize="11" Foreground="#8995A8" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Grid.Row="2" HorizontalAlignment="Center">
+                    <WrapPanel HorizontalAlignment="Center">
+                        <Button x:Name="StartFocus" Uid="main.startfocus" Content="Start focus" Style="{StaticResource PrimaryButton}" MinWidth="128" Height="46" />
+                        <Button x:Name="StartBreak" Uid="main.startbreak" Content="Start break" MinWidth="128" Height="46" />
+                        <Button x:Name="PauseButton" Uid="main.pause" Content="Pause" MinWidth="82" Height="46" IsEnabled="False" />
+                        <Button x:Name="StopButton" Uid="main.finish" Content="Finish" MinWidth="82" Height="46" IsEnabled="False" />
+                        <Button x:Name="SkipButton" Uid="main.skip" Content="Skip" Style="{StaticResource QuietButton}" MinWidth="82" Height="46" IsEnabled="False" />
+                    </WrapPanel>
+                    <TextBlock Uid="main.finishhint" Text="Finish to save the active time for this block." FontSize="12" Foreground="#718096" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Grid>
         </Border>
-        <DockPanel Grid.Row="3" Margin="2,12,2,0">
-            <TextBlock x:Name="StatusText" Text="برای اتصال، توکن داخلی Notion را تنظیم کنید." Foreground="#596579" VerticalAlignment="Center" TextWrapping="Wrap"/>
-            <Button x:Name="LogoutButton" Content="خروج از حساب" DockPanel.Dock="Left" Padding="12,6" Visibility="Collapsed"/>
-            <Button x:Name="SettingsButton" Content="تنظیم توکن" DockPanel.Dock="Left" Padding="12,6"/>
-        </DockPanel>
+
+        <Grid Grid.Row="3" Margin="3,16,3,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#A0AEC0" VerticalAlignment="Top" Margin="0,5,8,0" />
+                <TextBlock x:Name="StatusText" Uid="main.connecthint" Text="Connect Notion and load your assignments to begin." Foreground="#718096" FontSize="12" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Uid="main.savedhint" Grid.Column="1" Text="Focus blocks are saved to Notion" Foreground="#8995A8" FontSize="11" VerticalAlignment="Center" />
+        </Grid>
     </Grid>
 </Window>

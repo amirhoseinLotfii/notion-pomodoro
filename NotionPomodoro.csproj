@@ -7,10 +7,16 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>NotionPomodoro</AssemblyName>
     <RootNamespace>NotionPomodoro</RootNamespace>
+    <ApplicationIcon>Assets\NotionPomodoro.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\NotionPomodoro.png" />
+  </ItemGroup>
 </Project>

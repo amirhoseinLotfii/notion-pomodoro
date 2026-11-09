@@ -20,7 +20,7 @@ public sealed class NotionClient : IDisposable
         _http.DefaultRequestHeaders.Add("Notion-Version", Version);
     }
 
-    public async Task<List<TaskAssignment>> GetActiveAssignmentsAsync(CancellationToken cancellationToken = default)
+    public async Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime selectedDate, CancellationToken cancellationToken = default)
     {
         var assignments = new List<TaskAssignment>();
         string? cursor = null;
@@ -35,10 +35,17 @@ public sealed class NotionClient : IDisposable
                 var properties = page.GetProperty("properties");
                 var status = GetSelect(properties, "Status");
                 if (GetBool(properties, "Archived") || status is "Done" or "Cancelled") continue;
+                var plannedStart = GetDate(properties, "Planned Start");
+                var assignmentDate = plannedStart ?? GetDate(properties, "Due Date");
+                if (assignmentDate is null || assignmentDate.Value.ToLocalTime().Date != selectedDate.Date) continue;
                 var taskIds = GetRelations(properties, "Task");
                 if (taskIds.Count == 0) continue;
-                using var task = await GetPageAsync(taskIds[0], cancellationToken);
+                var taskPageId = taskIds[0];
+                using var task = await GetPageAsync(taskPageId, cancellationToken);
                 var taskName = GetTitle(task.RootElement.GetProperty("properties"));
+                var taskUrl = task.RootElement.TryGetProperty("url", out var urlValue)
+                    ? urlValue.GetString() ?? $"https://www.notion.so/{taskPageId.Replace("-", "", StringComparison.Ordinal)}"
+                    : $"https://www.notion.so/{taskPageId.Replace("-", "", StringComparison.Ordinal)}";
                 var subtasks = new List<string>();
                 var taskProperties = task.RootElement.GetProperty("properties");
                 foreach (var childId in GetRelations(taskProperties, "Subtasks"))
@@ -51,12 +58,24 @@ public sealed class NotionClient : IDisposable
                     catch (HttpRequestException) { }
                 }
                 var projects = GetRelations(properties, "Project");
-                var display = subtasks.Count == 0 ? taskName : $"{taskName}  ·  زیرتسک‌ها: {string.Join("، ", subtasks)}";
-                assignments.Add(new TaskAssignment(page.GetProperty("id").GetString()!, taskName, GetTitle(properties), projects.FirstOrDefault(), display));
+                var assignmentId = page.GetProperty("id").GetString()!;
+                var assignmentName = GetTitle(properties);
+                var label = string.Equals(assignmentName, taskName, StringComparison.OrdinalIgnoreCase)
+                    ? taskName
+                    : $"{assignmentName}  ·  {taskName}";
+                if (subtasks.Count > 0) label += $"  ·  زیرتسک‌ها: {string.Join("، ", subtasks)}";
+                assignments.Add(new TaskAssignment(assignmentId, taskPageId, taskName, assignmentName, projects.FirstOrDefault(), label, taskUrl, plannedStart));
             }
             cursor = root.GetProperty("has_more").GetBoolean() ? root.GetProperty("next_cursor").GetString() : null;
         } while (cursor is not null);
-        return assignments;
+
+        var duplicateIds = assignments.GroupBy(item => item.Display, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .SelectMany(group => group.Select(item => item.Id))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return assignments.OrderBy(item => item.PlannedStart ?? DateTimeOffset.MaxValue).Select(item => duplicateIds.Contains(item.Id)
+            ? item with { Display = $"{item.Display}  ·  {item.Id[..8]}" }
+            : item).ToList();
     }
 
     public async Task<string> CreateSessionAsync(string name, string type, int goalMinutes, DateTimeOffset started, CancellationToken cancellationToken = default)
@@ -66,7 +85,7 @@ public sealed class NotionClient : IDisposable
             ["Name"] = Title(name),
             ["Session Type"] = Select(type),
             ["Status"] = Select("Running"),
-            ["Data Mode"] = Select("Test"),
+            ["Data Mode"] = Select("Live"),
             ["Started At"] = Date(started),
             ["Goal minutes"] = Number(goalMinutes),
             ["Time Zone"] = RichText("Asia/Tehran")
@@ -83,7 +102,7 @@ public sealed class NotionClient : IDisposable
             ["Allocation Kind"] = Select(kind),
             ["Minutes"] = Number(minutes),
             ["Session"] = Relation(sessionId),
-            ["Data Mode"] = Select("Test"),
+            ["Data Mode"] = Select("Live"),
             ["Verification"] = Select("Pending")
         };
         if (kind == "Focus" && assignment is not null) properties["Task Assignment"] = Relation(assignment.Id);
@@ -160,5 +179,15 @@ public sealed class NotionClient : IDisposable
     }
 
     private static bool GetBool(JsonElement properties, string name) => properties.TryGetProperty(name, out var property) && property.TryGetProperty("checkbox", out var value) && value.GetBoolean();
+
+    private static DateTimeOffset? GetDate(JsonElement properties, string name)
+    {
+        if (!properties.TryGetProperty(name, out var property) ||
+            !property.TryGetProperty("date", out var value) ||
+            value.ValueKind != JsonValueKind.Object ||
+            !value.TryGetProperty("start", out var start) ||
+            start.ValueKind != JsonValueKind.String) return null;
+        return DateTimeOffset.TryParse(start.GetString(), out var parsed) ? parsed : null;
+    }
     public void Dispose() => _http.Dispose();
 }
