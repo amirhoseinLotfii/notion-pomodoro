@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Media;
 using System.Net.Http;
 using System.Windows;
@@ -15,9 +16,14 @@ public partial class MainWindow : Window
 {
     private readonly SettingsStore _store = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly Dictionary<string, int> _pomodoroCounts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly MemoryStream? _completionSoundStream;
+    private readonly SoundPlayer? _completionSoundPlayer;
     private UserSettings _settings;
     private TimerState? _current;
     private NotionClient? _client;
+    private CancellationTokenSource? _countCancellation;
+    private int _countRequestId;
     private DateTime _selectedDate = DateTime.Today;
     private int _remainingSeconds;
     private bool _isBusy;
@@ -26,6 +32,20 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _settings = _store.Load();
+        try
+        {
+            var sound = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/TimerComplete.wav"));
+            if (sound is not null)
+            {
+                _completionSoundStream = new MemoryStream();
+                sound.Stream.CopyTo(_completionSoundStream);
+                sound.Stream.Dispose();
+                _completionSoundStream.Position = 0;
+                _completionSoundPlayer = new SoundPlayer(_completionSoundStream);
+                _completionSoundPlayer.Load();
+            }
+        }
+        catch { }
         Localization.Apply(this, _settings.Language);
         AutomationProperties.SetName(TaskPicker, Localization.Get(_settings.Language, "main.tasklabel"));
         _timer.Tick += OnTimerTick;
@@ -40,7 +60,11 @@ public partial class MainWindow : Window
         NextDayButton.Click += async (_, _) => await SelectDateAsync(_selectedDate.AddDays(1));
         TodayButton.Click += async (_, _) => await SelectDateAsync(DateTime.Today);
         YesterdayButton.Click += async (_, _) => await SelectDateAsync(DateTime.Today.AddDays(-1));
-        TaskPicker.SelectionChanged += (_, _) => UpdateDisplay();
+        TaskPicker.SelectionChanged += async (_, _) =>
+        {
+            UpdateDisplay();
+            await RefreshPomodoroCountAsync();
+        };
         Loaded += async (_, _) =>
         {
             RefreshDurationSummary();
@@ -176,9 +200,10 @@ public partial class MainWindow : Window
         finally { SetBusy(false); }
     }
 
-    private async Task FinishPeriodAsync(bool voided)
+    private async Task FinishPeriodAsync(bool voided, bool timerCompleted = false)
     {
         if (_current is null || _isBusy) return;
+        if (timerCompleted) PlayCompletionSound();
         if (!_current.IsPaused && _current.EndAt is not null)
             _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
         var now = DateTimeOffset.Now;
@@ -186,10 +211,13 @@ public partial class MainWindow : Window
         var pausedSeconds = _current.PausedSeconds;
         if (_current.IsPaused && _current.PausedAt is not null) pausedSeconds += (now - _current.PausedAt.Value).TotalSeconds;
         var activeMinutes = Math.Round(Math.Max(0, elapsed - pausedSeconds / 60d), 2);
+        TaskAssignment? completedAssignment = null;
         try
         {
             SetBusy(true, T("main.finishing"));
             var state = _current;
+            if (!voided && state.Type == "Pomodoro Focus" && activeMinutes + (1d / 60d) >= state.GoalMinutes)
+                completedAssignment = TaskPicker.SelectedItem as TaskAssignment;
             await GetClient().UpdateSessionAsync(state, voided, activeMinutes, now);
             await GetClient().UpdateAllocationMinutesAsync(state.AllocationId, activeMinutes);
             _timer.Stop();
@@ -204,12 +232,65 @@ public partial class MainWindow : Window
             else
             {
                 SetCompletionStatus(state);
-                SystemSounds.Exclamation.Play();
             }
         }
         catch (Exception error) { ShowError(error); }
         finally { SetBusy(false); }
+
+        if (completedAssignment is not null) await RefreshPomodoroCountAsync(forceRefresh: true);
     }
+
+    private void PlayCompletionSound()
+    {
+        try
+        {
+            if (_completionSoundPlayer is not null) _completionSoundPlayer.Play();
+            else SystemSounds.Asterisk.Play();
+        }
+        catch { SystemSounds.Asterisk.Play(); }
+    }
+
+    private async Task RefreshPomodoroCountAsync(bool forceRefresh = false)
+    {
+        _countCancellation?.Cancel();
+        _countCancellation?.Dispose();
+        _countCancellation = null;
+        var requestId = ++_countRequestId;
+        if (TaskPicker.SelectedItem is not TaskAssignment assignment)
+        {
+            PomodoroCount.Text = T("main.pomocountempty");
+            return;
+        }
+
+        if (!forceRefresh && _pomodoroCounts.TryGetValue(assignment.TaskId, out var cachedCount))
+        {
+            PomodoroCount.Text = T("main.pomocount", FormatCount(cachedCount));
+            return;
+        }
+
+        PomodoroCount.Text = T("main.pomocountloading");
+        var cancellation = new CancellationTokenSource();
+        _countCancellation = cancellation;
+        try
+        {
+            var count = await GetClient().GetCompletedFocusCountForTaskAsync(assignment.TaskId, assignment.Id, cancellation.Token);
+            if (requestId != _countRequestId || !ReferenceEquals(TaskPicker.SelectedItem, assignment)) return;
+            _pomodoroCounts[assignment.TaskId] = count;
+            PomodoroCount.Text = T("main.pomocount", FormatCount(count));
+        }
+        catch (OperationCanceledException) { }
+        catch
+        {
+            if (requestId == _countRequestId) PomodoroCount.Text = T("main.pomocounterror");
+        }
+        finally
+        {
+            if (ReferenceEquals(_countCancellation, cancellation)) _countCancellation = null;
+            cancellation.Dispose();
+        }
+    }
+
+    private object FormatCount(int count) => _settings.Language == "fa" ? ToPersianDigits(count.ToString()) : count;
 
     private void SetCompletionStatus(TimerState state)
     {
@@ -263,7 +344,11 @@ public partial class MainWindow : Window
         _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
         _current.RemainingSeconds = _remainingSeconds;
         UpdateDisplay();
-        if (_remainingSeconds == 0) await FinishPeriodAsync(voided: false);
+        if (_remainingSeconds == 0)
+        {
+            _timer.Stop();
+            await FinishPeriodAsync(voided: false, timerCompleted: true);
+        }
     }
 
     private void RestoreState()
@@ -283,6 +368,8 @@ public partial class MainWindow : Window
             {
                 _current.IsPaused = true;
                 _current.PausedAt = DateTimeOffset.Now;
+                SaveState();
+                PlayCompletionSound();
                 StatusText.Text = T("main.expired");
             }
         }
@@ -305,7 +392,10 @@ public partial class MainWindow : Window
             _timer.Stop();
             SaveState();
         }
+        _countCancellation?.Cancel();
         _client?.Dispose();
+        _completionSoundPlayer?.Dispose();
+        _completionSoundStream?.Dispose();
     }
 
     private void OpenSettings()
@@ -314,6 +404,7 @@ public partial class MainWindow : Window
         if (dialog.ShowDialog() != true) return;
         _settings = dialog.Settings;
         _store.Save(_settings);
+        _countCancellation?.Cancel();
         Localization.Apply(this, _settings.Language);
         AutomationProperties.SetName(TaskPicker, T("main.tasklabel"));
         _client?.Dispose();
@@ -329,6 +420,7 @@ public partial class MainWindow : Window
         UpdateSelectedDateLabel();
         SetStatus(T("main.settingssaved"));
         UpdateDisplay();
+        _ = RefreshPomodoroCountAsync(forceRefresh: true);
     }
 
     private void RefreshDurationSummary() => DurationSummary.Text = T("main.duration",
@@ -368,14 +460,34 @@ public partial class MainWindow : Window
         {
             Clock.Text = $"{_settings.FocusMinutes:00}:00";
             StateLabel.Text = T("main.ready");
+            UpdateProgressArc(0);
             if (IsInitialized) SetBusy(_isBusy);
             return;
         }
         Clock.Text = $"{_remainingSeconds / 60:00}:{_remainingSeconds % 60:00}";
+        UpdateProgressArc(TimerMath.CalculateProgress(_current.GoalMinutes, _remainingSeconds));
         var kind = _current.Type == "Pomodoro Focus" ? T("main.focus") : T("main.break");
         StateLabel.Text = $"{kind} · {(_current.IsPaused ? T("main.pause") : _settings.Language == "fa" ? "در حال اجرا" : "Running")}";
         PauseButton.Content = _current.IsPaused ? T("main.resume") : T("main.pause");
         SetBusy(_isBusy);
+    }
+
+    private void UpdateProgressArc(double progress)
+    {
+        if (progress <= 0)
+        {
+            ProgressArc.Data = Geometry.Empty;
+            return;
+        }
+
+        const double center = 115;
+        const double radius = 104;
+        var angle = -90 + 360 * progress;
+        var radians = angle * Math.PI / 180;
+        var end = new Point(center + radius * Math.Cos(radians), center + radius * Math.Sin(radians));
+        var figure = new PathFigure { StartPoint = new Point(center, center - radius), IsClosed = false };
+        figure.Segments.Add(new ArcSegment(end, new Size(radius, radius), 0, progress > 0.5, SweepDirection.Clockwise, true));
+        ProgressArc.Data = new PathGeometry([figure]);
     }
 
     private void SetStatus(string message, bool isError = false)

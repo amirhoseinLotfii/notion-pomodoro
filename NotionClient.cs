@@ -78,6 +78,73 @@ public sealed class NotionClient : IDisposable
             : item).ToList();
     }
 
+    public async Task<int> GetCompletedFocusCountForTaskAsync(string taskId, string currentAssignmentId, CancellationToken cancellationToken = default)
+    {
+        var assignmentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { currentAssignmentId };
+        string? assignmentCursor = null;
+        do
+        {
+            var assignmentBody = new Dictionary<string, object?>
+            {
+                ["page_size"] = 100,
+                ["filter"] = new { property = "Task", relation = new { contains = taskId } }
+            };
+            if (assignmentCursor is not null) assignmentBody["start_cursor"] = assignmentCursor;
+            using var assignmentResponse = await SendAsync(HttpMethod.Post, $"data_sources/{AssignmentsSourceId}/query", assignmentBody, cancellationToken);
+            var assignmentRoot = assignmentResponse.RootElement;
+            foreach (var assignment in assignmentRoot.GetProperty("results").EnumerateArray())
+                assignmentIds.Add(assignment.GetProperty("id").GetString()!);
+            assignmentCursor = assignmentRoot.GetProperty("has_more").GetBoolean() ? assignmentRoot.GetProperty("next_cursor").GetString() : null;
+        } while (assignmentCursor is not null);
+
+        var completedSessionIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var assignmentId in assignmentIds)
+        {
+            string? cursor = null;
+            do
+            {
+                var body = new Dictionary<string, object?>
+                {
+                    ["page_size"] = 100,
+                    ["filter"] = new
+                    {
+                        @and = new object[]
+                        {
+                            new { property = "Task Assignment", relation = new { contains = assignmentId } },
+                            new { property = "Allocation Kind", select = new { equals = "Focus" } },
+                            new { property = "Data Mode", select = new { equals = "Live" } }
+                        }
+                    }
+                };
+                if (cursor is not null) body["start_cursor"] = cursor;
+                using var response = await SendAsync(HttpMethod.Post, $"data_sources/{AllocationsSourceId}/query", body, cancellationToken);
+                var root = response.RootElement;
+                foreach (var allocation in root.GetProperty("results").EnumerateArray())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var sessionIds = GetRelations(allocation.GetProperty("properties"), "Session");
+                    foreach (var sessionId in sessionIds)
+                    {
+                        if (completedSessionIds.Contains(sessionId)) continue;
+                        using var session = await GetPageAsync(sessionId, cancellationToken);
+                        var properties = session.RootElement.GetProperty("properties");
+                        if (GetSelect(properties, "Status") != "Completed" ||
+                            GetSelect(properties, "Session Type") != "Pomodoro Focus" ||
+                            GetSelect(properties, "Data Mode") != "Live") continue;
+
+                        var goalMinutes = GetNumber(properties, "Goal minutes");
+                        var activeMinutes = GetNumber(properties, "Active minutes");
+                        if (goalMinutes is not null && activeMinutes is not null && activeMinutes.Value + (1d / 60d) >= goalMinutes.Value)
+                            completedSessionIds.Add(sessionId);
+                    }
+                }
+                cursor = root.GetProperty("has_more").GetBoolean() ? root.GetProperty("next_cursor").GetString() : null;
+            } while (cursor is not null);
+        }
+
+        return completedSessionIds.Count;
+    }
+
     public async Task<string> CreateSessionAsync(string name, string type, int goalMinutes, DateTimeOffset started, CancellationToken cancellationToken = default)
     {
         var properties = new Dictionary<string, object?>
@@ -179,6 +246,13 @@ public sealed class NotionClient : IDisposable
     }
 
     private static bool GetBool(JsonElement properties, string name) => properties.TryGetProperty(name, out var property) && property.TryGetProperty("checkbox", out var value) && value.GetBoolean();
+
+    private static double? GetNumber(JsonElement properties, string name) =>
+        properties.TryGetProperty(name, out var property) &&
+        property.TryGetProperty("number", out var value) &&
+        value.ValueKind == JsonValueKind.Number
+            ? value.GetDouble()
+            : null;
 
     private static DateTimeOffset? GetDate(JsonElement properties, string name)
     {
