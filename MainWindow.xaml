@@ -1,0 +1,41 @@
+<Window x:Class="NotionPomodoro.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="تایمر پومودورو نوشن" Height="590" Width="560" MinHeight="520" MinWidth="500"
+        WindowStartupLocation="CenterScreen" FlowDirection="RightToLeft" Background="#F4F5F7" FontFamily="Segoe UI">
+    <Grid Margin="18">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="تمرکز با تسک‌های نوشن" FontSize="23" FontWeight="Bold" Foreground="#172033"/>
+            <TextBlock Text="ثبت نشست در دیتابیس‌های موجود · حالت آزمایشی Test" Margin="0,4,0,0" Foreground="#596579"/>
+        </StackPanel>
+        <Border Grid.Row="1" Margin="0,16,0,12" Padding="12" CornerRadius="10" Background="White">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/><ColumnDefinition Width="90"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0"><TextBlock Text="تسک / واگذاری" Margin="0,0,0,5"/><ComboBox x:Name="TaskPicker" Height="35" DisplayMemberPath="Display"/></StackPanel>
+                <StackPanel Grid.Column="1" Margin="8,0,0,0"><TextBlock Text="تمرکز (دقیقه)" Margin="0,0,0,5"/><TextBox x:Name="FocusBox" Height="35" Text="25" VerticalContentAlignment="Center"/></StackPanel>
+                <StackPanel Grid.Column="2" Margin="8,0,0,0"><TextBlock Text="استراحت" Margin="0,0,0,5"/><TextBox x:Name="BreakBox" Height="35" Text="5" VerticalContentAlignment="Center"/></StackPanel>
+                <Button x:Name="LoadButton" Grid.Column="3" Content="بارگذاری" Height="35" Margin="8,21,0,0" Padding="12,0"/>
+            </Grid>
+        </Border>
+        <Border Grid.Row="2" CornerRadius="14" Background="White" Padding="20">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="StateLabel" Text="آماده" FontSize="17" Foreground="#596579" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="Clock" Text="25:00" FontSize="72" FontWeight="SemiBold" Foreground="#172033" Margin="0,8,0,18" HorizontalAlignment="Center"/>
+                <WrapPanel HorizontalAlignment="Center">
+                    <Button x:Name="StartFocus" Content="شروع تمرکز" MinWidth="110" Height="40"/>
+                    <Button x:Name="StartBreak" Content="شروع استراحت" MinWidth="110" Height="40"/>
+                    <Button x:Name="PauseButton" Content="مکث" MinWidth="75" Height="40" IsEnabled="False"/>
+                    <Button x:Name="StopButton" Content="پایان" MinWidth="75" Height="40" IsEnabled="False"/>
+                    <Button x:Name="SkipButton" Content="ردکردن" MinWidth="75" Height="40" IsEnabled="False"/>
+                </WrapPanel>
+                <TextBlock Text="توقف، زمان خالص این بازه را ثبت می‌کند." Foreground="#7A8495" Margin="0,16,0,0" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+        <DockPanel Grid.Row="3" Margin="2,12,2,0">
+            <TextBlock x:Name="StatusText" Text="برای اتصال، توکن داخلی Notion را تنظیم کنید." Foreground="#596579" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Button x:Name="LogoutButton" Content="خروج از حساب" DockPanel.Dock="Left" Padding="12,6" Visibility="Collapsed"/>
+            <Button x:Name="SettingsButton" Content="تنظیم توکن" DockPanel.Dock="Left" Padding="12,6"/>
+        </DockPanel>
+    </Grid>
+</Window>
