@@ -29,9 +29,9 @@
             <TextBlock Uid="main.heading" Text="Focus with Notion tasks" FontSize="24" FontWeight="Bold" Foreground="#17243A" />
             <TextBlock Uid="main.subtitle" Text="One focus block at a time. Progress is saved to Notion." Margin="0,4,0,0" Foreground="#718096" />
             </StackPanel>
-            <Border Grid.Column="2" Background="#E7F7F1" CornerRadius="20" Padding="12,7" VerticalAlignment="Center" Margin="0,0,8,0">
+            <Border x:Name="ConnectionBadge" Grid.Column="2" Background="#FFF4DB" CornerRadius="20" Padding="12,7" VerticalAlignment="Center" Margin="0,0,8,0">
                 <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" Fill="#35A889" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="#D99118" VerticalAlignment="Center" Margin="0,0,7,0" />
                     <TextBlock x:Name="ConnectionLabel" Uid="main.connection" Text="Notion" FontSize="12" FontWeight="SemiBold" Foreground="#267B64" />
                 </StackPanel>
             </Border>
@@ -53,7 +53,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
                         <TextBlock Uid="main.tasklabel" Text="Task and assignment" FontSize="12" FontWeight="SemiBold" Foreground="#718096" Margin="1,0,0,7" />
-                        <ComboBox x:Name="TaskPicker" Height="48" ToolTip="Select an assignment" AutomationProperties.Name="Task or assignment" />
+                        <ComboBox x:Name="TaskPicker" Height="56" Padding="12,5" ToolTip="Select an assignment" AutomationProperties.Name="Task or assignment" />
                         <TextBlock x:Name="PomodoroCount" Uid="main.pomocountempty" Text="Select a task to see its completed Pomodoros." FontSize="11" Foreground="#718096" Margin="2,7,0,0" />
                     </StackPanel>
                     <Button x:Name="LoadButton" Uid="main.load" Grid.Column="1" Content="Load tasks" Style="{StaticResource PrimaryButton}" Height="48" Margin="5,20,0,0" Padding="18,0" />
@@ -95,7 +95,7 @@
                 <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#A0AEC0" VerticalAlignment="Top" Margin="0,5,8,0" />
                 <TextBlock x:Name="StatusText" Uid="main.connecthint" Text="Connect Notion and load your assignments to begin." Foreground="#718096" FontSize="12" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock Uid="main.savedhint" Grid.Column="1" Text="Focus blocks are saved to Notion" Foreground="#8995A8" FontSize="11" VerticalAlignment="Center" />
+            <TextBlock x:Name="SaveModeHint" Grid.Column="1" Text="Connect Notion to save focus blocks" Foreground="#8995A8" FontSize="11" VerticalAlignment="Center" />
         </Grid>
     </Grid>
     </ScrollViewer>

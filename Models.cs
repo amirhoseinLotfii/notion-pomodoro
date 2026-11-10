@@ -41,4 +41,8 @@ public sealed class UserSettings
     public string DataMode { get; set; } = "Test";
     public string Language { get; set; } = "en";
     public string? ProtectedToken { get; set; }
+
+    public bool HasDifferentAssignmentQuerySettings(UserSettings other) =>
+        !string.Equals(ProtectedToken, other.ProtectedToken, StringComparison.Ordinal) ||
+        NotionClient.NormalizeDataMode(DataMode) != NotionClient.NormalizeDataMode(other.DataMode);
 }

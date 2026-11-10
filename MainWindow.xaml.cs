@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private NotionClient? _client;
     private CancellationTokenSource? _countCancellation;
     private int _countRequestId;
+    private bool _notionConnectionVerified;
+    private bool _notionConnectionFailed;
     private DateTime _selectedDate = DateTime.Today;
     private int _remainingSeconds;
     private bool _isBusy;
@@ -118,19 +120,29 @@ public partial class MainWindow : Window
     private async Task LoadAssignmentsAsync()
     {
         if (_isBusy) return;
+        TaskPicker.ItemsSource = null;
+        TaskPicker.SelectedIndex = -1;
+        PomodoroCount.Text = T("main.pomocountempty");
         try
         {
             SetBusy(true, T("main.loading"));
             var assignments = await GetClient().GetActiveAssignmentsAsync(_selectedDate, NotionClient.NormalizeDataMode(_settings.DataMode));
+            _notionConnectionVerified = true;
+            _notionConnectionFailed = false;
             TaskPicker.ItemsSource = assignments;
             TaskPicker.SelectedIndex = assignments.Count > 0 ? 0 : -1;
-            ConnectionLabel.Text = T("main.connected");
-            StatusDot.Fill = new SolidColorBrush(Color.FromRgb(53, 168, 137));
+            RefreshConnectionBadge();
             StatusText.Text = assignments.Count == 0
-                ? T("main.noassignments", SelectedDateLabel.Text)
+                ? T("main.noassignments", SelectedDateLabel.Text, T(NotionClient.NormalizeDataMode(_settings.DataMode) == "Live" ? "main.mode.live" : "main.mode.test"))
                 : T("main.assignmentsloaded", _settings.Language == "fa" ? ToPersianDigits(assignments.Count.ToString()) : assignments.Count, SelectedDateLabel.Text);
         }
-        catch (Exception error) { ShowError(error); }
+        catch (Exception error)
+        {
+            _notionConnectionVerified = false;
+            _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+            RefreshConnectionBadge();
+            ShowError(error);
+        }
         finally { SetBusy(false); }
     }
 
@@ -191,14 +203,18 @@ public partial class MainWindow : Window
             _remainingSeconds = minutes * 60;
             SaveState();
             _timer.Start();
-            ConnectionLabel.Text = T("main.connected");
-            StatusDot.Fill = new SolidColorBrush(Color.FromRgb(53, 168, 137));
+            _notionConnectionVerified = true;
+            _notionConnectionFailed = false;
+            RefreshConnectionBadge();
             if (assignmentStatusError is null) SetStatus(T("main.periodstarted", typeFa));
             else SetStatus(T("main.periodstartedwarning", typeFa, assignmentStatusError), isError: true);
             UpdateDisplay();
         }
         catch (Exception error)
         {
+            _notionConnectionVerified = false;
+            _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+            RefreshConnectionBadge();
             if (sessionId is not null)
             {
                 try
@@ -246,7 +262,13 @@ public partial class MainWindow : Window
                 SetCompletionStatus(state, verified);
             }
         }
-        catch (Exception error) { ShowError(error); }
+        catch (Exception error)
+        {
+            _notionConnectionVerified = false;
+            _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+            RefreshConnectionBadge();
+            ShowError(error);
+        }
         finally { SetBusy(false); }
 
         if (completedAssignment is not null) await RefreshPomodoroCountAsync(forceRefresh: true);
@@ -294,7 +316,13 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { }
         catch
         {
-            if (requestId == _countRequestId) PomodoroCount.Text = T("main.pomocounterror");
+            if (requestId == _countRequestId)
+            {
+                _notionConnectionVerified = false;
+                _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+                RefreshConnectionBadge();
+                PomodoroCount.Text = T("main.pomocounterror");
+            }
         }
         finally
         {
@@ -415,9 +443,15 @@ public partial class MainWindow : Window
     {
         var dialog = new SettingsWindow(_settings, canLogout: _current is null) { Owner = this };
         if (dialog.ShowDialog() != true) return;
-        var previousDataMode = NotionClient.NormalizeDataMode(_settings.DataMode);
+        var previousSettings = _settings;
         _settings = dialog.Settings;
         _settings.DataMode = NotionClient.NormalizeDataMode(_settings.DataMode);
+        var assignmentQuerySettingsChanged = _settings.HasDifferentAssignmentQuerySettings(previousSettings);
+        if (assignmentQuerySettingsChanged)
+        {
+            _notionConnectionVerified = false;
+            _notionConnectionFailed = false;
+        }
         _store.Save(_settings);
         _countCancellation?.Cancel();
         Localization.Apply(this, _settings.Language);
@@ -435,11 +469,13 @@ public partial class MainWindow : Window
         UpdateSelectedDateLabel();
         SetStatus(T("main.settingssaved"));
         UpdateDisplay();
-        if (previousDataMode != _settings.DataMode)
+        if (assignmentQuerySettingsChanged)
         {
             _pomodoroCounts.Clear();
             TaskPicker.ItemsSource = null;
-            await LoadAssignmentsAsync();
+            TaskPicker.SelectedIndex = -1;
+            if (!string.IsNullOrWhiteSpace(_settings.ProtectedToken)) await LoadAssignmentsAsync();
+            else SetStatus(T("main.connecthint"));
         }
         else
         {
@@ -453,9 +489,30 @@ public partial class MainWindow : Window
 
     private void RefreshConnectionBadge()
     {
-        var connected = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
-        ConnectionLabel.Text = connected ? T("main.savedtoken") : T("main.needsconnection");
-        StatusDot.Fill = connected ? new SolidColorBrush(Color.FromRgb(53, 168, 137)) : new SolidColorBrush(Color.FromRgb(217, 145, 24));
+        var hasToken = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+        var color = !hasToken
+            ? (Background: Color.FromRgb(255, 244, 219), Foreground: Color.FromRgb(138, 90, 0), Dot: Color.FromRgb(217, 145, 24))
+            : _notionConnectionVerified
+                ? (Background: Color.FromRgb(231, 247, 241), Foreground: Color.FromRgb(38, 123, 100), Dot: Color.FromRgb(53, 168, 137))
+                : _notionConnectionFailed
+                    ? (Background: Color.FromRgb(252, 235, 237), Foreground: Color.FromRgb(164, 61, 69), Dot: Color.FromRgb(198, 78, 78))
+                    : (Background: Color.FromRgb(255, 244, 219), Foreground: Color.FromRgb(138, 90, 0), Dot: Color.FromRgb(217, 145, 24));
+        ConnectionBadge.Background = new SolidColorBrush(color.Background);
+        ConnectionDot.Fill = new SolidColorBrush(color.Dot);
+        ConnectionLabel.Foreground = new SolidColorBrush(color.Foreground);
+        ConnectionLabel.Text = !hasToken
+            ? T("main.needsconnection")
+            : _notionConnectionVerified
+                ? T("main.connected")
+                : _notionConnectionFailed ? T("main.connectionfailed") : T("main.savedtoken");
+        var saveHintKey = !hasToken
+            ? "main.savedhint.connect"
+            : _notionConnectionVerified
+                ? "main.savedhint.connected"
+                : _notionConnectionFailed ? "main.savedhint.failed" : "main.savedhint.unchecked";
+        SaveModeHint.Text = saveHintKey == "main.savedhint.connected"
+            ? T(saveHintKey, T(NotionClient.NormalizeDataMode(_settings.DataMode) == "Live" ? "main.mode.live" : "main.mode.test"))
+            : T(saveHintKey);
     }
 
     private void SaveState() => _store.SaveState(_current);

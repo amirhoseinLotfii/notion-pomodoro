@@ -10,12 +10,15 @@ internal static class ContractTests
     public static async Task RunAsync()
     {
         Check("new settings default to Test", new UserSettings().DataMode == "Test");
+        AssignmentQuerySettingsDetectChanges();
+        ConnectionStatusCopyIsExplicit();
         await SessionCreationWritesModeAndPlannedMinutesAsync();
         await AllocationCreationWritesProjectAndTaskRelationsAsync();
         await BreakAllocationDoesNotInheritTaskOrProjectAsync();
         await ProjectAccessIsCheckedBeforeSessionWritesAsync();
         await AssignmentModeMismatchCannotBeLinkedAsync();
         await AssignmentQueryFiltersByDataModeAsync();
+        await AssignmentQueryFiltersBySelectedDateAsync();
         await FinishReadbackMarksOnlyValidatedAllocationsAsync();
         await FinishReadbackLeavesInvalidAllocationPendingAsync();
         await StartingFocusUpdatesNotStartedAssignmentAsync();
@@ -23,6 +26,21 @@ internal static class ContractTests
     }
 
     private static int _passed;
+
+    private static void ConnectionStatusCopyIsExplicit()
+    {
+        Check("empty task guidance names date and mode", Localization.Get("en", "main.noassignments", "Today", "Live").Contains("Today", StringComparison.Ordinal) && Localization.Get("en", "main.noassignments", "Today", "Live").Contains("Live", StringComparison.Ordinal));
+        Check("saved token guidance explains blank means keep", Localization.Get("en", "settings.tokenhint.saved").Contains("Leave this field blank to keep it", StringComparison.Ordinal));
+        Check("verified save guidance names data mode", Localization.Get("en", "main.savedhint.connected", "Live").Contains("Live mode", StringComparison.Ordinal));
+    }
+
+    private static void AssignmentQuerySettingsDetectChanges()
+    {
+        var original = new UserSettings { ProtectedToken = "protected-old", DataMode = "Live", FocusMinutes = 25 };
+        Check("token replacement requires assignment reload", new UserSettings { ProtectedToken = "protected-new", DataMode = "Live", FocusMinutes = 25 }.HasDifferentAssignmentQuerySettings(original));
+        Check("data mode change requires assignment reload", new UserSettings { ProtectedToken = "protected-old", DataMode = "Test", FocusMinutes = 25 }.HasDifferentAssignmentQuerySettings(original));
+        Check("timer duration change does not require assignment reload", !new UserSettings { ProtectedToken = "protected-old", DataMode = "Live", FocusMinutes = 45 }.HasDifferentAssignmentQuerySettings(original));
+    }
 
     private static async Task SessionCreationWritesModeAndPlannedMinutesAsync()
     {
@@ -128,6 +146,27 @@ internal static class ContractTests
         Check("loaded assignment carries its mode and status", assignments[0].DataMode == "Test" && assignments[0].Status == "Not Started");
     }
 
+    private static async Task AssignmentQueryFiltersBySelectedDateAsync()
+    {
+        var assignmentProperties = new[]
+        {
+            AssignmentJson("assignment-today", "Live", "2026-11-10"),
+            AssignmentJson("assignment-yesterday", "Live", "2026-11-09")
+        };
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith($"/data_sources/{NotionClient.AssignmentsSourceId}/query", StringComparison.Ordinal))
+                return JsonResponse($"{{\"results\":[{string.Join(',', assignmentProperties)}],\"has_more\":false}}");
+            if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
+                return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
+            throw new InvalidOperationException($"Unexpected request: {request.Method} {path}");
+        });
+        using var client = CreateClient(handler);
+        var assignments = await client.GetActiveAssignmentsAsync(new DateTime(2026, 11, 10), "Live");
+        Check("today query excludes yesterday assignment", assignments.Count == 1 && assignments[0].Id == "assignment-today");
+    }
+
     private static async Task FinishReadbackMarksOnlyValidatedAllocationsAsync()
     {
         var state = TimerStateForTest();
@@ -199,7 +238,7 @@ internal static class ContractTests
         GoalMinutes = 25
     };
 
-    private static string AssignmentJson(string id, string mode) => JsonSerializer.Serialize(new
+    private static string AssignmentJson(string id, string mode, string plannedStart = "2026-11-10") => JsonSerializer.Serialize(new
     {
         id,
         properties = new Dictionary<string, object?>
@@ -208,7 +247,7 @@ internal static class ContractTests
             ["Status"] = new { status = new { name = "Not Started" } },
             ["Data Mode"] = SelectValue(mode),
             ["Archived"] = new { checkbox = false },
-            ["Planned Start"] = new { date = new { start = "2026-11-10" } },
+            ["Planned Start"] = new { date = new { start = plannedStart } },
             ["Task"] = RelationValue("task-test"),
             ["Project"] = RelationValue("project-test")
         }

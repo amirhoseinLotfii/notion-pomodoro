@@ -82,9 +82,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <DataTemplate x:Key="SelectedTaskTemplate">
-            <TextBlock Text="{Binding Name}" TextAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip="{Binding Display}" VerticalAlignment="Center" />
-        </DataTemplate>
         <DataTemplate x:Key="TaskOptionTemplate">
             <StackPanel MaxWidth="590" Margin="0,1">
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="#24344E" TextAlignment="Left" TextTrimming="CharacterEllipsis" />
@@ -135,7 +132,7 @@
                                             </ControlTemplate>
                                         </ToggleButton.Template>
                                     </ToggleButton>
-                                    <ContentPresenter Grid.Column="0" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{StaticResource SelectedTaskTemplate}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False" Panel.ZIndex="1" />
+                                    <ContentPresenter Grid.Column="0" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False" Panel.ZIndex="1" />
                                     <TextBlock Grid.Column="1" Text="⌄" FontSize="17" Foreground="#687892" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Panel.ZIndex="1" />
                                 </Grid>
                             </Border>

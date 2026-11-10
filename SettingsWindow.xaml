@@ -29,7 +29,7 @@
                 <StackPanel>
                     <TextBlock Uid="settings.datamode" Text="Notion data mode" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" />
                     <TextBlock Uid="settings.modehint" Text="Test keeps timer data separate from live task assignments." FontSize="12" Foreground="#718096" Margin="0,3,0,10" />
-                    <ComboBox x:Name="DataModePicker" Height="42" AutomationProperties.Name="Notion data mode">
+                    <ComboBox x:Name="DataModePicker" Height="42" ItemTemplate="{x:Null}" AutomationProperties.Name="Notion data mode">
                         <ComboBoxItem x:Name="TestModeOption" Uid="settings.mode.test" Content="Test" Tag="Test" />
                         <ComboBoxItem x:Name="LiveModeOption" Uid="settings.mode.live" Content="Live" Tag="Live" />
                     </ComboBox>
@@ -62,8 +62,8 @@
                     <PasswordBox x:Name="TokenBox" Height="44" AutomationProperties.Name="Notion connection token" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <Button x:Name="PasteTokenButton" Uid="settings.paste" Content="Import from clipboard" Padding="13,8" />
-                        <TextBlock Uid="settings.tokenhint" Text="The saved token is encrypted on this device." FontSize="11" Foreground="#8995A8" VerticalAlignment="Center" Margin="5,0,0,0" />
                     </StackPanel>
+                    <TextBlock x:Name="TokenHint" Uid="settings.tokenhint" Text="A saved token stays hidden. Leave this field blank to keep it." FontSize="11" Foreground="#8995A8" TextWrapping="Wrap" Margin="2,7,0,0" />
                     <TextBlock x:Name="FormStatus" Text="" Foreground="#B54747" FontSize="12" TextWrapping="Wrap" Margin="1,9,0,0" />
                 </StackPanel>
             </Border>

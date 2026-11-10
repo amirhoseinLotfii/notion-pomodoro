@@ -8,6 +8,7 @@ public partial class SettingsWindow : Window
     private string? _protectedToken;
     private string _language = "en";
     private bool _liveModeRequiresConfirmation;
+    private bool _tokenReadyToSave;
 
     public UserSettings Settings { get; private set; }
     public bool LogoutRequested { get; private set; }
@@ -38,6 +39,11 @@ public partial class SettingsWindow : Window
         if (!canLogout) LogoutButton.ToolTip = Localization.Get(_language, "settings.logoutblocked");
 
         PasteTokenButton.Click += (_, _) => ImportTokenFromClipboard();
+        TokenBox.PasswordChanged += (_, _) =>
+        {
+            _tokenReadyToSave = !string.IsNullOrWhiteSpace(TokenBox.Password);
+            RefreshConnectionStatus();
+        };
         LanguagePicker.SelectionChanged += (_, _) =>
         {
             if (LanguagePicker.SelectedItem is not ComboBoxItem item) return;
@@ -65,7 +71,8 @@ public partial class SettingsWindow : Window
             _protectedToken = SettingsStore.ProtectToken(token);
             Clipboard.Clear();
             TokenBox.Clear();
-            RefreshConnectionStatus(ready: true);
+            _tokenReadyToSave = true;
+            RefreshConnectionStatus();
             FormStatus.Foreground = System.Windows.Media.Brushes.SeaGreen;
             FormStatus.Text = Localization.Get(_language, "settings.tokenimported");
         }
@@ -120,8 +127,14 @@ public partial class SettingsWindow : Window
         DialogResult = true;
     }
 
-    private void RefreshConnectionStatus(bool ready = false) => ConnectionStatus.Text = Localization.Get(_language,
-        ready ? "settings.tokenready" : string.IsNullOrWhiteSpace(_protectedToken) ? "settings.notconnected" : "settings.connected");
+    private void RefreshConnectionStatus()
+    {
+        var hasSavedToken = !string.IsNullOrWhiteSpace(_protectedToken);
+        var statusKey = _tokenReadyToSave ? "settings.tokenready" : hasSavedToken ? "settings.connected" : "settings.notconnected";
+        var hintKey = _tokenReadyToSave ? "settings.tokenhint.ready" : hasSavedToken ? "settings.tokenhint.saved" : "settings.tokenhint.empty";
+        ConnectionStatus.Text = Localization.Get(_language, statusKey);
+        TokenHint.Text = Localization.Get(_language, hintKey);
+    }
 
     private void RefreshDataModeOptions()
     {
