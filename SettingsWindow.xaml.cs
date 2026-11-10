@@ -7,6 +7,7 @@ public partial class SettingsWindow : Window
 {
     private string? _protectedToken;
     private string _language = "en";
+    private bool _liveModeRequiresConfirmation;
 
     public UserSettings Settings { get; private set; }
     public bool LogoutRequested { get; private set; }
@@ -18,6 +19,7 @@ public partial class SettingsWindow : Window
         {
             FocusMinutes = current.FocusMinutes,
             BreakMinutes = current.BreakMinutes,
+            DataMode = NotionClient.NormalizeDataMode(current.DataMode),
             Language = current.Language,
             ProtectedToken = current.ProtectedToken
         };
@@ -25,8 +27,12 @@ public partial class SettingsWindow : Window
         _protectedToken = current.ProtectedToken;
         FocusBox.Text = current.FocusMinutes.ToString();
         BreakBox.Text = current.BreakMinutes.ToString();
+        DataModePicker.SelectedIndex = Settings.DataMode == "Live" ? 1 : 0;
+        DataModePicker.IsEnabled = canLogout;
+        _liveModeRequiresConfirmation = Settings.DataMode != "Live";
         LanguagePicker.SelectedIndex = current.Language == "fa" ? 1 : 0;
         Localization.Apply(this, _language);
+        RefreshDataModeOptions();
         RefreshConnectionStatus();
         LogoutButton.IsEnabled = canLogout && !string.IsNullOrWhiteSpace(_protectedToken);
         if (!canLogout) LogoutButton.ToolTip = Localization.Get(_language, "settings.logoutblocked");
@@ -37,6 +43,7 @@ public partial class SettingsWindow : Window
             if (LanguagePicker.SelectedItem is not ComboBoxItem item) return;
             _language = item.Tag?.ToString() == "fa" ? "fa" : "en";
             Localization.Apply(this, _language);
+            RefreshDataModeOptions();
             RefreshConnectionStatus();
         };
         SaveButton.Click += (_, _) => SaveSettings();
@@ -86,11 +93,28 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        var dataMode = (DataModePicker.SelectedItem as ComboBoxItem)?.Tag?.ToString() == "Live" ? "Live" : "Test";
+        if (dataMode == "Live" && _liveModeRequiresConfirmation)
+        {
+            var result = MessageBox.Show(this,
+                Localization.Get(_language, "settings.liveconfirm"),
+                Localization.Get(_language, "settings.liveconfirmtitle"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            if (result != MessageBoxResult.Yes)
+            {
+                DataModePicker.SelectedIndex = 0;
+                return;
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(TokenBox.Password))
             _protectedToken = SettingsStore.ProtectToken(TokenBox.Password.Trim());
 
         Settings.FocusMinutes = focus;
         Settings.BreakMinutes = rest;
+        Settings.DataMode = dataMode;
         Settings.Language = _language;
         Settings.ProtectedToken = _protectedToken;
         DialogResult = true;
@@ -98,6 +122,12 @@ public partial class SettingsWindow : Window
 
     private void RefreshConnectionStatus(bool ready = false) => ConnectionStatus.Text = Localization.Get(_language,
         ready ? "settings.tokenready" : string.IsNullOrWhiteSpace(_protectedToken) ? "settings.notconnected" : "settings.connected");
+
+    private void RefreshDataModeOptions()
+    {
+        TestModeOption.Content = Localization.Get(_language, "settings.mode.test");
+        LiveModeOption.Content = Localization.Get(_language, "settings.mode.live");
+    }
 
     private void Logout()
     {

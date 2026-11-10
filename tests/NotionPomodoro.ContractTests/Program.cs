@@ -1,0 +1,278 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using NotionPomodoro;
+
+await ContractTests.RunAsync();
+
+internal static class ContractTests
+{
+    public static async Task RunAsync()
+    {
+        Check("new settings default to Test", new UserSettings().DataMode == "Test");
+        await SessionCreationWritesModeAndPlannedMinutesAsync();
+        await AllocationCreationWritesProjectAndTaskRelationsAsync();
+        await BreakAllocationDoesNotInheritTaskOrProjectAsync();
+        await ProjectAccessIsCheckedBeforeSessionWritesAsync();
+        await AssignmentModeMismatchCannotBeLinkedAsync();
+        await AssignmentQueryFiltersByDataModeAsync();
+        await FinishReadbackMarksOnlyValidatedAllocationsAsync();
+        await FinishReadbackLeavesInvalidAllocationPendingAsync();
+        await StartingFocusUpdatesNotStartedAssignmentAsync();
+        Console.WriteLine($"PASS: {_passed} contract checks");
+    }
+
+    private static int _passed;
+
+    private static async Task SessionCreationWritesModeAndPlannedMinutesAsync()
+    {
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"id\":\"session-test\"}"));
+        using var client = CreateClient(handler);
+        var started = new DateTimeOffset(2026, 11, 10, 8, 0, 0, TimeSpan.FromHours(3.5));
+        await client.CreateSessionAsync("Focus test", "Pomodoro Focus", 45, started, "Test");
+        using var body = JsonDocument.Parse(handler.Requests.Single().Body);
+        var properties = body.RootElement.GetProperty("properties");
+        Check("session Data Mode is Test", properties.GetProperty("Data Mode").GetProperty("select").GetProperty("name").GetString() == "Test");
+        Check("session isTest is true", properties.GetProperty("isTest").GetProperty("checkbox").GetBoolean());
+        Check("Planned Minutes equals Goal minutes", properties.GetProperty("Planned Minutes").GetProperty("number").GetInt32() == properties.GetProperty("Goal minutes").GetProperty("number").GetInt32());
+
+        await client.CreateSessionAsync("Focus live", "Pomodoro Focus", 45, started, "Live");
+        using var liveBody = JsonDocument.Parse(handler.Requests[1].Body);
+        var liveProperties = liveBody.RootElement.GetProperty("properties");
+        Check("Live session uses Live data mode", liveProperties.GetProperty("Data Mode").GetProperty("select").GetProperty("name").GetString() == "Live");
+        Check("Live session isTest is false", !liveProperties.GetProperty("isTest").GetProperty("checkbox").GetBoolean());
+    }
+
+    private static async Task AllocationCreationWritesProjectAndTaskRelationsAsync()
+    {
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"id\":\"allocation-test\"}"));
+        using var client = CreateClient(handler);
+        var assignment = Assignment("Test");
+        await client.CreateAllocationAsync("Focus test", "Focus", 25, "session-test", assignment, "Test");
+        using var body = JsonDocument.Parse(handler.Requests.Single().Body);
+        var properties = body.RootElement.GetProperty("properties");
+        Check("focus allocation uses Test mode", properties.GetProperty("Data Mode").GetProperty("select").GetProperty("name").GetString() == "Test");
+        Check("focus allocation links selected assignment", RelationId(properties, "Task Assignment") == assignment.Id);
+        Check("focus allocation links selected project", RelationId(properties, "Project") == assignment.ProjectId);
+        Check("new allocation starts Pending", properties.GetProperty("Verification").GetProperty("select").GetProperty("name").GetString() == "Pending");
+    }
+
+    private static async Task BreakAllocationDoesNotInheritTaskOrProjectAsync()
+    {
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"id\":\"break-allocation\"}"));
+        using var client = CreateClient(handler);
+        await client.CreateAllocationAsync("Break", "Break", 5, "session-test", Assignment("Test"), "Test");
+        using var body = JsonDocument.Parse(handler.Requests.Single().Body);
+        var properties = body.RootElement.GetProperty("properties");
+        Check("break allocation is not linked to an assignment", !properties.TryGetProperty("Task Assignment", out _));
+        Check("break allocation is not linked to a project", !properties.TryGetProperty("Project", out _));
+    }
+
+    private static async Task ProjectAccessIsCheckedBeforeSessionWritesAsync()
+    {
+        var successHandler = new RecordingHandler((_, _) => JsonResponse("{\"id\":\"projects-source\"}"));
+        using (var client = CreateClient(successHandler))
+        {
+            await client.EnsureProjectAccessAsync("project-test");
+            Check("project preflight reads the Projects data source", successHandler.Requests.Single().Path.EndsWith($"/data_sources/{NotionClient.ProjectsSourceId}", StringComparison.Ordinal));
+        }
+
+        var deniedHandler = new RecordingHandler((_, _) => JsonResponse("{\"message\":\"not found\"}", HttpStatusCode.NotFound));
+        using var deniedClient = CreateClient(deniedHandler);
+        try
+        {
+            await deniedClient.EnsureProjectAccessAsync("project-test");
+            Check("missing Projects access is rejected before a session write", false);
+        }
+        catch (InvalidOperationException error)
+        {
+            Check("missing Projects access gives a sharing instruction", error.Message.Contains("Share the Projects data source", StringComparison.Ordinal));
+        }
+    }
+
+    private static async Task AssignmentModeMismatchCannotBeLinkedAsync()
+    {
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"id\":\"unused\"}"));
+        using var client = CreateClient(handler);
+        try
+        {
+            await client.CreateAllocationAsync("Focus test", "Focus", 25, "session-test", Assignment("Live"), "Test");
+            Check("cross-mode task relation is rejected", false);
+        }
+        catch (InvalidOperationException error)
+        {
+            Check("cross-mode task relation is rejected", error.Message.Contains("must match", StringComparison.Ordinal));
+            Check("cross-mode rejection sends no API request", handler.Requests.Count == 0);
+        }
+    }
+
+    private static async Task AssignmentQueryFiltersByDataModeAsync()
+    {
+        var assignmentProperties = new[]
+        {
+            AssignmentJson("assignment-test", "Test"),
+            AssignmentJson("assignment-live", "Live")
+        };
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith($"/data_sources/{NotionClient.AssignmentsSourceId}/query", StringComparison.Ordinal))
+                return JsonResponse($"{{\"results\":[{string.Join(',', assignmentProperties)}],\"has_more\":false}}");
+            if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
+                return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
+            throw new InvalidOperationException($"Unexpected request: {request.Method} {path}");
+        });
+        using var client = CreateClient(handler);
+        var assignments = await client.GetActiveAssignmentsAsync(new DateTime(2026, 11, 10), "Test");
+        Check("assignment list excludes other data modes", assignments.Count == 1 && assignments[0].Id == "assignment-test");
+        Check("loaded assignment carries its mode and status", assignments[0].DataMode == "Test" && assignments[0].Status == "Not Started");
+    }
+
+    private static async Task FinishReadbackMarksOnlyValidatedAllocationsAsync()
+    {
+        var state = TimerStateForTest();
+        var verificationUpdated = false;
+        var handler = new RecordingHandler((request, body) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (request.Method == HttpMethod.Get && path.EndsWith("/pages/session-test", StringComparison.Ordinal))
+                return JsonResponse(SessionReadback("✅", "OK"));
+            if (request.Method == HttpMethod.Get && path.EndsWith("/pages/allocation-test", StringComparison.Ordinal))
+                return JsonResponse(AllocationReadback("VALID", verificationUpdated ? "Verified" : "Pending"));
+            if (request.Method == HttpMethod.Patch && path.EndsWith("/pages/allocation-test", StringComparison.Ordinal))
+            {
+                verificationUpdated = body.Contains("Verified", StringComparison.Ordinal);
+                return JsonResponse("{\"properties\":{\"Verification\":{\"select\":{\"name\":\"Verified\"}}}}");
+            }
+            return JsonResponse("{\"properties\":{}}");
+        });
+        using var client = CreateClient(handler);
+        var verified = await client.FinishSessionAndVerifyAsync(state, false, 25, DateTimeOffset.Now);
+        Check("valid readback updates Verification to Verified", verified);
+        Check("finish patches the session and allocation minutes", handler.Requests.Count(request => request.Method == HttpMethod.Patch) == 3);
+    }
+
+    private static async Task FinishReadbackLeavesInvalidAllocationPendingAsync()
+    {
+        var state = TimerStateForTest();
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (request.Method == HttpMethod.Get && path.EndsWith("/pages/session-test", StringComparison.Ordinal))
+                return JsonResponse(SessionReadback("✅", "Short"));
+            if (request.Method == HttpMethod.Get && path.EndsWith("/pages/allocation-test", StringComparison.Ordinal))
+                return JsonResponse(AllocationReadback("VALID", "Pending"));
+            return JsonResponse("{\"properties\":{}}");
+        });
+        using var client = CreateClient(handler);
+        var verified = await client.FinishSessionAndVerifyAsync(state, false, 25, DateTimeOffset.Now);
+        Check("invalid time validation leaves Verification pending", !verified);
+        Check("invalid readback never writes Verified", handler.Requests.All(request => !request.Body.Contains("Verified", StringComparison.Ordinal)));
+    }
+
+    private static async Task StartingFocusUpdatesNotStartedAssignmentAsync()
+    {
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"properties\":{\"Status\":{\"status\":{\"name\":\"In Progress\"}}}}"));
+        using var client = CreateClient(handler);
+        await client.UpdateAssignmentInProgressAsync(Assignment("Live"));
+        using var body = JsonDocument.Parse(handler.Requests.Single().Body);
+        Check("Not Started assignment is patched to In Progress", body.RootElement.GetProperty("properties").GetProperty("Status").GetProperty("select").GetProperty("name").GetString() == "In Progress");
+    }
+
+    private static NotionClient CreateClient(RecordingHandler handler)
+    {
+        var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/") };
+        return new NotionClient("test-token", http);
+    }
+
+    private static TaskAssignment Assignment(string dataMode) => new(
+        "assignment-test", "task-test", "Test task", "Test assignment", "project-test", "Test assignment", "https://www.notion.so/task-test", null, "Not Started", dataMode);
+
+    private static TimerState TimerStateForTest() => new()
+    {
+        Type = "Pomodoro Focus",
+        DataMode = "Test",
+        AssignmentId = "assignment-test",
+        ProjectId = "project-test",
+        SessionId = "session-test",
+        AllocationId = "allocation-test",
+        GoalMinutes = 25
+    };
+
+    private static string AssignmentJson(string id, string mode) => JsonSerializer.Serialize(new
+    {
+        id,
+        properties = new Dictionary<string, object?>
+        {
+            ["Name"] = new { type = "title", title = new[] { new { plain_text = "Test assignment" } } },
+            ["Status"] = new { status = new { name = "Not Started" } },
+            ["Data Mode"] = SelectValue(mode),
+            ["Archived"] = new { checkbox = false },
+            ["Planned Start"] = new { date = new { start = "2026-11-10" } },
+            ["Task"] = RelationValue("task-test"),
+            ["Project"] = RelationValue("project-test")
+        }
+    });
+
+    private static string SessionReadback(string dataCheck, string timeValidation) => JsonSerializer.Serialize(new
+    {
+        properties = new Dictionary<string, object?>
+        {
+            ["Status"] = SelectValue("Completed"),
+            ["Session Type"] = SelectValue("Pomodoro Focus"),
+            ["Data Mode"] = SelectValue("Test"),
+            ["isTest"] = new { checkbox = true },
+            ["Goal minutes"] = NumberValue(25),
+            ["Planned Minutes"] = NumberValue(25),
+            ["Active minutes"] = NumberValue(25),
+            ["Allocations"] = RelationValue("allocation-test"),
+            ["Data Check"] = FormulaValue(dataCheck),
+            ["Time Validation"] = FormulaValue(timeValidation)
+        }
+    });
+
+    private static string AllocationReadback(string validation, string verification) => JsonSerializer.Serialize(new
+    {
+        properties = new Dictionary<string, object?>
+        {
+            ["Data Mode"] = SelectValue("Test"),
+            ["Minutes"] = NumberValue(25),
+            ["Session"] = RelationValue("session-test"),
+            ["Task Assignment"] = RelationValue("assignment-test"),
+            ["Project"] = RelationValue("project-test"),
+            ["Validation State"] = FormulaValue(validation),
+            ["Verification"] = SelectValue(verification)
+        }
+    });
+
+    private static object SelectValue(string name) => new { select = new { name } };
+    private static object NumberValue(double value) => new { number = value };
+    private static object RelationValue(string id) => new { relation = new[] { new { id } } };
+    private static object FormulaValue(string value) => new { formula = new Dictionary<string, object?> { ["type"] = "string", ["string"] = value } };
+
+    private static string? RelationId(JsonElement properties, string name) => properties.GetProperty(name).GetProperty("relation")[0].GetProperty("id").GetString();
+
+    private static HttpResponseMessage JsonResponse(string json, HttpStatusCode status = HttpStatusCode.OK) => new(status)
+    {
+        Content = new StringContent(json, Encoding.UTF8, "application/json")
+    };
+
+    private static void Check(string name, bool passed)
+    {
+        if (!passed) throw new InvalidOperationException($"FAIL: {name}");
+        _passed++;
+        Console.WriteLine($"PASS: {name}");
+    }
+}
+
+internal sealed class RecordingHandler(Func<HttpRequestMessage, string, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    public List<(HttpMethod Method, string Path, string Body)> Requests { get; } = [];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+        Requests.Add((request.Method, request.RequestUri!.AbsolutePath, body));
+        return respond(request, body);
+    }
+}

@@ -17,6 +17,7 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
     <Resource Include="Assets\NotionPomodoro.png" />
     <Resource Include="Assets\TimerComplete.wav" />
   </ItemGroup>

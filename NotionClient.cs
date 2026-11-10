@@ -11,17 +11,24 @@ public sealed class NotionClient : IDisposable
     public const string TasksSourceId = "8825d6d6-ce44-443d-a2b9-d71f9b2e5bf9";
     public const string SessionsSourceId = "87f156ae-7937-4fbe-9301-103c7dfb57a7";
     public const string AllocationsSourceId = "96d650f3-0672-46da-96e1-559fc25546c1";
+    public const string ProjectsSourceId = "db32b32d-2a28-4b9e-9eee-9a0571cfdef9";
     private const string Version = "2026-03-11";
-    private readonly HttpClient _http = new() { BaseAddress = new Uri("https://api.notion.com/v1/") };
+    private readonly HttpClient _http;
 
-    public NotionClient(string token)
+    public NotionClient(string token) : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }) { }
+
+    public NotionClient(string token, HttpClient http)
     {
+        _http = http;
+        _http.BaseAddress ??= new Uri("https://api.notion.com/v1/");
         _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        _http.DefaultRequestHeaders.Add("Notion-Version", Version);
+        if (!_http.DefaultRequestHeaders.Contains("Notion-Version"))
+            _http.DefaultRequestHeaders.Add("Notion-Version", Version);
     }
 
-    public async Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime selectedDate, CancellationToken cancellationToken = default)
+    public async Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime selectedDate, string dataMode = "Test", CancellationToken cancellationToken = default)
     {
+        dataMode = NormalizeDataMode(dataMode);
         var assignments = new List<TaskAssignment>();
         string? cursor = null;
         do
@@ -33,6 +40,7 @@ public sealed class NotionClient : IDisposable
             foreach (var page in root.GetProperty("results").EnumerateArray())
             {
                 var properties = page.GetProperty("properties");
+                if (GetSelect(properties, "Data Mode") != dataMode) continue;
                 var status = GetSelect(properties, "Status");
                 if (GetBool(properties, "Archived") || status is "Done" or "Cancelled") continue;
                 var plannedStart = GetDate(properties, "Planned Start");
@@ -64,7 +72,7 @@ public sealed class NotionClient : IDisposable
                     ? taskName
                     : $"{assignmentName}  ·  {taskName}";
                 if (subtasks.Count > 0) label += $"  ·  زیرتسک‌ها: {string.Join("، ", subtasks)}";
-                assignments.Add(new TaskAssignment(assignmentId, taskPageId, taskName, assignmentName, projects.FirstOrDefault(), label, taskUrl, plannedStart));
+                assignments.Add(new TaskAssignment(assignmentId, taskPageId, taskName, assignmentName, projects.FirstOrDefault(), label, taskUrl, plannedStart, status ?? "Not Started", dataMode));
             }
             cursor = root.GetProperty("has_more").GetBoolean() ? root.GetProperty("next_cursor").GetString() : null;
         } while (cursor is not null);
@@ -78,8 +86,9 @@ public sealed class NotionClient : IDisposable
             : item).ToList();
     }
 
-    public async Task<int> GetCompletedFocusCountForTaskAsync(string taskId, string currentAssignmentId, CancellationToken cancellationToken = default)
+    public async Task<int> GetCompletedFocusCountForTaskAsync(string taskId, string currentAssignmentId, string dataMode = "Test", CancellationToken cancellationToken = default)
     {
+        dataMode = NormalizeDataMode(dataMode);
         var assignmentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { currentAssignmentId };
         string? assignmentCursor = null;
         do
@@ -87,7 +96,14 @@ public sealed class NotionClient : IDisposable
             var assignmentBody = new Dictionary<string, object?>
             {
                 ["page_size"] = 100,
-                ["filter"] = new { property = "Task", relation = new { contains = taskId } }
+                ["filter"] = new
+                {
+                    @and = new object[]
+                    {
+                        new { property = "Task", relation = new { contains = taskId } },
+                        new { property = "Data Mode", select = new { equals = dataMode } }
+                    }
+                }
             };
             if (assignmentCursor is not null) assignmentBody["start_cursor"] = assignmentCursor;
             using var assignmentResponse = await SendAsync(HttpMethod.Post, $"data_sources/{AssignmentsSourceId}/query", assignmentBody, cancellationToken);
@@ -112,7 +128,7 @@ public sealed class NotionClient : IDisposable
                         {
                             new { property = "Task Assignment", relation = new { contains = assignmentId } },
                             new { property = "Allocation Kind", select = new { equals = "Focus" } },
-                            new { property = "Data Mode", select = new { equals = "Live" } }
+                            new { property = "Data Mode", select = new { equals = dataMode } }
                         }
                     }
                 };
@@ -130,7 +146,7 @@ public sealed class NotionClient : IDisposable
                         var properties = session.RootElement.GetProperty("properties");
                         if (GetSelect(properties, "Status") != "Completed" ||
                             GetSelect(properties, "Session Type") != "Pomodoro Focus" ||
-                            GetSelect(properties, "Data Mode") != "Live") continue;
+                            GetSelect(properties, "Data Mode") != dataMode) continue;
 
                         var goalMinutes = GetNumber(properties, "Goal minutes");
                         var activeMinutes = GetNumber(properties, "Active minutes");
@@ -145,35 +161,57 @@ public sealed class NotionClient : IDisposable
         return completedSessionIds.Count;
     }
 
-    public async Task<string> CreateSessionAsync(string name, string type, int goalMinutes, DateTimeOffset started, CancellationToken cancellationToken = default)
+    public async Task EnsureProjectAccessAsync(string? projectId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(projectId)) return;
+        try
+        {
+            using var response = await SendAsync(HttpMethod.Get, $"data_sources/{ProjectsSourceId}", null, cancellationToken);
+        }
+        catch (HttpRequestException error) when (error.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden)
+        {
+            throw new InvalidOperationException("Share the Projects data source with this Notion connection, then try again.", error);
+        }
+    }
+
+    public async Task<string> CreateSessionAsync(string name, string type, int goalMinutes, DateTimeOffset started, string dataMode = "Test", CancellationToken cancellationToken = default)
+    {
+        dataMode = NormalizeDataMode(dataMode);
         var properties = new Dictionary<string, object?>
         {
             ["Name"] = Title(name),
             ["Session Type"] = Select(type),
             ["Status"] = Select("Running"),
-            ["Data Mode"] = Select("Live"),
+            ["Data Mode"] = Select(dataMode),
+            ["isTest"] = Checkbox(dataMode == "Test"),
             ["Started At"] = Date(started),
             ["Goal minutes"] = Number(goalMinutes),
+            ["Planned Minutes"] = Number(goalMinutes),
             ["Time Zone"] = RichText("Asia/Tehran")
         };
         using var response = await CreatePageAsync(SessionsSourceId, properties, cancellationToken);
         return response.RootElement.GetProperty("id").GetString()!;
     }
 
-    public async Task<string> CreateAllocationAsync(string name, string kind, int minutes, string sessionId, TaskAssignment? assignment, CancellationToken cancellationToken = default)
+    public async Task<string> CreateAllocationAsync(string name, string kind, int minutes, string sessionId, TaskAssignment? assignment, string dataMode = "Test", CancellationToken cancellationToken = default)
     {
+        dataMode = NormalizeDataMode(dataMode);
+        if (assignment is not null && NormalizeDataMode(assignment.DataMode) != dataMode)
+            throw new InvalidOperationException("The selected assignment Data Mode must match the session Data Mode.");
         var properties = new Dictionary<string, object?>
         {
             ["Name"] = Title(name),
             ["Allocation Kind"] = Select(kind),
             ["Minutes"] = Number(minutes),
             ["Session"] = Relation(sessionId),
-            ["Data Mode"] = Select("Live"),
+            ["Data Mode"] = Select(dataMode),
             ["Verification"] = Select("Pending")
         };
-        if (kind == "Focus" && assignment is not null) properties["Task Assignment"] = Relation(assignment.Id);
-        if (!string.IsNullOrWhiteSpace(assignment?.ProjectId)) properties["Project"] = Relation(assignment.ProjectId!);
+        if (kind == "Focus" && assignment is not null)
+        {
+            properties["Task Assignment"] = Relation(assignment.Id);
+            if (!string.IsNullOrWhiteSpace(assignment.ProjectId)) properties["Project"] = Relation(assignment.ProjectId!);
+        }
         using var response = await CreatePageAsync(AllocationsSourceId, properties, cancellationToken);
         return response.RootElement.GetProperty("id").GetString()!;
     }
@@ -192,6 +230,42 @@ public sealed class NotionClient : IDisposable
     public async Task UpdateAllocationMinutesAsync(string allocationId, double minutes, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Patch, $"pages/{allocationId}", new { properties = new Dictionary<string, object?> { ["Minutes"] = Number(minutes) } }, cancellationToken);
+    }
+
+    public async Task<bool> FinishSessionAndVerifyAsync(TimerState state, bool voided, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default)
+    {
+        await UpdateSessionAsync(state, voided, activeMinutes, ended, cancellationToken);
+        await UpdateAllocationMinutesAsync(state.AllocationId, activeMinutes, cancellationToken);
+        if (voided) return false;
+
+        using var session = await GetPageAsync(state.SessionId, cancellationToken);
+        using var allocation = await GetPageAsync(state.AllocationId, cancellationToken);
+        var sessionProperties = session.RootElement.GetProperty("properties");
+        var allocationProperties = allocation.RootElement.GetProperty("properties");
+        if (!SessionMatches(state, activeMinutes, sessionProperties) || !AllocationMatches(state, activeMinutes, allocationProperties))
+            return false;
+        if (!HasPositiveValidation(sessionProperties, "Data Check") ||
+            !HasPositiveValidation(sessionProperties, "Time Validation") ||
+            !HasPositiveValidation(allocationProperties, "Validation State"))
+            return false;
+
+        using var verifiedResponse = await SendAsync(HttpMethod.Patch, $"pages/{state.AllocationId}", new
+        {
+            properties = new Dictionary<string, object?> { ["Verification"] = Select("Verified") }
+        }, cancellationToken);
+        using var verified = await GetPageAsync(state.AllocationId, cancellationToken);
+        return GetSelect(verified.RootElement.GetProperty("properties"), "Verification") == "Verified";
+    }
+
+    public async Task UpdateAssignmentInProgressAsync(TaskAssignment assignment, CancellationToken cancellationToken = default)
+    {
+        if (assignment.Status != "Not Started") return;
+        using var response = await SendAsync(HttpMethod.Patch, $"pages/{assignment.Id}", new
+        {
+            properties = new Dictionary<string, object?> { ["Status"] = Select("In Progress") }
+        }, cancellationToken);
+        if (GetSelect(response.RootElement.GetProperty("properties"), "Status") != "In Progress")
+            throw new InvalidOperationException("Notion did not confirm the assignment status update.");
     }
 
     private async Task<JsonDocument> GetPageAsync(string id, CancellationToken cancellationToken) => await SendAsync(HttpMethod.Get, $"pages/{id}", null, cancellationToken);
@@ -218,6 +292,7 @@ public sealed class NotionClient : IDisposable
     private static Dictionary<string, object?> RichText(string text) => new() { ["rich_text"] = new[] { new { text = new { content = text } } } };
     private static Dictionary<string, object?> Select(string name) => new() { ["select"] = new { name } };
     private static Dictionary<string, object?> Number(double value) => new() { ["number"] = value };
+    private static Dictionary<string, object?> Checkbox(bool value) => new() { ["checkbox"] = value };
     private static Dictionary<string, object?> Date(DateTimeOffset value) => new() { ["date"] = new { start = value.ToString("o") } };
     private static Dictionary<string, object?> Relation(string id) => new() { ["relation"] = new[] { new { id } } };
 
@@ -246,6 +321,48 @@ public sealed class NotionClient : IDisposable
     }
 
     private static bool GetBool(JsonElement properties, string name) => properties.TryGetProperty(name, out var property) && property.TryGetProperty("checkbox", out var value) && value.GetBoolean();
+
+    public static string NormalizeDataMode(string? dataMode) => dataMode == "Live" ? "Live" : "Test";
+
+    private static bool SessionMatches(TimerState state, double activeMinutes, JsonElement properties)
+    {
+        var dataMode = NormalizeDataMode(state.DataMode);
+        return GetSelect(properties, "Status") == "Completed" &&
+            GetSelect(properties, "Session Type") == state.Type &&
+            GetSelect(properties, "Data Mode") == dataMode &&
+            GetBool(properties, "isTest") == (dataMode == "Test") &&
+            NearlyEqual(GetNumber(properties, "Goal minutes"), state.GoalMinutes) &&
+            NearlyEqual(GetNumber(properties, "Planned Minutes"), state.GoalMinutes) &&
+            NearlyEqual(GetNumber(properties, "Active minutes"), activeMinutes) &&
+            GetRelations(properties, "Allocations").Contains(state.AllocationId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool AllocationMatches(TimerState state, double activeMinutes, JsonElement properties)
+    {
+        var dataMode = NormalizeDataMode(state.DataMode);
+        if (GetSelect(properties, "Data Mode") != dataMode ||
+            !NearlyEqual(GetNumber(properties, "Minutes"), activeMinutes) ||
+            !GetRelations(properties, "Session").Contains(state.SessionId, StringComparer.OrdinalIgnoreCase)) return false;
+
+        var assignmentIds = GetRelations(properties, "Task Assignment");
+        if (string.IsNullOrWhiteSpace(state.AssignmentId) ? assignmentIds.Count > 0 : !assignmentIds.Contains(state.AssignmentId, StringComparer.OrdinalIgnoreCase)) return false;
+        var projectIds = GetRelations(properties, "Project");
+        return string.IsNullOrWhiteSpace(state.ProjectId) ? projectIds.Count == 0 : projectIds.Contains(state.ProjectId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool NearlyEqual(double? actual, double expected) => actual is not null && Math.Abs(actual.Value - expected) < 0.011;
+
+    private static bool HasPositiveValidation(JsonElement properties, string name)
+    {
+        if (!properties.TryGetProperty(name, out var property) || !property.TryGetProperty("formula", out var formula)) return false;
+        if (formula.TryGetProperty("boolean", out var boolean)) return boolean.ValueKind == JsonValueKind.True;
+        if (!formula.TryGetProperty("string", out var stringValue) || stringValue.ValueKind != JsonValueKind.String) return false;
+        var value = stringValue.GetString()?.Trim() ?? "";
+        return value == "✅" || value.StartsWith("✅ ", StringComparison.Ordinal) ||
+            value.Equals("OK", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("PASS", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("VALID", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static double? GetNumber(JsonElement properties, string name) =>
         properties.TryGetProperty(name, out var property) &&

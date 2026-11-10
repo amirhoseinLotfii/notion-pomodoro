@@ -1,6 +1,16 @@
 namespace NotionPomodoro;
 
-public sealed record TaskAssignment(string Id, string TaskId, string Name, string AssignmentName, string? ProjectId, string Display, string TaskUrl, DateTimeOffset? PlannedStart)
+public sealed record TaskAssignment(
+    string Id,
+    string TaskId,
+    string Name,
+    string AssignmentName,
+    string? ProjectId,
+    string Display,
+    string TaskUrl,
+    DateTimeOffset? PlannedStart,
+    string Status = "Not Started",
+    string DataMode = "Live")
 {
     public override string ToString() => Display;
 }
@@ -8,6 +18,7 @@ public sealed record TaskAssignment(string Id, string TaskId, string Name, strin
 public sealed class TimerState
 {
     public string Type { get; set; } = "Pomodoro Focus";
+    public string DataMode { get; set; } = "Live";
     public string? AssignmentId { get; set; }
     public string? AssignmentName { get; set; }
     public string? ProjectId { get; set; }
@@ -27,6 +38,7 @@ public sealed class UserSettings
 {
     public int FocusMinutes { get; set; } = 25;
     public int BreakMinutes { get; set; } = 5;
+    public string DataMode { get; set; } = "Test";
     public string Language { get; set; } = "en";
     public string? ProtectedToken { get; set; }
 }

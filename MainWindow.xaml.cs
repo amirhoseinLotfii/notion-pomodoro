@@ -50,7 +50,7 @@ public partial class MainWindow : Window
         AutomationProperties.SetName(TaskPicker, Localization.Get(_settings.Language, "main.tasklabel"));
         _timer.Tick += OnTimerTick;
         LoadButton.Click += async (_, _) => await LoadAssignmentsAsync();
-        SettingsButton.Click += (_, _) => OpenSettings();
+        SettingsButton.Click += async (_, _) => await OpenSettingsAsync();
         StartFocus.Click += async (_, _) => await StartPeriodAsync("Pomodoro Focus");
         StartBreak.Click += async (_, _) => await StartPeriodAsync("Pomodoro Break");
         PauseButton.Click += (_, _) => TogglePause();
@@ -121,7 +121,7 @@ public partial class MainWindow : Window
         try
         {
             SetBusy(true, T("main.loading"));
-            var assignments = await GetClient().GetActiveAssignmentsAsync(_selectedDate);
+            var assignments = await GetClient().GetActiveAssignmentsAsync(_selectedDate, NotionClient.NormalizeDataMode(_settings.DataMode));
             TaskPicker.ItemsSource = assignments;
             TaskPicker.SelectedIndex = assignments.Count > 0 ? 0 : -1;
             ConnectionLabel.Text = T("main.connected");
@@ -137,7 +137,8 @@ public partial class MainWindow : Window
     private async Task StartPeriodAsync(string type)
     {
         if (_current is not null || _isBusy) return;
-        var assignment = TaskPicker.SelectedItem as TaskAssignment;
+        var selectedAssignment = TaskPicker.SelectedItem as TaskAssignment;
+        var assignment = type == "Pomodoro Focus" ? selectedAssignment : null;
         if (type == "Pomodoro Focus" && assignment is null)
         {
             SetStatus(T("main.focusstart"), isError: true);
@@ -153,18 +154,29 @@ public partial class MainWindow : Window
 
         SetBusy(true, T("main.creating"));
         var started = DateTimeOffset.Now;
+        var dataMode = NotionClient.NormalizeDataMode(_settings.DataMode);
         var typeFa = type == "Pomodoro Focus" ? T("main.focus") : T("main.break");
         var name = type == "Pomodoro Focus" ? $"Focus · {assignment!.Name} · {started:yyyy-MM-dd HH:mm}" : $"Break · {started:yyyy-MM-dd HH:mm}";
         string? sessionId = null;
+        string? assignmentStatusError = null;
         try
         {
             var client = GetClient();
-            sessionId = await client.CreateSessionAsync(name, type, minutes, started);
+            if (assignment is not null && NotionClient.NormalizeDataMode(assignment.DataMode) != dataMode)
+                throw new InvalidOperationException("The selected assignment Data Mode does not match the timer mode.");
+            if (assignment is not null) await client.EnsureProjectAccessAsync(assignment.ProjectId);
+            sessionId = await client.CreateSessionAsync(name, type, minutes, started, dataMode);
             var kind = type == "Pomodoro Focus" ? "Focus" : "Break";
-            var allocationId = await client.CreateAllocationAsync($"{kind} · {started:yyyy-MM-dd HH:mm}", kind, minutes, sessionId, assignment);
+            var allocationId = await client.CreateAllocationAsync($"{kind} · {started:yyyy-MM-dd HH:mm}", kind, minutes, sessionId, assignment, dataMode);
+            if (assignment is not null && dataMode == "Live" && assignment.Status == "Not Started")
+            {
+                try { await client.UpdateAssignmentInProgressAsync(assignment); }
+                catch (Exception error) { assignmentStatusError = error.Message; }
+            }
             _current = new TimerState
             {
                 Type = type,
+                DataMode = dataMode,
                 AssignmentId = assignment?.Id,
                 AssignmentName = assignment?.Name,
                 ProjectId = assignment?.ProjectId,
@@ -181,7 +193,8 @@ public partial class MainWindow : Window
             _timer.Start();
             ConnectionLabel.Text = T("main.connected");
             StatusDot.Fill = new SolidColorBrush(Color.FromRgb(53, 168, 137));
-            SetStatus(T("main.periodstarted", typeFa));
+            if (assignmentStatusError is null) SetStatus(T("main.periodstarted", typeFa));
+            else SetStatus(T("main.periodstartedwarning", typeFa, assignmentStatusError), isError: true);
             UpdateDisplay();
         }
         catch (Exception error)
@@ -218,8 +231,7 @@ public partial class MainWindow : Window
             var state = _current;
             if (!voided && state.Type == "Pomodoro Focus" && activeMinutes + (1d / 60d) >= state.GoalMinutes)
                 completedAssignment = TaskPicker.SelectedItem as TaskAssignment;
-            await GetClient().UpdateSessionAsync(state, voided, activeMinutes, now);
-            await GetClient().UpdateAllocationMinutesAsync(state.AllocationId, activeMinutes);
+            var verified = await GetClient().FinishSessionAndVerifyAsync(state, voided, activeMinutes, now);
             _timer.Stop();
             _current = null;
             _remainingSeconds = 0;
@@ -231,7 +243,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                SetCompletionStatus(state);
+                SetCompletionStatus(state, verified);
             }
         }
         catch (Exception error) { ShowError(error); }
@@ -262,7 +274,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!forceRefresh && _pomodoroCounts.TryGetValue(assignment.TaskId, out var cachedCount))
+        var cacheKey = $"{NotionClient.NormalizeDataMode(assignment.DataMode)}:{assignment.TaskId}";
+        if (!forceRefresh && _pomodoroCounts.TryGetValue(cacheKey, out var cachedCount))
         {
             PomodoroCount.Text = T("main.pomocount", FormatCount(cachedCount));
             return;
@@ -273,9 +286,9 @@ public partial class MainWindow : Window
         _countCancellation = cancellation;
         try
         {
-            var count = await GetClient().GetCompletedFocusCountForTaskAsync(assignment.TaskId, assignment.Id, cancellation.Token);
+            var count = await GetClient().GetCompletedFocusCountForTaskAsync(assignment.TaskId, assignment.Id, assignment.DataMode, cancellation.Token);
             if (requestId != _countRequestId || !ReferenceEquals(TaskPicker.SelectedItem, assignment)) return;
-            _pomodoroCounts[assignment.TaskId] = count;
+            _pomodoroCounts[cacheKey] = count;
             PomodoroCount.Text = T("main.pomocount", FormatCount(count));
         }
         catch (OperationCanceledException) { }
@@ -292,10 +305,10 @@ public partial class MainWindow : Window
 
     private object FormatCount(int count) => _settings.Language == "fa" ? ToPersianDigits(count.ToString()) : count;
 
-    private void SetCompletionStatus(TimerState state)
+    private void SetCompletionStatus(TimerState state, bool verified)
     {
         StatusText.Inlines.Clear();
-        StatusText.Inlines.Add(new Run(T("main.completed")));
+        StatusText.Inlines.Add(new Run(T(verified ? "main.completedverified" : "main.completedpending")));
         if (state.Type != "Pomodoro Focus" || string.IsNullOrWhiteSpace(state.TaskUrl) || !Uri.TryCreate(state.TaskUrl, UriKind.Absolute, out var uri)) return;
         StatusText.Inlines.Add(new Run("  ·  "));
         var link = new Hyperlink(new Run(T("main.opentask"))) { NavigateUri = uri };
@@ -398,11 +411,13 @@ public partial class MainWindow : Window
         _completionSoundStream?.Dispose();
     }
 
-    private void OpenSettings()
+    private async Task OpenSettingsAsync()
     {
         var dialog = new SettingsWindow(_settings, canLogout: _current is null) { Owner = this };
         if (dialog.ShowDialog() != true) return;
+        var previousDataMode = NotionClient.NormalizeDataMode(_settings.DataMode);
         _settings = dialog.Settings;
+        _settings.DataMode = NotionClient.NormalizeDataMode(_settings.DataMode);
         _store.Save(_settings);
         _countCancellation?.Cancel();
         Localization.Apply(this, _settings.Language);
@@ -420,7 +435,16 @@ public partial class MainWindow : Window
         UpdateSelectedDateLabel();
         SetStatus(T("main.settingssaved"));
         UpdateDisplay();
-        _ = RefreshPomodoroCountAsync(forceRefresh: true);
+        if (previousDataMode != _settings.DataMode)
+        {
+            _pomodoroCounts.Clear();
+            TaskPicker.ItemsSource = null;
+            await LoadAssignmentsAsync();
+        }
+        else
+        {
+            await RefreshPomodoroCountAsync(forceRefresh: true);
+        }
     }
 
     private void RefreshDurationSummary() => DurationSummary.Text = T("main.duration",

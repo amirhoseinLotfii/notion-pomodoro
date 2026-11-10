@@ -27,6 +27,17 @@
         <StackPanel>
             <Border Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="16" Padding="17" Margin="0,0,0,13">
                 <StackPanel>
+                    <TextBlock Uid="settings.datamode" Text="Notion data mode" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" />
+                    <TextBlock Uid="settings.modehint" Text="Test keeps timer data separate from live task assignments." FontSize="12" Foreground="#718096" Margin="0,3,0,10" />
+                    <ComboBox x:Name="DataModePicker" Height="42" AutomationProperties.Name="Notion data mode">
+                        <ComboBoxItem x:Name="TestModeOption" Uid="settings.mode.test" Content="Test" Tag="Test" />
+                        <ComboBoxItem x:Name="LiveModeOption" Uid="settings.mode.live" Content="Live" Tag="Live" />
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <Border Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="16" Padding="17" Margin="0,0,0,13">
+                <StackPanel>
                     <TextBlock Uid="settings.focusgroup" Text="Timer lengths" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" />
                     <TextBlock Uid="settings.focushint" Text="These defaults apply to new blocks." FontSize="12" Foreground="#718096" Margin="0,3,0,13" />
                     <Grid>
