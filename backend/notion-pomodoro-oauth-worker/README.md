@@ -4,9 +4,10 @@
 
 ## وضعیت
 
-- پروژه برای اجرای محلی و ساخت D1 محلی آماده شده است؛ migration هنوز اجرا نشده است.
-- Cloudflare account، D1 راه‌دور، Rate Limiting، Google OAuth client، Notion integration، host/callback و secret واقعی تنظیم نشده‌اند.
-- Worker deploy نشده است. `wrangler.jsonc` هنوز شناسهٔ placeholder برای D1 و مقادیر placeholder برای client ID/redirect دارد.
+- D1 راه‌دور `notion-pomodoro-oauth` ساخته شده و migration `0001_create_oauth_state.sql` روی آن اجرا و readback شده است.
+- شناسهٔ D1 و callback مورد انتظار در `wrangler.jsonc` ثبت شده‌اند. آدرس Worker تا زمان deploy فعال نیست.
+- Worker، namespaceهای Rate Limiting، Google OAuth client، Notion integration و secretهای production هنوز پیکربندی نشده‌اند.
+- OAuth زنده اجرا نشده است؛ client IDها همچنان placeholder هستند و callback هنوز در Notion Developer Portal ثبت نشده است.
 - تست خودکار در این بخش اضافه یا اجرا نشده است. فرمان `npm run typecheck` آماده است، اما اجرا نشده است.
 
 ## نیازمندی محلی
@@ -70,4 +71,4 @@ Cloudflare rate limiter یک لایهٔ کمکی با کلید per-location اس
 
 ## دستورات استقرار
 
-`npm run deploy` فقط برای مرحله‌ای است که کاربر Cloudflare account، D1/database ID، OAuth clientها، callback و secrets را فراهم و deployment را جداگانه مجاز کند. این بخش هیچ منبع ابری نمی‌سازد و deploy انجام نمی‌دهد.
+`npm run deploy` پس از آماده‌شدن client IDها، ثبت callback در Notion و پیکربندی secrets قابل اجرا است. D1 و migration راه‌دور آماده‌اند؛ Worker هنوز deploy نشده و OAuth زنده در دسترس نیست.
