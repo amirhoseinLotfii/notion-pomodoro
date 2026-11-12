@@ -18,11 +18,12 @@
 
 - Repository: amirhoseinLotfii/notion-pomodoro
 - Branch: main
-- HEAD: d96890a88755d56e66aeaf346aa2966d158cb1d4
+- Baseline HEAD before implementation: d96890a88755d56e66aeaf346aa2966d158cb1d4
+- First implementation section commit, pushed to `main`: 48be1adde4e5bf0b90cf9991f92d67579057c4d2
 - پیش از افزودن handoff: وضعیت clone تمیز بود.
-- پس از آغاز اجرا: `Domain/Timer/MonotonicCountdown.cs` و `Presentation/Navigation/ShellRoute.cs` افزوده شدند؛ `App.xaml`، `Localization.cs`، `MainWindow.xaml` و `MainWindow.xaml.cs` برای شمارش monotonic تایمر و پوستهٔ ناوبری تغییر کردند. Today/Tasks/History/Setup/Settings فعلاً scaffold هستند و Timer نمای موجود را میزبانی می‌کند؛ مسیر Settings پنجرهٔ تنظیمات فعلی را باز می‌کند. فایل‌های test، تنظیمات Notion، قرارداد API و خروجی اجرایی تغییر نکرده‌اند.
+- پس از آغاز اجرا: `Domain/Timer/MonotonicCountdown.cs` و `Presentation/Navigation/ShellRoute.cs` افزوده شدند؛ `App.xaml`، `App.xaml.cs`، `Localization.cs`، `MainWindow.xaml` و `MainWindow.xaml.cs` برای شمارش monotonic تایمر، composition root آغازین و پوستهٔ ناوبری تغییر کردند. Today/Tasks/History/Setup/Settings فعلاً scaffold هستند و Timer نمای موجود را میزبانی می‌کند؛ مسیر Settings پنجرهٔ تنظیمات فعلی را باز می‌کند. فایل‌های test، تنظیمات Notion، قرارداد API و خروجی اجرایی تغییر نکرده‌اند.
 - چهار مهارت Codex در پروفایل کاربر نصب شدند؛ هیچ مهارت یا تنظیمی داخل repository نصب/تغییر نکرده است.
-- build/test انجام نشده است؛ SDK .NET 10 در محیط موجود نیست. هیچ live Notion write، GitHub write، commit، push یا release انجام نشده است.
+- build/test انجام نشده است؛ SDK .NET 10 در محیط موجود نیست. یک commit روی `main` ثبت و به `origin/main` push شده است. هیچ live Notion write یا release انجام نشده است.
 
 ## برچسب وضعیت
 

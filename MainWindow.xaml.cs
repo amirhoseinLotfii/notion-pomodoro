@@ -16,9 +16,9 @@ namespace NotionPomodoro;
 
 public partial class MainWindow : Window
 {
-    private readonly SettingsStore _store = new();
+    private readonly SettingsStore _store;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
-    private readonly MonotonicCountdown _countdown = new(TimeProvider.System);
+    private readonly MonotonicCountdown _countdown;
     private readonly Dictionary<string, int> _pomodoroCounts = new(StringComparer.OrdinalIgnoreCase);
     private readonly MemoryStream? _completionSoundStream;
     private readonly SoundPlayer? _completionSoundPlayer;
@@ -36,8 +36,12 @@ public partial class MainWindow : Window
     private bool _isSidebarCollapsed;
     private ShellRoute _currentRoute = ShellRoute.Today;
 
-    public MainWindow()
+    public MainWindow(SettingsStore store, TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        _store = store;
+        _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
         _settings = _store.Load();
         try
