@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using NotionPomodoro.Application.Abstractions;
 using NotionPomodoro.Domain.Timer;
+using NotionPomodoro.Infrastructure.OAuth;
 using NotionPomodoro.Presentation.Navigation;
 
 namespace NotionPomodoro;
@@ -25,6 +26,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, int> _pomodoroCounts = new(StringComparer.OrdinalIgnoreCase);
     private readonly MemoryStream? _completionSoundStream;
     private readonly SoundPlayer? _completionSoundPlayer;
+    private OAuthDesktopClient? _oauthClient;
+    private OAuthSession? _appSession;
     private UserSettings _settings;
     private TimerState? _current;
     private INotionWorkspaceClient? _client;
@@ -53,6 +56,7 @@ public partial class MainWindow : Window
         _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
         _settings = _store.Load();
+        _settings.PendingNotionRefreshAckIds ??= [];
         try
         {
             var sound = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/TimerComplete.wav"));
@@ -112,7 +116,11 @@ public partial class MainWindow : Window
     {
         var token = _tokenProtector.UnprotectToken(_settings.ProtectedToken);
         if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException(T("main.connecttoken"));
-        return _client ??= _notionClientFactory.Create(token);
+        Func<CancellationToken, Task<string>>? refreshToken =
+            !string.IsNullOrWhiteSpace(_settings.ProtectedNotionRefreshToken)
+                ? RefreshNotionAccessTokenAsync
+                : null;
+        return _client ??= _notionClientFactory.Create(token, refreshToken);
     }
 
     private async Task SelectDateAsync(DateTime date)
@@ -708,6 +716,7 @@ public partial class MainWindow : Window
 
         _countCancellation?.Cancel();
         _client?.Dispose();
+        _oauthClient?.Dispose();
         _completionSoundPlayer?.Dispose();
         _completionSoundStream?.Dispose();
     }
@@ -720,8 +729,30 @@ public partial class MainWindow : Window
 
     private async Task OpenSettingsAsync()
     {
-        var dialog = new SettingsWindow(_settings, _tokenProtector, canLogout: _current is null) { Owner = this };
+        SettingsWindow dialog;
+        try
+        {
+            dialog = new SettingsWindow(
+                _settings,
+                _tokenProtector,
+                canManageConnection: _current is null,
+                hasAppSession: _appSession is not null,
+                oauthClient: ReloadOAuthClient(),
+                ensureOAuthSession: EnsureOAuthSessionAsync)
+            { Owner = this };
+        }
+        catch (Exception error)
+        {
+            ShowError(error);
+            return;
+        }
         if (dialog.ShowDialog() != true) return;
+        if (dialog.SignOutRequested)
+        {
+            _appSession = null;
+            SetStatus(T("main.signedout"));
+            return;
+        }
         var previousSettings = _settings;
         var updatedSettings = dialog.Settings;
         updatedSettings.DataMode = NotionClient.NormalizeDataMode(updatedSettings.DataMode);
@@ -732,10 +763,18 @@ public partial class MainWindow : Window
         }
         catch (IOException error)
         {
-            ShowError(error);
+            if (dialog.RemoteRevokeConfirmed)
+                SetStatus(T("main.revokesavedfailed"), isError: true);
+            else
+                ShowError(error);
             return;
         }
         _settings = updatedSettings;
+        if (dialog.PendingConnection is { } pendingConnection)
+            _appSession = pendingConnection.Session;
+        else if (dialog.ForgetLocalRequested || dialog.RemoteRevokeConfirmed ||
+                 (_appSession is not null && !string.Equals(_appSession.GoogleSubject, updatedSettings.GoogleSubject, StringComparison.Ordinal)))
+            _appSession = null;
         if (assignmentQuerySettingsChanged)
         {
             _notionConnectionVerified = false;
@@ -751,10 +790,21 @@ public partial class MainWindow : Window
         _client = null;
         RefreshDurationSummary();
         RefreshConnectionBadge();
-        if (dialog.LogoutRequested)
+        var connectionAcknowledgementPending = false;
+        if (dialog.PendingConnection is { } savedConnection)
         {
-            Close();
-            return;
+            try
+            {
+                await GetOAuthClient().AcknowledgeNotionConnectionAsync(
+                    savedConnection.Session,
+                    savedConnection.AttemptId,
+                    savedConnection.Verifier,
+                    CancellationToken.None);
+            }
+            catch
+            {
+                connectionAcknowledgementPending = true;
+            }
         }
         if (_current is null) Clock.Text = $"{_settings.FocusMinutes:00}:00";
         UpdateSelectedDateLabel();
@@ -775,6 +825,142 @@ public partial class MainWindow : Window
         {
             await RefreshPomodoroCountAsync(forceRefresh: true);
         }
+        if (connectionAcknowledgementPending) SetStatus(T("main.oauthackpending"));
+    }
+
+    private OAuthDesktopClient GetOAuthClient() => _oauthClient ??= OAuthDesktopClient.LoadForCurrentUser();
+
+    private OAuthDesktopClient ReloadOAuthClient()
+    {
+        _oauthClient?.Dispose();
+        _oauthClient = OAuthDesktopClient.LoadForCurrentUser();
+        return _oauthClient;
+    }
+
+    private Task<OAuthSession> EnsureOAuthSessionAsync(UserSettings settings) =>
+        EnsureOAuthSessionAsync(settings, CancellationToken.None);
+
+    private async Task<OAuthSession> EnsureOAuthSessionAsync(UserSettings settings, CancellationToken cancellationToken)
+    {
+        if (_appSession is { } activeSession &&
+            activeSession.ExpiresAt > DateTimeOffset.UtcNow.AddMinutes(1) &&
+            string.Equals(activeSession.GoogleSubject, settings.GoogleSubject, StringComparison.Ordinal))
+        {
+            await AcknowledgePendingNotionRefreshesAsync(activeSession);
+            return activeSession;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.ProtectedGoogleRefreshToken) || string.IsNullOrWhiteSpace(settings.GoogleSubject))
+            throw new OAuthFlowException("GOOGLE_SIGN_IN_REQUIRED");
+
+        var googleRefreshToken = _tokenProtector.UnprotectToken(settings.ProtectedGoogleRefreshToken);
+        if (string.IsNullOrWhiteSpace(googleRefreshToken)) throw new OAuthFlowException("GOOGLE_SIGN_IN_REQUIRED");
+        var session = await GetOAuthClient().CreateSessionFromGoogleRefreshTokenAsync(googleRefreshToken, cancellationToken);
+        if (!string.Equals(session.GoogleSubject, settings.GoogleSubject, StringComparison.Ordinal))
+            throw new OAuthFlowException("GOOGLE_ACCOUNT_CHANGED");
+
+        _appSession = session;
+        await AcknowledgePendingNotionRefreshesAsync(session);
+        return session;
+    }
+
+    private async Task<string> RefreshNotionAccessTokenAsync(CancellationToken cancellationToken)
+    {
+        if (_settings.NotionReconnectRequired)
+            throw new OAuthFlowException("NOTION_RECONNECT_REQUIRED");
+
+        var protectedRefreshToken = _settings.ProtectedNotionRefreshToken;
+        var protectedConnectionHandle = _settings.ProtectedConnectionHandle;
+        if (string.IsNullOrWhiteSpace(protectedRefreshToken) || string.IsNullOrWhiteSpace(protectedConnectionHandle))
+            throw new OAuthFlowException("NOTION_RECONNECT_REQUIRED");
+
+        var session = await EnsureOAuthSessionAsync(_settings, cancellationToken);
+        var requestId = _settings.PendingNotionRefreshRequestId;
+        if (string.IsNullOrWhiteSpace(requestId))
+        {
+            requestId = Guid.NewGuid().ToString("D");
+            var pendingSettings = _settings.Copy();
+            pendingSettings.PendingNotionRefreshRequestId = requestId;
+            _store.Save(pendingSettings);
+            _settings = pendingSettings;
+        }
+
+        var accessToken = _tokenProtector.UnprotectToken(_settings.ProtectedToken);
+        var refreshToken = _tokenProtector.UnprotectToken(protectedRefreshToken);
+        var connectionHandle = _tokenProtector.UnprotectToken(protectedConnectionHandle);
+        OAuthCredentials refreshed;
+        try
+        {
+            refreshed = await GetOAuthClient().RefreshNotionTokenAsync(
+                session,
+                requestId,
+                accessToken,
+                refreshToken,
+                connectionHandle,
+                cancellationToken);
+        }
+        catch (OAuthApiException error) when (error.Code is "REFRESH_RESULT_UNCERTAIN" or "REFRESH_RESULT_EXPIRED" or "NOTION_UPSTREAM_ERROR" or "IDEMPOTENCY_CONFLICT")
+        {
+            var reconnectSettings = _settings.Copy();
+            reconnectSettings.NotionReconnectRequired = true;
+            _store.Save(reconnectSettings);
+            _settings = reconnectSettings;
+            RefreshConnectionBadge();
+            throw new OAuthFlowException("NOTION_RECONNECT_REQUIRED");
+        }
+
+        var updatedSettings = _settings.Copy();
+        updatedSettings.ProtectedToken = _tokenProtector.ProtectToken(refreshed.AccessToken);
+        updatedSettings.ProtectedNotionRefreshToken = _tokenProtector.ProtectToken(refreshed.RefreshToken);
+        updatedSettings.ProtectedConnectionHandle = _tokenProtector.ProtectToken(refreshed.ConnectionHandle);
+        updatedSettings.NotionWorkspaceId = refreshed.WorkspaceId;
+        updatedSettings.NotionWorkspaceName = refreshed.WorkspaceName;
+        updatedSettings.NotionBotId = refreshed.BotId;
+        updatedSettings.PendingNotionRefreshRequestId = null;
+        if (!updatedSettings.PendingNotionRefreshAckIds.Contains(requestId, StringComparer.Ordinal))
+            updatedSettings.PendingNotionRefreshAckIds.Add(requestId);
+        updatedSettings.NotionReconnectRequired = false;
+        _store.Save(updatedSettings);
+        _settings = updatedSettings;
+
+        try
+        {
+            await GetOAuthClient().AcknowledgeNotionRefreshAsync(session, requestId, cancellationToken);
+            var acknowledgedSettings = _settings.Copy();
+            acknowledgedSettings.PendingNotionRefreshAckIds.RemoveAll(id => string.Equals(id, requestId, StringComparison.Ordinal));
+            _store.Save(acknowledgedSettings);
+            _settings = acknowledgedSettings;
+        }
+        catch
+        {
+            SetStatus(T("main.oauthackpending"));
+        }
+
+        RefreshConnectionBadge();
+        return refreshed.AccessToken;
+    }
+
+    private async Task AcknowledgePendingNotionRefreshesAsync(OAuthSession session)
+    {
+        if (_settings.PendingNotionRefreshAckIds.Count == 0) return;
+        var acknowledged = new List<string>();
+        foreach (var requestId in _settings.PendingNotionRefreshAckIds)
+        {
+            try
+            {
+                await GetOAuthClient().AcknowledgeNotionRefreshAsync(session, requestId, CancellationToken.None);
+                acknowledged.Add(requestId);
+            }
+            catch
+            {
+                break;
+            }
+        }
+        if (acknowledged.Count == 0) return;
+        var updatedSettings = _settings.Copy();
+        updatedSettings.PendingNotionRefreshAckIds.RemoveAll(id => acknowledged.Contains(id, StringComparer.Ordinal));
+        _store.Save(updatedSettings);
+        _settings = updatedSettings;
     }
 
     private void RefreshDurationSummary() => DurationSummary.Text = T("main.duration",
@@ -899,6 +1085,28 @@ public partial class MainWindow : Window
 
     private void ShowError(Exception error)
     {
+        if (error is OAuthConfigurationException configurationError)
+        {
+            SetStatus(T("main.oauthconfigure", configurationError.ConfigurationPath), isError: true);
+            return;
+        }
+        if (error is OAuthFlowException flowError)
+        {
+            var key = flowError.Code switch
+            {
+                "GOOGLE_SIGN_IN_REQUIRED" or "GOOGLE_REAUTH_REQUIRED" or "GOOGLE_ACCOUNT_CHANGED" => "main.oauthsignin",
+                "NOTION_RECONNECT_REQUIRED" => "main.oauthreconnect",
+                "REFRESH_PENDING" => "main.oauthrefreshpending",
+                _ => "main.oautherror"
+            };
+            SetStatus(T(key), isError: true);
+            return;
+        }
+        if (error is OAuthApiException)
+        {
+            SetStatus(T("main.oautherror"), isError: true);
+            return;
+        }
         SetStatus(_settings.Language == "fa" ? $"خطا: {error.Message}" : $"Error: {error.Message}", isError: true);
     }
 

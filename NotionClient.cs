@@ -15,14 +15,24 @@ public sealed class NotionClient : INotionWorkspaceClient
     public const string ProjectsSourceId = "db32b32d-2a28-4b9e-9eee-9a0571cfdef9";
     private const string Version = "2026-03-11";
     private readonly HttpClient _http;
+    private readonly Func<CancellationToken, Task<string>>? _refreshToken;
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private string _token;
+    private int _tokenVersion;
 
-    public NotionClient(string token) : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }) { }
+    public NotionClient(string token) : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }, null) { }
 
-    public NotionClient(string token, HttpClient http)
+    public NotionClient(string token, Func<CancellationToken, Task<string>>? refreshToken)
+        : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }, refreshToken) { }
+
+    public NotionClient(string token, HttpClient http) : this(token, http, null) { }
+
+    public NotionClient(string token, HttpClient http, Func<CancellationToken, Task<string>>? refreshToken = null)
     {
+        _token = token;
+        _refreshToken = refreshToken;
         _http = http;
         _http.BaseAddress ??= new Uri("https://api.notion.com/v1/");
-        _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (!_http.DefaultRequestHeaders.Contains("Notion-Version"))
             _http.DefaultRequestHeaders.Add("Notion-Version", Version);
     }
@@ -275,18 +285,48 @@ public sealed class NotionClient : INotionWorkspaceClient
 
     private async Task<JsonDocument> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(method, path);
-        if (body is not null) request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
-        using var response = await _http.SendAsync(request, cancellationToken);
-        var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        var tokenUsed = _token;
+        var tokenVersionUsed = Volatile.Read(ref _tokenVersion);
+        var response = await SendRequestAsync(method, path, body, tokenUsed, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized && _refreshToken is not null)
         {
-            string message;
-            try { message = JsonDocument.Parse(content).RootElement.TryGetProperty("message", out var value) ? value.GetString() ?? content : content; }
-            catch { message = content; }
-            throw new HttpRequestException($"Notion ({(int)response.StatusCode}): {message}", null, response.StatusCode);
+            response.Dispose();
+            await _refreshLock.WaitAsync(cancellationToken);
+            try
+            {
+                if (Volatile.Read(ref _tokenVersion) == tokenVersionUsed)
+                {
+                    _token = await _refreshToken(cancellationToken);
+                    Volatile.Write(ref _tokenVersion, tokenVersionUsed + 1);
+                }
+            }
+            finally
+            {
+                _refreshLock.Release();
+            }
+            response = await SendRequestAsync(method, path, body, _token, cancellationToken);
         }
-        return JsonDocument.Parse(content);
+
+        using (response)
+        {
+            var content = await response.Content.ReadAsStringAsync(cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                string message;
+                try { message = JsonDocument.Parse(content).RootElement.TryGetProperty("message", out var value) ? value.GetString() ?? content : content; }
+                catch { message = content; }
+                throw new HttpRequestException($"Notion ({(int)response.StatusCode}): {message}", null, response.StatusCode);
+            }
+            return JsonDocument.Parse(content);
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendRequestAsync(HttpMethod method, string path, object? body, string token, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (body is not null) request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        return await _http.SendAsync(request, cancellationToken);
     }
 
     private static Dictionary<string, object?> Title(string text) => new() { ["title"] = new[] { new { text = new { content = text } } } };

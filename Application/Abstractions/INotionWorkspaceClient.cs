@@ -51,5 +51,5 @@ public interface INotionWorkspaceClient : IDisposable
 
 public interface INotionWorkspaceClientFactory
 {
-    INotionWorkspaceClient Create(string token);
+    INotionWorkspaceClient Create(string token, Func<CancellationToken, Task<string>>? refreshToken = null);
 }

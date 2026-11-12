@@ -14,6 +14,7 @@
 - 24_SKILLS_RESEARCH_AND_INSTALLATION.md — مهارت‌های آنلاین بررسی‌شده، نصب‌شده و گزینه‌های کنارگذاشته‌شده.
 - contracts/OAUTH_BACKEND_API_V1_DRAFT.md — قرارداد اجرایی محلی endpointها، DTOها، امنیت handoff، TTL و خطاهای Google/Notion OAuth؛ host و credentialهای زنده هنوز تنظیم نشده‌اند.
 - `backend/notion-pomodoro-oauth-worker/` — Worker TypeScript و D1 migration محلی برای Google session، Notion handoff/refresh/revoke و cleanup.
+- `25_WINDOWS_OAUTH_INTEGRATION.md` — wiring محلی WPF برای Google PKCE و Notion OAuth، تنظیم عمومی لازم، refresh امن و مرزبندی Sign out / Forget / Revoke.
 - adr/ — تصمیم‌های معماری و مواردی که نیاز به تصویب/اعتبارسنجی دارند.
 
 ## وضعیت مخزن پس از آغاز اجرا
@@ -29,7 +30,7 @@
 - Free OAuth hosting proposal commit, pushed to `main`: 6074757411359d9ba075684ddd2c8bd8ab5ba2af
 - OAuth provider/contract approval: Cloudflare Workers + D1 و قرارداد API نسخهٔ ۱ برای پیاده‌سازی محلی تأیید شدند.
 - پیش از افزودن handoff: وضعیت clone تمیز بود.
-- پس از آغاز اجرا: `Domain/Timer/MonotonicCountdown.cs`، `Presentation/Navigation/ShellRoute.cs`، قراردادهای `INotionWorkspaceClient`/`ISettingsStore`/`ITokenProtector` و `IDataProtector` به‌همراه adapterهای زیر `Infrastructure` افزوده شدند. `App.OnStartup` composition root است؛ `SettingsStore` و `WindowsDpapiDataProtector` فایل‌های settings و timer-state را در envelope نسخه‌دار رمزگذاری می‌کنند و JSON قدیمی را پس از parse موفق اتمیک مهاجرت می‌دهند. بستن هنگام تایمر فعال تأیید می‌خواهد و فقط پس از checkpoint موفق انجام می‌شود؛ startup تایمر را خودکار resume نمی‌کند و از کاربر تصمیم می‌گیرد. وضعیت declined به‌عنوان interrupted هنوز به قرارداد Notion وابسته است. Today/Tasks/History/Setup/Settings فعلاً scaffold هستند و Timer نمای موجود را میزبانی می‌کند؛ مسیر Settings پنجرهٔ تنظیمات فعلی را باز می‌کند. فاز OAuth اکنون قرارداد پذیرفته‌شده و Worker محلی دارد؛ Windows wiring، host/redirect، secrets و deploy باقی‌اند. فایل‌های test، تنظیمات واقعی Notion و خروجی اجرایی تغییر نکرده‌اند.
+- پس از آغاز اجرا: `Domain/Timer/MonotonicCountdown.cs`، `Presentation/Navigation/ShellRoute.cs`، قراردادهای `INotionWorkspaceClient`/`ISettingsStore`/`ITokenProtector` و `IDataProtector` به‌همراه adapterهای زیر `Infrastructure` افزوده شدند. `App.OnStartup` composition root است؛ `SettingsStore` و `WindowsDpapiDataProtector` فایل‌های settings و timer-state را در envelope نسخه‌دار رمزگذاری می‌کنند و JSON قدیمی را پس از parse موفق اتمیک مهاجرت می‌دهند. بستن هنگام تایمر فعال تأیید می‌خواهد و فقط پس از checkpoint موفق انجام می‌شود؛ startup تایمر را خودکار resume نمی‌کند و از کاربر تصمیم می‌گیرد. وضعیت declined به‌عنوان interrupted هنوز به قرارداد Notion وابسته است. Today/Tasks/History/Setup همچنان scaffold هستند و Timer نمای موجود را میزبانی می‌کند؛ Settings اکنون Google PKCE، Notion OAuth و DPAPI را به‌صورت محلی wire می‌کند. host/client ID واقعی، secretهای Worker، provisioning ابری، deploy و اجرای زنده باقی‌اند. فایل‌های test، تنظیمات واقعی Notion و خروجی اجرایی تغییر نکرده‌اند.
 - چهار مهارت Codex در پروفایل کاربر نصب شدند؛ هیچ مهارت یا تنظیمی داخل repository نصب/تغییر نکرده است.
 - build/test در برش‌های پیاده‌سازی‌شده اجرا نشده است. هیچ live Notion write، OAuth deployment یا release انجام نشده است.
 

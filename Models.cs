@@ -41,6 +41,35 @@ public sealed class UserSettings
     public string DataMode { get; set; } = "Test";
     public string Language { get; set; } = "en";
     public string? ProtectedToken { get; set; }
+    public string? ProtectedGoogleRefreshToken { get; set; }
+    public string? GoogleSubject { get; set; }
+    public string? ProtectedNotionRefreshToken { get; set; }
+    public string? ProtectedConnectionHandle { get; set; }
+    public string? NotionWorkspaceId { get; set; }
+    public string? NotionWorkspaceName { get; set; }
+    public string? NotionBotId { get; set; }
+    public string? PendingNotionRefreshRequestId { get; set; }
+    public List<string> PendingNotionRefreshAckIds { get; set; } = [];
+    public bool NotionReconnectRequired { get; set; }
+
+    public UserSettings Copy() => new()
+    {
+        FocusMinutes = FocusMinutes,
+        BreakMinutes = BreakMinutes,
+        DataMode = DataMode,
+        Language = Language,
+        ProtectedToken = ProtectedToken,
+        ProtectedGoogleRefreshToken = ProtectedGoogleRefreshToken,
+        GoogleSubject = GoogleSubject,
+        ProtectedNotionRefreshToken = ProtectedNotionRefreshToken,
+        ProtectedConnectionHandle = ProtectedConnectionHandle,
+        NotionWorkspaceId = NotionWorkspaceId,
+        NotionWorkspaceName = NotionWorkspaceName,
+        NotionBotId = NotionBotId,
+        PendingNotionRefreshRequestId = PendingNotionRefreshRequestId,
+        PendingNotionRefreshAckIds = PendingNotionRefreshAckIds is null ? [] : [.. PendingNotionRefreshAckIds],
+        NotionReconnectRequired = NotionReconnectRequired
+    };
 
     public bool HasDifferentAssignmentQuerySettings(UserSettings other) =>
         !string.Equals(ProtectedToken, other.ProtectedToken, StringComparison.Ordinal) ||
