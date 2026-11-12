@@ -9,6 +9,8 @@ using System.Windows.Documents;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using System.Windows.Threading;
+using NotionPomodoro.Domain.Timer;
+using NotionPomodoro.Presentation.Navigation;
 
 namespace NotionPomodoro;
 
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
 {
     private readonly SettingsStore _store = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly MonotonicCountdown _countdown = new(TimeProvider.System);
     private readonly Dictionary<string, int> _pomodoroCounts = new(StringComparer.OrdinalIgnoreCase);
     private readonly MemoryStream? _completionSoundStream;
     private readonly SoundPlayer? _completionSoundPlayer;
@@ -29,6 +32,9 @@ public partial class MainWindow : Window
     private DateTime _selectedDate = DateTime.Today;
     private int _remainingSeconds;
     private bool _isBusy;
+    private bool _assignmentsLoaded;
+    private bool _isSidebarCollapsed;
+    private ShellRoute _currentRoute = ShellRoute.Today;
 
     public MainWindow()
     {
@@ -49,10 +55,19 @@ public partial class MainWindow : Window
         }
         catch { }
         Localization.Apply(this, _settings.Language);
+        ApplySidebarLayout();
         AutomationProperties.SetName(TaskPicker, Localization.Get(_settings.Language, "main.tasklabel"));
         _timer.Tick += OnTimerTick;
         LoadButton.Click += async (_, _) => await LoadAssignmentsAsync();
         SettingsButton.Click += async (_, _) => await OpenSettingsAsync();
+        ShellSettingsButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Settings);
+        SidebarToggleButton.Click += (_, _) => ToggleSidebar();
+        TodayNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Today);
+        TasksNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Tasks);
+        TimerNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Timer);
+        HistoryNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.History);
+        SetupNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Setup);
+        RouteActionButton.Click += async (_, _) => await OnRouteActionAsync();
         StartFocus.Click += async (_, _) => await StartPeriodAsync("Pomodoro Focus");
         StartBreak.Click += async (_, _) => await StartPeriodAsync("Pomodoro Break");
         PauseButton.Click += (_, _) => TogglePause();
@@ -72,7 +87,7 @@ public partial class MainWindow : Window
             RefreshDurationSummary();
             RefreshConnectionBadge();
             UpdateSelectedDateLabel();
-            if (!string.IsNullOrWhiteSpace(_settings.ProtectedToken)) await LoadAssignmentsAsync();
+            await NavigateToAsync(_current is null ? ShellRoute.Today : ShellRoute.Timer);
         };
         Closing += OnClosing;
         RestoreState();
@@ -103,6 +118,129 @@ public partial class MainWindow : Window
         SelectedDateLabel.Text = $"{dayName} · {dateText}";
     }
 
+    private async Task NavigateToAsync(ShellRoute route)
+    {
+        _currentRoute = route;
+        var isTimerRoute = route == ShellRoute.Timer;
+        TimerPage.Visibility = isTimerRoute ? Visibility.Visible : Visibility.Collapsed;
+        RoutePage.Visibility = isTimerRoute ? Visibility.Collapsed : Visibility.Visible;
+        UpdateShellRouteContent();
+        UpdateNavigationButtonStates();
+
+        if (isTimerRoute && !_assignmentsLoaded && !string.IsNullOrWhiteSpace(_settings.ProtectedToken))
+            await LoadAssignmentsAsync();
+    }
+
+    private void UpdateShellRouteContent()
+    {
+        if (_currentRoute == ShellRoute.Timer) return;
+
+        var content = _currentRoute switch
+        {
+            ShellRoute.Today => ("shell.page.today.title", "shell.page.today.subtitle", "shell.page.today.state", "shell.page.today.description", "shell.action.setup", "◷"),
+            ShellRoute.Tasks => ("shell.page.tasks.title", "shell.page.tasks.subtitle", "shell.page.tasks.state", "shell.page.tasks.description", "shell.action.setup", "☷"),
+            ShellRoute.History => ("shell.page.history.title", "shell.page.history.subtitle", "shell.page.history.state", "shell.page.history.description", "shell.action.setup", "↺"),
+            ShellRoute.Setup => ("shell.page.setup.title", "shell.page.setup.subtitle", "shell.page.setup.state", "shell.page.setup.description", "shell.action.settings", "◈"),
+            _ => ("shell.page.settings.title", "shell.page.settings.subtitle", "shell.page.settings.state", "shell.page.settings.description", "shell.action.settings", "⚙")
+        };
+
+        RouteTitle.Text = T(content.Item1);
+        RouteSubtitle.Text = T(content.Item2);
+        RouteStateTitle.Text = T(content.Item3);
+        RouteStateDescription.Text = T(content.Item4);
+        RouteActionButton.Content = T(content.Item5);
+        RouteStateIcon.Text = content.Item6;
+        AutomationProperties.SetName(RouteActionButton, T(content.Item5));
+    }
+
+    private async Task OnRouteActionAsync()
+    {
+        if (_currentRoute is ShellRoute.Setup or ShellRoute.Settings)
+        {
+            await OpenSettingsAsync();
+            return;
+        }
+
+        await NavigateToAsync(ShellRoute.Setup);
+    }
+
+    private void UpdateNavigationButtonStates()
+    {
+        SetNavigationButtonState(TodayNavButton, _currentRoute == ShellRoute.Today, "shell.nav.today");
+        SetNavigationButtonState(TasksNavButton, _currentRoute == ShellRoute.Tasks, "shell.nav.tasks");
+        SetNavigationButtonState(TimerNavButton, _currentRoute == ShellRoute.Timer, "shell.nav.timer");
+        SetNavigationButtonState(HistoryNavButton, _currentRoute == ShellRoute.History, "shell.nav.history");
+        SetNavigationButtonState(SetupNavButton, _currentRoute == ShellRoute.Setup, "shell.nav.setup");
+        SetNavigationButtonState(ShellSettingsButton, _currentRoute == ShellRoute.Settings, "shell.nav.settings");
+    }
+
+    private void SetNavigationButtonState(Button button, bool selected, string localizationKey)
+    {
+        button.Background = selected
+            ? new SolidColorBrush(Color.FromRgb(231, 237, 255))
+            : Brushes.Transparent;
+        button.Foreground = selected
+            ? new SolidColorBrush(Color.FromRgb(48, 78, 180))
+            : new SolidColorBrush(Color.FromRgb(52, 68, 94));
+        button.BorderBrush = selected
+            ? new SolidColorBrush(Color.FromRgb(66, 99, 235))
+            : Brushes.Transparent;
+        button.BorderThickness = new Thickness(selected ? 1 : 0);
+        var accessibleName = T(localizationKey);
+        if (selected) accessibleName = $"{accessibleName}, {T("shell.nav.selected")}";
+        AutomationProperties.SetName(button, accessibleName);
+    }
+
+    private void ToggleSidebar()
+    {
+        _isSidebarCollapsed = !_isSidebarCollapsed;
+        ApplySidebarLayout();
+    }
+
+    private void ApplySidebarLayout()
+    {
+        var isPersian = _settings.Language == "fa";
+        var flowDirection = isPersian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        var sidebarWidth = new GridLength(_isSidebarCollapsed ? 76 : 228);
+        ShellLayout.FlowDirection = FlowDirection.LeftToRight;
+        ShellSidebar.FlowDirection = flowDirection;
+        ShellContent.FlowDirection = flowDirection;
+        ShellSidebarColumn.Width = isPersian ? new GridLength(1, GridUnitType.Star) : sidebarWidth;
+        ShellContentColumn.Width = isPersian ? sidebarWidth : new GridLength(1, GridUnitType.Star);
+        Grid.SetColumn(ShellSidebar, isPersian ? 1 : 0);
+        Grid.SetColumn(ShellContent, isPersian ? 0 : 1);
+        ShellSidebar.BorderThickness = isPersian ? new Thickness(1, 0, 0, 0) : new Thickness(0, 0, 1, 0);
+        ShellSidebar.Padding = _isSidebarCollapsed ? new Thickness(10, 18, 10, 18) : new Thickness(16, 18, 16, 18);
+
+        var labelVisibility = _isSidebarCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        ShellLogo.Visibility = labelVisibility;
+        ShellBrandCopy.Visibility = labelVisibility;
+        TodayNavLabel.Visibility = labelVisibility;
+        TasksNavLabel.Visibility = labelVisibility;
+        TimerNavLabel.Visibility = labelVisibility;
+        HistoryNavLabel.Visibility = labelVisibility;
+        SetupNavLabel.Visibility = labelVisibility;
+        ShellSettingsLabel.Visibility = labelVisibility;
+        CompactTimerHeading.Visibility = labelVisibility;
+        CompactTimerState.Visibility = labelVisibility;
+        CompactTimerText.FontSize = _isSidebarCollapsed ? 15 : 22;
+        CompactTimerCard.Padding = _isSidebarCollapsed ? new Thickness(4, 8, 4, 8) : new Thickness(12, 10, 12, 10);
+        Grid.SetColumn(SidebarToggleButton, _isSidebarCollapsed ? 0 : 2);
+        Grid.SetColumnSpan(SidebarToggleButton, _isSidebarCollapsed ? 3 : 1);
+        SidebarToggleButton.HorizontalAlignment = _isSidebarCollapsed ? HorizontalAlignment.Center : HorizontalAlignment.Right;
+        SidebarToggleButton.Margin = _isSidebarCollapsed ? new Thickness(0) : new Thickness(5, 0, 0, 0);
+        SidebarToggleButton.ToolTip = T(_isSidebarCollapsed ? "shell.sidebar.expand" : "shell.sidebar.collapse");
+        AutomationProperties.SetName(SidebarToggleButton, T(_isSidebarCollapsed ? "shell.sidebar.expand" : "shell.sidebar.collapse"));
+        if (SidebarToggleButton.Content is TextBlock toggleIcon)
+            toggleIcon.Text = _isSidebarCollapsed ? (isPersian ? "‹" : "›") : (isPersian ? "›" : "‹");
+        AutomationProperties.SetName(TodayNavButton, T("shell.nav.today"));
+        AutomationProperties.SetName(TasksNavButton, T("shell.nav.tasks"));
+        AutomationProperties.SetName(TimerNavButton, T("shell.nav.timer"));
+        AutomationProperties.SetName(HistoryNavButton, T("shell.nav.history"));
+        AutomationProperties.SetName(SetupNavButton, T("shell.nav.setup"));
+        AutomationProperties.SetName(ShellSettingsButton, T("shell.nav.settings"));
+    }
+
     private static string ToPersianDigits(string value)
     {
         const string western = "0123456789";
@@ -129,6 +267,7 @@ public partial class MainWindow : Window
             var assignments = await GetClient().GetActiveAssignmentsAsync(_selectedDate, NotionClient.NormalizeDataMode(_settings.DataMode));
             _notionConnectionVerified = true;
             _notionConnectionFailed = false;
+            _assignmentsLoaded = true;
             TaskPicker.ItemsSource = assignments;
             TaskPicker.SelectedIndex = assignments.Count > 0 ? 0 : -1;
             RefreshConnectionBadge();
@@ -201,6 +340,7 @@ public partial class MainWindow : Window
                 EndAt = DateTimeOffset.Now.AddMinutes(minutes)
             };
             _remainingSeconds = minutes * 60;
+            _countdown.Start(_remainingSeconds);
             SaveState();
             _timer.Start();
             _notionConnectionVerified = true;
@@ -233,13 +373,10 @@ public partial class MainWindow : Window
     {
         if (_current is null || _isBusy) return;
         if (timerCompleted) PlayCompletionSound();
-        if (!_current.IsPaused && _current.EndAt is not null)
-            _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
+        if (!_current.IsPaused) _remainingSeconds = _countdown.RemainingSeconds;
         var now = DateTimeOffset.Now;
-        var elapsed = (now - _current.Started).TotalMinutes;
-        var pausedSeconds = _current.PausedSeconds;
-        if (_current.IsPaused && _current.PausedAt is not null) pausedSeconds += (now - _current.PausedAt.Value).TotalSeconds;
-        var activeMinutes = Math.Round(Math.Max(0, elapsed - pausedSeconds / 60d), 2);
+        var activeSeconds = Math.Max(0, _current.GoalMinutes * 60 - _remainingSeconds);
+        var activeMinutes = Math.Round(activeSeconds / 60d, 2);
         TaskAssignment? completedAssignment = null;
         try
         {
@@ -249,6 +386,7 @@ public partial class MainWindow : Window
                 completedAssignment = TaskPicker.SelectedItem as TaskAssignment;
             var verified = await GetClient().FinishSessionAndVerifyAsync(state, voided, activeMinutes, now);
             _timer.Stop();
+            _countdown.Reset();
             _current = null;
             _remainingSeconds = 0;
             SaveState();
@@ -364,11 +502,12 @@ public partial class MainWindow : Window
             _current.PausedAt = null;
             _current.IsPaused = false;
             _current.EndAt = DateTimeOffset.Now.AddSeconds(_remainingSeconds);
+            _countdown.Start(_remainingSeconds);
             _timer.Start();
         }
         else
         {
-            _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt!.Value - DateTimeOffset.Now).TotalSeconds));
+            _remainingSeconds = _countdown.Pause();
             _current.RemainingSeconds = _remainingSeconds;
             _current.PausedAt = DateTimeOffset.Now;
             _current.IsPaused = true;
@@ -381,8 +520,8 @@ public partial class MainWindow : Window
 
     private async void OnTimerTick(object? sender, EventArgs eventArgs)
     {
-        if (_current?.EndAt is null) return;
-        _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
+        if (_current is null || _current.IsPaused || !_countdown.IsRunning) return;
+        _remainingSeconds = _countdown.RemainingSeconds;
         _current.RemainingSeconds = _remainingSeconds;
         UpdateDisplay();
         if (_remainingSeconds == 0)
@@ -404,11 +543,16 @@ public partial class MainWindow : Window
         else if (_current.EndAt is not null)
         {
             _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
-            if (_remainingSeconds > 0) _timer.Start();
+            if (_remainingSeconds > 0)
+            {
+                _countdown.Start(_remainingSeconds);
+                _timer.Start();
+            }
             else
             {
                 _current.IsPaused = true;
                 _current.PausedAt = DateTimeOffset.Now;
+                _countdown.Reset();
                 SaveState();
                 PlayCompletionSound();
                 StatusText.Text = T("main.expired");
@@ -423,9 +567,9 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs eventArgs)
     {
-        if (_current is not null && !_current.IsPaused && _current.EndAt is not null)
+        if (_current is not null && !_current.IsPaused)
         {
-            _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
+            _remainingSeconds = _countdown.Pause();
             _current.RemainingSeconds = _remainingSeconds;
             _current.PausedAt = DateTimeOffset.Now;
             _current.IsPaused = true;
@@ -455,6 +599,9 @@ public partial class MainWindow : Window
         _store.Save(_settings);
         _countCancellation?.Cancel();
         Localization.Apply(this, _settings.Language);
+        ApplySidebarLayout();
+        UpdateShellRouteContent();
+        UpdateNavigationButtonStates();
         AutomationProperties.SetName(TaskPicker, T("main.tasklabel"));
         _client?.Dispose();
         _client = null;
@@ -471,11 +618,14 @@ public partial class MainWindow : Window
         UpdateDisplay();
         if (assignmentQuerySettingsChanged)
         {
+            _assignmentsLoaded = false;
             _pomodoroCounts.Clear();
             TaskPicker.ItemsSource = null;
             TaskPicker.SelectedIndex = -1;
-            if (!string.IsNullOrWhiteSpace(_settings.ProtectedToken)) await LoadAssignmentsAsync();
-            else SetStatus(T("main.connecthint"));
+            if (_currentRoute == ShellRoute.Timer && !string.IsNullOrWhiteSpace(_settings.ProtectedToken))
+                await LoadAssignmentsAsync();
+            else if (string.IsNullOrWhiteSpace(_settings.ProtectedToken))
+                SetStatus(T("main.connecthint"));
         }
         else
         {
@@ -532,6 +682,14 @@ public partial class MainWindow : Window
         NextDayButton.IsEnabled = !busy && _current is null;
         TodayButton.IsEnabled = !busy && _current is null;
         YesterdayButton.IsEnabled = !busy && _current is null;
+        TodayNavButton.IsEnabled = !busy;
+        TasksNavButton.IsEnabled = !busy;
+        TimerNavButton.IsEnabled = !busy;
+        HistoryNavButton.IsEnabled = !busy;
+        SetupNavButton.IsEnabled = !busy;
+        ShellSettingsButton.IsEnabled = !busy;
+        SidebarToggleButton.IsEnabled = !busy;
+        RouteActionButton.IsEnabled = !busy;
         if (status is not null) SetStatus(status);
     }
 
@@ -542,6 +700,7 @@ public partial class MainWindow : Window
             Clock.Text = $"{_settings.FocusMinutes:00}:00";
             StateLabel.Text = T("main.ready");
             UpdateProgressArc(0);
+            UpdateCompactTimerIndicator();
             if (IsInitialized) SetBusy(_isBusy);
             return;
         }
@@ -550,7 +709,22 @@ public partial class MainWindow : Window
         var kind = _current.Type == "Pomodoro Focus" ? T("main.focus") : T("main.break");
         StateLabel.Text = $"{kind} · {(_current.IsPaused ? T("main.pause") : _settings.Language == "fa" ? "در حال اجرا" : "Running")}";
         PauseButton.Content = _current.IsPaused ? T("main.resume") : T("main.pause");
+        UpdateCompactTimerIndicator();
         SetBusy(_isBusy);
+    }
+
+    private void UpdateCompactTimerIndicator()
+    {
+        if (_current is null)
+        {
+            CompactTimerCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        CompactTimerCard.Visibility = Visibility.Visible;
+        var remaining = $"{_remainingSeconds / 60:00}:{_remainingSeconds % 60:00}";
+        CompactTimerText.Text = _settings.Language == "fa" ? ToPersianDigits(remaining) : remaining;
+        CompactTimerState.Text = T(_current.IsPaused ? "shell.compact.paused" : "shell.compact.running");
     }
 
     private void UpdateProgressArc(double progress)

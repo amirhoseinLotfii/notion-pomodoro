@@ -1,0 +1,32 @@
+# فهرست بستهٔ PROJECT_HANDOFF
+
+این پوشه شامل ۱۷ سند handoff دریافت‌شده از Google Drive و اسناد برنامه‌ریزی تازهٔ همین بررسی است. ۱۷ سند منبع بدون بازنویسی در clone محلی اضافه شدند؛ خط زمانی 15_CONVERSATION_TIMELINE.md همان‌طور که منبع تصریح می‌کند بازسازی موضوعی است و transcript زمان‌دار کامل نیست.
+
+## اسناد تکمیلی
+
+- 17_WINDOWS_MVP_PRD.md — PRD قابل‌ردیابی، داستان‌ها و معیارهای پذیرش Windows MVP.
+- 18_TARGET_ARCHITECTURE.md — معماری هدف، مرز مسئولیت‌ها، داده و امنیت.
+- 19_NOTION_PROVISIONING_AND_SYNC.md — inventory، provisioning، checkpoint، readback، offline queue و idempotency.
+- 20_USER_FLOWS_AND_QA.md — جریان‌های دقیق و ماتریس QA؛ همهٔ آزمون‌های این فایل برنامه‌ریزی‌شده‌اند و اجرا نشده‌اند.
+- 21_OPEN_RISKS_AND_QUESTIONS.md — ریسک‌ها، محدودیت محیط و پرسش‌های واقعاً باز.
+- 22_SCHEMA_VIEW_CHECKLIST.md — نام و نوع هر یک از ۸۲ view گزارش‌شده در inventory.
+- 23_EXECUTION_ROADMAP.md — ساختار هدف، ترتیب فازها، وابستگی‌ها و معیار شروع/پایان هر بخش.
+- 24_SKILLS_RESEARCH_AND_INSTALLATION.md — مهارت‌های آنلاین بررسی‌شده، نصب‌شده و گزینه‌های کنارگذاشته‌شده.
+- adr/ — تصمیم‌های معماری و مواردی که نیاز به تصویب/اعتبارسنجی دارند.
+
+## وضعیت مخزن پس از آغاز اجرا
+
+- Repository: amirhoseinLotfii/notion-pomodoro
+- Branch: main
+- HEAD: d96890a88755d56e66aeaf346aa2966d158cb1d4
+- پیش از افزودن handoff: وضعیت clone تمیز بود.
+- پس از آغاز اجرا: `Domain/Timer/MonotonicCountdown.cs` و `Presentation/Navigation/ShellRoute.cs` افزوده شدند؛ `App.xaml`، `Localization.cs`، `MainWindow.xaml` و `MainWindow.xaml.cs` برای شمارش monotonic تایمر و پوستهٔ ناوبری تغییر کردند. Today/Tasks/History/Setup/Settings فعلاً scaffold هستند و Timer نمای موجود را میزبانی می‌کند؛ مسیر Settings پنجرهٔ تنظیمات فعلی را باز می‌کند. فایل‌های test، تنظیمات Notion، قرارداد API و خروجی اجرایی تغییر نکرده‌اند.
+- چهار مهارت Codex در پروفایل کاربر نصب شدند؛ هیچ مهارت یا تنظیمی داخل repository نصب/تغییر نکرده است.
+- build/test انجام نشده است؛ SDK .NET 10 در محیط موجود نیست. هیچ live Notion write، GitHub write، commit، push یا release انجام نشده است.
+
+## برچسب وضعیت
+
+تصمیم تأییدشده، الزام محصول، پیشنهاد فنی، وضعیت فعلی کد و نتیجهٔ آزمون از هم جدا هستند. وجود test source به معنی pass نیست. وضعیت‌های Not run، Blocked و Unknown عمداً با موفقیت اشتباه گرفته نمی‌شوند.
+
+منابع رسمی Notion در اسناد مربوط آمده‌اند. منبع هدف محصول README.fa.md، requirements.fa.md، flows.fa.md، latest-chat-update.fa.md، notion-schema-audit.fa.md، notion-schema-inventory.json و open-items.fa.md در پوشهٔ Product Discovery در Drive است.
+
