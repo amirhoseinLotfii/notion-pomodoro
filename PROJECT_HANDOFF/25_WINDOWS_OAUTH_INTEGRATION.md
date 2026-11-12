@@ -2,7 +2,7 @@
 
 ## وضعیت
 
-جریان OAuth در کد محلی برنامه پیاده‌سازی شده است؛ استفادهٔ زنده هنوز آماده نیست. D1 راه‌دور ساخته و migration آغازین آن اجرا شده است. Worker deploy نشده؛ Google Desktop client، Notion integration/client، namespaceهای Rate Limiting و secrets هنوز تنظیم نشده‌اند و ورود زنده انجام نشده است.
+جریان OAuth در کد محلی برنامه پیاده‌سازی شده است؛ استفادهٔ زنده هنوز آماده نیست. D1 راه‌دور ساخته و migration آغازین آن اجرا شده است. اتصال OAuth نوشن ساخته و به workspace فعلی محدود شده؛ callback در Developer Portal ثبت است. Worker deploy نشده و Google Desktop client ID و secretهای production هنوز آماده نیستند.
 
 ## وضعیت میزبانی OAuth
 
@@ -10,7 +10,7 @@
 - migration اجراشده: `0001_create_oauth_state.sql`؛ جدول‌ها و ledger migration با readback بررسی شده‌اند.
 - آدرس مورد انتظار Worker: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev`
 - callback مورد انتظار: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev/v1/notion/oauth/callback`
-- این host تا deploy فعال نیست؛ callback باید در Notion Developer Portal با همین مقدار ثبت شود.
+- callback با همین مقدار در Notion Developer Portal ثبت شده است؛ host تا deploy Worker فعال نخواهد بود.
 
 ## تنظیم عمومی برنامه
 

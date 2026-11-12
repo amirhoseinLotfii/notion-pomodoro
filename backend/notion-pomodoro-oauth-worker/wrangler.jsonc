@@ -15,7 +15,7 @@
     "APP_SESSION_ISSUER": "notion-pomodoro-oauth-worker",
     "APP_SESSION_AUDIENCE": "notion-pomodoro-desktop",
     "GOOGLE_OAUTH_CLIENT_ID": "REPLACE_WITH_GOOGLE_DESKTOP_CLIENT_ID",
-    "NOTION_CLIENT_ID": "REPLACE_WITH_NOTION_PUBLIC_CLIENT_ID",
+    "NOTION_CLIENT_ID": "416d872b-594c-81c5-9cbb-0037f0726d63",
     "NOTION_REDIRECT_URI": "https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev/v1/notion/oauth/callback",
     "NOTION_API_VERSION": "2026-03-11"
   },

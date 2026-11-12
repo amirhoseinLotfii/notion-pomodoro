@@ -6,8 +6,9 @@
 
 - D1 راه‌دور `notion-pomodoro-oauth` ساخته شده و migration `0001_create_oauth_state.sql` روی آن اجرا و readback شده است.
 - شناسهٔ D1 و callback مورد انتظار در `wrangler.jsonc` ثبت شده‌اند. آدرس Worker تا زمان deploy فعال نیست.
-- Worker، namespaceهای Rate Limiting، Google OAuth client، Notion integration و secretهای production هنوز پیکربندی نشده‌اند.
-- OAuth زنده اجرا نشده است؛ client IDها همچنان placeholder هستند و callback هنوز در Notion Developer Portal ثبت نشده است.
+- اتصال OAuth نوشن ساخته شده، به workspace فعلی محدود است و callback آن در Developer Portal ثبت شده؛ `NOTION_CLIENT_ID` در تنظیمات Wrangler قرار دارد.
+- Worker، Google Desktop OAuth client، namespaceهای Rate Limiting و secretهای production هنوز آماده نیستند؛ Worker deploy و OAuth زنده اجرا نشده‌اند.
+- `GOOGLE_OAUTH_CLIENT_ID` هنوز placeholder است و تا تنظیم آن، ورود Google به Worker کار نمی‌کند.
 - تست خودکار در این بخش اضافه یا اجرا نشده است. فرمان `npm run typecheck` آماده است، اما اجرا نشده است.
 
 ## نیازمندی محلی
@@ -45,7 +46,7 @@ npm run dev
 npm run typecheck
 ```
 
-این مخزن هنوز OAuth client واقعی ندارد؛ endpointهای auth تا تنظیم client ID و کلید محلی قابل استفادهٔ کامل نیستند. درخواست‌های callback از Notion واقعی نیز بدون integration و callback ثبت‌شده کار نمی‌کنند.
+تا تنظیم Google Desktop client ID و secretهای Worker و deploy سرویس، جریان OAuth قابل استفاده نیست. اتصال نوشن و callback در Developer Portal ثبت شده‌اند، اما endpoint callback تا deploy فعال نخواهد بود.
 
 ## Endpointها
 
@@ -71,4 +72,4 @@ Cloudflare rate limiter یک لایهٔ کمکی با کلید per-location اس
 
 ## دستورات استقرار
 
-پس از آماده‌شدن client IDها، ثبت callback در Notion و تکمیل فایل محلی secrets، deploy واحد را با `npm run deploy -- --secrets-file .dev.vars` اجرا کن. تنظیم `secrets.required` از deploy ناقص جلوگیری می‌کند. این دستور هنوز اجرا نشده است؛ D1 و migration راه‌دور آماده‌اند، اما Worker هنوز deploy نشده و OAuth زنده در دسترس نیست.
+پس از تنظیم Google Desktop client ID و تکمیل فایل محلی secrets، deploy واحد را با `npm run deploy -- --secrets-file .dev.vars` اجرا کن. اتصال نوشن و callback از قبل در Developer Portal ثبت شده‌اند. تنظیم `secrets.required` از deploy ناقص جلوگیری می‌کند. این دستور هنوز اجرا نشده است؛ D1 و migration راه‌دور آماده‌اند، اما Worker هنوز deploy نشده و OAuth زنده در دسترس نیست.
