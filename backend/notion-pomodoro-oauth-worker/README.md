@@ -65,10 +65,10 @@ npm run typecheck
 
 ## Secrets و دادهٔ موقت
 
-در production همین نام‌های secret باید با `wrangler secret put` پس از provision و با حساب کاربر ثبت شوند؛ هیچ دستور ثبت secret یا deploy در این بخش اجرا نشده است. D1 تنها metadata کوتاه‌عمر و bundle رمز‌شده با AES-256-GCM را نگه می‌دارد. Refresh result پنج دقیقه رمز‌شده و tombstone idempotency حداکثر ۲۴ ساعت نگه داشته می‌شود. Cleanup هر پنج دقیقه اجرا می‌شود؛ TTLها در هر read هم جداگانه بررسی می‌شوند.
+چهار نام secret در `wrangler.jsonc` به‌عنوان مقدارهای الزامی ثبت شده‌اند تا deploy بدون آن‌ها رد شود. `wrangler secret put` بلافاصله Worker را deploy می‌کند؛ بنابراین secretها نباید جداگانه و پیش از آماده‌شدن تنظیمات OAuth ثبت شوند. پس از آماده‌شدن client IDها و ثبت callback، مقدارهای واقعی را در فایل secrets محلیِ نادیده‌گرفته‌شدهٔ Git نگه‌دار و با یک deploy واحد بارگذاری کن. هیچ secret یا deployی در این مرحله اجرا نشده است. D1 تنها metadata کوتاه‌عمر و bundle رمز‌شده با AES-256-GCM را نگه می‌دارد. Refresh result پنج دقیقه رمز‌شده و tombstone idempotency حداکثر ۲۴ ساعت نگه داشته می‌شود. Cleanup هر پنج دقیقه اجرا می‌شود؛ TTLها در هر read هم جداگانه بررسی می‌شوند.
 
 Cloudflare rate limiter یک لایهٔ کمکی با کلید per-location است؛ مقدارهای آن کنترل سراسری قطعی یا جایگزین پایش quota نیستند. تنظیم `observability.redact_query_string` برای جلوگیری از ثبت code/state در URLهای callback فعال است. در کد هیچ body، token، authorization header یا پاسخ خام Notion log نمی‌شود.
 
 ## دستورات استقرار
 
-`npm run deploy` پس از آماده‌شدن client IDها، ثبت callback در Notion و پیکربندی secrets قابل اجرا است. D1 و migration راه‌دور آماده‌اند؛ Worker هنوز deploy نشده و OAuth زنده در دسترس نیست.
+پس از آماده‌شدن client IDها، ثبت callback در Notion و تکمیل فایل محلی secrets، deploy واحد را با `npm run deploy -- --secrets-file .dev.vars` اجرا کن. تنظیم `secrets.required` از deploy ناقص جلوگیری می‌کند. این دستور هنوز اجرا نشده است؛ D1 و migration راه‌دور آماده‌اند، اما Worker هنوز deploy نشده و OAuth زنده در دسترس نیست.
