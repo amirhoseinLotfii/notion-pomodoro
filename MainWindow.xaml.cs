@@ -17,7 +17,8 @@ namespace NotionPomodoro;
 
 public partial class MainWindow : Window
 {
-    private readonly SettingsStore _store;
+    private readonly ISettingsStore _store;
+    private readonly ITokenProtector _tokenProtector;
     private readonly INotionWorkspaceClientFactory _notionClientFactory;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly MonotonicCountdown _countdown;
@@ -38,12 +39,14 @@ public partial class MainWindow : Window
     private bool _isSidebarCollapsed;
     private ShellRoute _currentRoute = ShellRoute.Today;
 
-    public MainWindow(SettingsStore store, TimeProvider timeProvider, INotionWorkspaceClientFactory notionClientFactory)
+    public MainWindow(ISettingsStore store, ITokenProtector tokenProtector, TimeProvider timeProvider, INotionWorkspaceClientFactory notionClientFactory)
     {
         ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(tokenProtector);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(notionClientFactory);
         _store = store;
+        _tokenProtector = tokenProtector;
         _notionClientFactory = notionClientFactory;
         _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
@@ -104,7 +107,7 @@ public partial class MainWindow : Window
 
     private INotionWorkspaceClient GetClient()
     {
-        var token = SettingsStore.UnprotectToken(_settings.ProtectedToken);
+        var token = _tokenProtector.UnprotectToken(_settings.ProtectedToken);
         if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException(T("main.connecttoken"));
         return _client ??= _notionClientFactory.Create(token);
     }
@@ -593,7 +596,7 @@ public partial class MainWindow : Window
 
     private async Task OpenSettingsAsync()
     {
-        var dialog = new SettingsWindow(_settings, canLogout: _current is null) { Owner = this };
+        var dialog = new SettingsWindow(_settings, _tokenProtector, canLogout: _current is null) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         var previousSettings = _settings;
         _settings = dialog.Settings;

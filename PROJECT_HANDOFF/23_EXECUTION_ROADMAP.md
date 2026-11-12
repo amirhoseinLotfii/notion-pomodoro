@@ -16,11 +16,12 @@
 - فاز ۰: در پیش‌بررسی اولیه مسیر، شاخه، HEAD، وضعیت Git، فایل‌های راهنما و محیط بررسی شد؛ HEAD پایه `d96890a88755d56e66aeaf346aa2966d158cb1d4` بود.
 - پس از بخش handoff و پوسته، commit `48be1adde4e5bf0b90cf9991f92d67579057c4d2` روی `main` push و با `origin/main` تطبیق داده شد.
 - wiring آغازین composition root در commit `e941b99c88bc62211a50841e9311a86bda2d4d87` نیز روی `main` push و تأیید شد.
+- رابط Notion در commit `7b1af27e250c93dac1abe260c64ddb420d05e026` روی `main` push و تأیید شد.
 - محیط: پروژه `net10.0-windows` است، اما روی این دستگاه SDK نصب نیست و فقط runtimeهای 8.0.13 دیده شدند. build/test اجرا نشده است.
 - برش مستقل آغازشده: `Domain/Timer/MonotonicCountdown.cs` شمارش runtime را با timestamp monotonic انجام می‌دهد؛ `MainWindow.xaml.cs` شروع، مکث، ادامه، پایان و خروج را به آن وصل می‌کند.
 - پوستهٔ آغازین فاز ۲: مسیرهای Today/Tasks/Timer/History/Setup/Settings، نوار کناری جمع‌شونده با چینش RTL، حالت انتخاب‌شده و نشانگر تایمر در نوار کناری اضافه شدند. Timer به نمای فعلی وصل است؛ پنج صفحهٔ دیگر scaffold هستند و هنوز داده/جریان OAuth ندارند. خواندن assignmentها فقط پس از ورود به Timer انجام می‌شود.
 - مسیر Settings فعلاً پنجرهٔ تنظیمات موجود را از CTA باز می‌کند؛ جداسازی ViewModel و لایه‌های Application/Infrastructure هنوز انجام نشده است.
-- ترکیب وابستگی‌های آغازین: `App.OnStartup` اکنون `SettingsStore`، `TimeProvider.System` و `NotionWorkspaceClientFactory` را می‌سازد و تزریق می‌کند. فراخوانی‌های نمونه‌ای Notion در `MainWindow` از `INotionWorkspaceClient` می‌گذرند و `NotionClient` آن را پیاده‌سازی می‌کند. چند وابستگی هنوز مستقیم‌اند: store concrete است و نرمال‌سازی Data Mode هنوز از `NotionClient` فراخوانی می‌شود؛ مرزهای کامل لایه‌ای باقی مانده‌اند.
+- ترکیب وابستگی‌های آغازین: `App.OnStartup` اکنون `SettingsStore`، `WindowsDpapiTokenProtector`، `TimeProvider.System` و `NotionWorkspaceClientFactory` را می‌سازد و تزریق می‌کند. `MainWindow` برای storage و token protection به `ISettingsStore`/`ITokenProtector` و برای Notion به `INotionWorkspaceClient` وابسته است. فرمت توکن قبلی حفظ شده؛ settings و timer state همچنان به‌صورت JSON ساده ذخیره می‌شوند. نرمال‌سازی Data Mode هنوز از `NotionClient` فراخوانی می‌شود و مرزهای کامل لایه‌ای باقی مانده‌اند.
 - فاز بستن قراردادهای API هنوز باز است: payload کامل schema، idempotency marker، manifest بین‌دستگاهی و قرارداد میزبانی/endpointهای OAuth مشخص نیستند. این موارد فقط provisioning و sync وابسته را متوقف می‌کنند.
 - تایمر در زمان اجرای همین process دیگر برای محاسبهٔ remaining/active duration به ساعت دیواری تکیه نمی‌کند. بازیابی state ذخیره‌شده پس از crash هنوز از `EndAt` استفاده می‌کند؛ رفتار Sleep و prompt بازیابی نیز هنوز پیاده نشده است.
 

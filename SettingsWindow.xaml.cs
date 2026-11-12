@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using NotionPomodoro.Application.Abstractions;
 
 namespace NotionPomodoro;
 
@@ -9,12 +10,15 @@ public partial class SettingsWindow : Window
     private string _language = "en";
     private bool _liveModeRequiresConfirmation;
     private bool _tokenReadyToSave;
+    private readonly ITokenProtector _tokenProtector;
 
     public UserSettings Settings { get; private set; }
     public bool LogoutRequested { get; private set; }
 
-    public SettingsWindow(UserSettings current, bool canLogout)
+    public SettingsWindow(UserSettings current, ITokenProtector tokenProtector, bool canLogout)
     {
+        ArgumentNullException.ThrowIfNull(tokenProtector);
+        _tokenProtector = tokenProtector;
         InitializeComponent();
         Settings = new UserSettings
         {
@@ -68,7 +72,7 @@ public partial class SettingsWindow : Window
                 return;
             }
 
-            _protectedToken = SettingsStore.ProtectToken(token);
+            _protectedToken = _tokenProtector.ProtectToken(token);
             Clipboard.Clear();
             TokenBox.Clear();
             _tokenReadyToSave = true;
@@ -117,7 +121,7 @@ public partial class SettingsWindow : Window
         }
 
         if (!string.IsNullOrWhiteSpace(TokenBox.Password))
-            _protectedToken = SettingsStore.ProtectToken(TokenBox.Password.Trim());
+            _protectedToken = _tokenProtector.ProtectToken(TokenBox.Password.Trim());
 
         Settings.FocusMinutes = focus;
         Settings.BreakMinutes = rest;

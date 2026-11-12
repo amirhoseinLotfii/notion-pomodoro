@@ -1,5 +1,6 @@
 using System.Windows;
 using NotionPomodoro.Infrastructure.Notion;
+using NotionPomodoro.Infrastructure.Storage;
 
 namespace NotionPomodoro;
 
@@ -10,9 +11,10 @@ public partial class App : Application
         base.OnStartup(e);
 
         var settingsStore = new SettingsStore();
+        var tokenProtector = new WindowsDpapiTokenProtector();
         var timeProvider = TimeProvider.System;
         var notionClientFactory = new NotionWorkspaceClientFactory();
-        var mainWindow = new MainWindow(settingsStore, timeProvider, notionClientFactory);
+        var mainWindow = new MainWindow(settingsStore, tokenProtector, timeProvider, notionClientFactory);
         MainWindow = mainWindow;
         mainWindow.Show();
     }
