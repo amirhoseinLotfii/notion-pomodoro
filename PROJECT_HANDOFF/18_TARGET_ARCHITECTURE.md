@@ -19,7 +19,7 @@
 | Application layer | use caseهای sign-in، اتصال، provisioning، load Today، شروع/پایان Session، queue و recovery | پیشنهاد برای modular monolith در client |
 | Domain layer | مدل Timer phase، session status، allocation، lifecycle و invariants | قراردادهای پیشنهادی در PRD/ADR |
 | Notion adapter | OAuth token مصرف می‌کند؛ خواندن Task، ساخت/اصلاح Session و Allocation، schema readback، view/data source mapping | کد فعلی NotionClient به‌صورت ثابت به IDها وابسته است |
-| Local store | تنظیمات/توکن، cache رمزگذاری‌شده، queue، checkpoint و timer state | store فعلی JSON و مخزن cache/queue هدف هنوز موجود نیست |
+| Local store | تنظیمات/توکن، cache رمزگذاری‌شده، queue، checkpoint و timer state | token و settings/timer-state اکنون با DPAPI محافظت می‌شوند؛ cache/queue هدف هنوز وجود ندارد |
 | Minimal auth service | اعتبارسنجی Google token؛ تبادل authorization code و در صورت نیاز refresh token Notion با secret سمت سرور | میزبان و endpointها نامعلوم |
 | Installer/update component | نصب/حذف/upgrade، امضای artifact و اعلام update همراه approval | برای آینده؛ پیاده‌سازی موجود مشاهده نشد |
 
@@ -95,10 +95,10 @@
 ## تطبیق با وضعیت فعلی
 
 - NotionClient فعلی endpointها و پنج data source را با IDهای ثابت مشخص می‌کند؛ نسخهٔ هدف باید IDها را پس از setup از manifest همان کاربر بخواند.
-- SettingsStore فعلی توکن را با DPAPI محافظت می‌کند، ولی settings و timer-state را JSON ساده ذخیره می‌کند.
+- `SettingsStore` توکن را با قالب DPAPI قبلی نگه می‌دارد و settings/timer-state را در envelope نسخه‌دار DPAPI ذخیره می‌کند؛ cache و queue هنوز پیاده نشده‌اند.
 - برنامهٔ فعلی Internal token می‌گیرد و Google sign-in/OAuth user flow/backend ندارد.
 - UI فعلی یک پنجرهٔ تایمر و dialog تنظیمات است؛ shell هدف و installer/update وجود ندارند.
-- این سند معماری اجرایی را توصیف می‌کند، نه refactor فعلی. هیچ فایل کد تغییر نکرده است.
+- این سند معماری هدف را توصیف می‌کند؛ وضعیت اجرای مرحله‌ای در `23_EXECUTION_ROADMAP.md` ثبت می‌شود.
 
 ## منابع رسمی مرتبط
 

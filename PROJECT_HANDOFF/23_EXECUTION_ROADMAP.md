@@ -17,11 +17,12 @@
 - پس از بخش handoff و پوسته، commit `48be1adde4e5bf0b90cf9991f92d67579057c4d2` روی `main` push و با `origin/main` تطبیق داده شد.
 - wiring آغازین composition root در commit `e941b99c88bc62211a50841e9311a86bda2d4d87` نیز روی `main` push و تأیید شد.
 - رابط Notion در commit `7b1af27e250c93dac1abe260c64ddb420d05e026` روی `main` push و تأیید شد.
+- مرز storage و محافظت DPAPI در commit `bf7c0813ce11ca11b43a3199514b0dfa6a40fc43` روی `main` push و با `origin/main` تطبیق داده شد.
 - محیط: پروژه `net10.0-windows` است، اما روی این دستگاه SDK نصب نیست و فقط runtimeهای 8.0.13 دیده شدند. build/test اجرا نشده است.
 - برش مستقل آغازشده: `Domain/Timer/MonotonicCountdown.cs` شمارش runtime را با timestamp monotonic انجام می‌دهد؛ `MainWindow.xaml.cs` شروع، مکث، ادامه، پایان و خروج را به آن وصل می‌کند.
 - پوستهٔ آغازین فاز ۲: مسیرهای Today/Tasks/Timer/History/Setup/Settings، نوار کناری جمع‌شونده با چینش RTL، حالت انتخاب‌شده و نشانگر تایمر در نوار کناری اضافه شدند. Timer به نمای فعلی وصل است؛ پنج صفحهٔ دیگر scaffold هستند و هنوز داده/جریان OAuth ندارند. خواندن assignmentها فقط پس از ورود به Timer انجام می‌شود.
 - مسیر Settings فعلاً پنجرهٔ تنظیمات موجود را از CTA باز می‌کند؛ جداسازی ViewModel و لایه‌های Application/Infrastructure هنوز انجام نشده است.
-- ترکیب وابستگی‌های آغازین: `App.OnStartup` اکنون `SettingsStore`، `WindowsDpapiTokenProtector`، `TimeProvider.System` و `NotionWorkspaceClientFactory` را می‌سازد و تزریق می‌کند. `MainWindow` برای storage و token protection به `ISettingsStore`/`ITokenProtector` و برای Notion به `INotionWorkspaceClient` وابسته است. فرمت توکن قبلی حفظ شده؛ settings و timer state همچنان به‌صورت JSON ساده ذخیره می‌شوند. نرمال‌سازی Data Mode هنوز از `NotionClient` فراخوانی می‌شود و مرزهای کامل لایه‌ای باقی مانده‌اند.
+- ترکیب وابستگی‌های آغازین: `App.OnStartup` اکنون `SettingsStore`، `WindowsDpapiDataProtector`، `TimeProvider.System` و `NotionWorkspaceClientFactory` را می‌سازد و تزریق می‌کند. `MainWindow` برای storage و token protection به `ISettingsStore`/`ITokenProtector` و برای Notion به `INotionWorkspaceClient` وابسته است. فرمت قبلی DPAPI توکن حفظ شده؛ settings و timer-state در envelope نسخه‌دار DPAPI محافظت می‌شوند و فایل‌های JSON قدیمی پس از خواندن موفق به‌صورت اتمیک مهاجرت می‌کنند. خطای storage هنگام شروع پیام روشن می‌دهد و فایل اصلی را حفظ می‌کند. cache/queue هنوز پیاده نشده‌اند. نرمال‌سازی Data Mode هنوز از `NotionClient` فراخوانی می‌شود و مرزهای کامل لایه‌ای باقی مانده‌اند.
 - فاز بستن قراردادهای API هنوز باز است: payload کامل schema، idempotency marker، manifest بین‌دستگاهی و قرارداد میزبانی/endpointهای OAuth مشخص نیستند. این موارد فقط provisioning و sync وابسته را متوقف می‌کنند.
 - تایمر در زمان اجرای همین process دیگر برای محاسبهٔ remaining/active duration به ساعت دیواری تکیه نمی‌کند. بازیابی state ذخیره‌شده پس از crash هنوز از `EndAt` استفاده می‌کند؛ رفتار Sleep و prompt بازیابی نیز هنوز پیاده نشده است.
 
@@ -102,7 +103,7 @@ flowchart TD
 |---|---|
 | MainWindow.xaml/.cs | Shell و viewهای صفحه؛ منطق use case از code-behind خارج شود |
 | NotionClient.cs | adapter زیر Infrastructure/Notion، با قراردادهای read Task/write Session |
-| SettingsStore.cs | Infrastructure/Storage؛ token، cache، outbox و timer state به حفاظت جدا نیاز دارند |
+| SettingsStore.cs | Infrastructure/Storage؛ token و settings/timer-state محافظت می‌شوند؛ cache و outbox هنوز به adapter رمزگذاری‌شده نیاز دارند |
 | Models.cs | مدل‌های Domain یا DTOهای Application، پس از تعیین مالکیت هر type |
 | TimerMath.cs | Domain/Timer؛ مستقل از UI و ساعت دیواری |
 | Localization.cs | Presentation/Localization و منابع زبان |
@@ -141,8 +142,9 @@ Backend یک سرویس حداقلی مستقل از shell است که Google id
 ### فاز 3 — ذخیره‌سازی محلی و هویت Google
 
 **شروع:** فاز 2 مرزهای Application/Infrastructure را دارد؛ رفتار logout و retention مشخص شده باشد.  
-**کار:** secure storage adapter، تنظیمات device-local، توکن Google و اتصال app identity را بساز؛ log redaction و workspace switching را تعریف کن.  
-**پایان:** secret/token در client source/log/plaintext نیست؛ storage خراب یا logout رفتار مشخص دارد؛ timer/settings به backend فرستاده نمی‌شوند.  
+**کار:** secure storage adapter، تنظیمات device-local، توکن Google و اتصال app identity را بساز؛ log redaction و workspace switching را تعریف کن. حفاظت settings/timer-state با DPAPI و مهاجرت اتمیک انجام شده؛ cache/queue و هویت Google باقی‌اند.
+
+**پایان:** secret/token در client source/log/plaintext نیست؛ storage خراب یا logout رفتار مشخص دارد؛ timer/settings به backend فرستاده نمی‌شوند؛ cache/queue در صورت پیاده‌سازی رمزگذاری می‌شود.
 **توقف:** انتخاب encryption, token lifetime یا data retention نامعلوم باشد. SDK/setup/environment changes بدون اجازهٔ لازم اجرا نمی‌شوند.
 
 ### فاز 4 — OAuth رسمی Notion و backend حداقلی

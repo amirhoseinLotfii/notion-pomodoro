@@ -10,12 +10,24 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        var settingsStore = new SettingsStore();
-        var tokenProtector = new WindowsDpapiTokenProtector();
+        var dataProtector = new WindowsDpapiDataProtector();
+        var settingsStore = new SettingsStore(dataProtector);
         var timeProvider = TimeProvider.System;
         var notionClientFactory = new NotionWorkspaceClientFactory();
-        var mainWindow = new MainWindow(settingsStore, tokenProtector, timeProvider, notionClientFactory);
-        MainWindow = mainWindow;
-        mainWindow.Show();
+        try
+        {
+            var mainWindow = new MainWindow(settingsStore, dataProtector, timeProvider, notionClientFactory);
+            MainWindow = mainWindow;
+            mainWindow.Show();
+        }
+        catch (ProtectedStorageException exception)
+        {
+            MessageBox.Show(
+                $"{exception.Message}\n\nNotion Pomodoro will close without replacing the existing file.",
+                "Notion Pomodoro",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
     }
 }

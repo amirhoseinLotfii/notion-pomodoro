@@ -31,7 +31,7 @@ Baseline WPF یک integration عملی با Internal token، پنج source ID ث
 | Assignment status | Live می‌تواند Not Started را به In Progress تغییر دهد | Task/Assignment فقط read |
 | Break relation | Break Allocation بدون Task/Project ساخته می‌شود | ارث‌بری Task از Focus قبلی |
 | Interrupted | finish به Completed و skip به Voided می‌رود | session ناقص Interrupted، با مدت واقعی |
-| Local storage | token DPAPI، JSON ساده برای settings/timer-state | cache و queue نیز encrypted |
+| Local storage | token با DPAPI؛ settings/timer-state با envelope نسخه‌دار DPAPI؛ cache/queue هنوز پیاده نشده | cache و queue نیز encrypted |
 | Exit | Closing بی‌هشدار pause می‌کند | هشدار قبل از exit و تصمیم recovery بعد از reopen |
 | Startup | token موجود به load assignments منجر می‌شود | setup کامل شرط دسترسی shell |
 | Distribution | single-file portable | Windows installer و update approval |
