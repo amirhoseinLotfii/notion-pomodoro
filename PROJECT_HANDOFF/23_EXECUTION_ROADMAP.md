@@ -24,8 +24,10 @@
 - پوستهٔ آغازین فاز ۲: مسیرهای Today/Tasks/Timer/History/Setup/Settings، نوار کناری جمع‌شونده با چینش RTL، حالت انتخاب‌شده و نشانگر تایمر در نوار کناری اضافه شدند. Timer به نمای فعلی وصل است؛ پنج صفحهٔ دیگر scaffold هستند و هنوز داده/جریان OAuth ندارند. خواندن assignmentها فقط پس از ورود به Timer انجام می‌شود.
 - مسیر Settings فعلاً پنجرهٔ تنظیمات موجود را از CTA باز می‌کند؛ جداسازی ViewModel و لایه‌های Application/Infrastructure هنوز انجام نشده است.
 - ترکیب وابستگی‌های آغازین: `App.OnStartup` اکنون `SettingsStore`، `WindowsDpapiDataProtector`، `TimeProvider.System` و `NotionWorkspaceClientFactory` را می‌سازد و تزریق می‌کند. `MainWindow` برای storage و token protection به `ISettingsStore`/`ITokenProtector` و برای Notion به `INotionWorkspaceClient` وابسته است. فرمت قبلی DPAPI توکن حفظ شده؛ settings و timer-state در envelope نسخه‌دار DPAPI محافظت می‌شوند و فایل‌های JSON قدیمی پس از خواندن موفق به‌صورت اتمیک مهاجرت می‌کنند. خطای storage هنگام شروع پیام روشن می‌دهد و فایل اصلی را حفظ می‌کند. cache/queue هنوز پیاده نشده‌اند. نرمال‌سازی Data Mode هنوز از `NotionClient` فراخوانی می‌شود و مرزهای کامل لایه‌ای باقی مانده‌اند.
-- فاز بستن قراردادهای API هنوز باز است: payload کامل schema، idempotency marker، manifest بین‌دستگاهی و قرارداد میزبانی/endpointهای OAuth مشخص نیستند. این موارد فقط provisioning و sync وابسته را متوقف می‌کنند.
-- برای OAuth، Cloudflare Workers + D1 در ADR-001 به‌عنوان گزینهٔ Free پیشنهاد شده؛ هنوز انتخاب نشده و هیچ provider account/resource تنظیم نشده است. OAuth واقعی تا انتخاب provider و registration/redirect مشخص‌شده شروع نمی‌شود.
+- قرارداد OAuth نسخهٔ ۱ و انتخاب Cloudflare Workers + D1 تأیید شده‌اند. Worker محلی endpointهای Google session، Notion authorization/claim، refresh/revoke و cleanup را دارد؛ اتصال credentialها به Google subject از راه `connectionHandle` انجام می‌شود.
+- فاز OAuth هنوز برای برنامهٔ Windows و استفادهٔ زنده کامل نیست: Google Desktop client، Notion integration، host/callback واقعی، Cloudflare resources/secrets و wiring WPF باقی‌اند. هیچ حساب، resource یا secret واقعی تنظیم نشده و deploy انجام نشده است.
+- گام بعدیِ تأییدشده اتصال Windows است: مرورگر سیستم + Google PKCE، session حافظه‌ای، جریان مستقل Notion OAuth و ذخیرهٔ اتمیک credential/connection handle با DPAPI. credential فعلی تا ذخیرهٔ موفق اتصال جدید حفظ می‌شود.
+- قراردادهای عمومی schema، manifest بین‌دستگاهی و idempotency provisioning همچنان باز هستند و فقط provisioning و sync وابسته را متوقف می‌کنند.
 - تایمر در زمان اجرای همین process دیگر برای محاسبهٔ remaining/active duration به ساعت دیواری تکیه نمی‌کند. `EndAt` فقط برای برآورد زمان باقی‌مانده در startup recovery استفاده می‌شود؛ پس از آن state pause و کاربر پیش از resume پرسیده می‌شود. Sleep/Wake هنوز پیاده نشده است.
 
 ## ترتیب کلی
@@ -116,7 +118,7 @@ flowchart TD
 
 ### مرز backend
 
-Backend یک سرویس حداقلی مستقل از shell است که Google identity را اعتبارسنجی و OAuth code/در صورت تصویب refresh را با secret سمت سرور مبادله می‌کند. اجرای Notion API، Task read، Session write و timer sync در backend قرار نمی‌گیرند. Hosting، زبان backend و endpointها تا ADR-001 باز بمانند؛ ASP.NET Core صرفاً به‌خاطر مهارت موجود انتخاب نمی‌شود.
+Backend یک سرویس حداقلی مستقل از shell است که Google identity را اعتبارسنجی و OAuth code/refresh را با secret سمت سرور مبادله می‌کند. اجرای Notion API، Task read، Session write و timer sync در backend قرار نمی‌گیرند. میزبان Cloudflare Workers + D1 و قرارداد endpointها در ADR-001 و قرارداد API ثبت شده‌اند؛ ASP.NET Core صرفاً به‌خاطر مهارت موجود انتخاب نمی‌شود.
 
 ## فازها، مسیر شروع و معیار پایان
 
@@ -151,10 +153,10 @@ Backend یک سرویس حداقلی مستقل از shell است که Google id
 
 ### فاز 4 — OAuth رسمی Notion و backend حداقلی
 
-**شروع:** میزبان، endpoint contract، redirect/state، Google validation و refresh policy ثبت شده باشند.  
+**شروع:** میزبان، endpoint contract، redirect/state، Google validation و refresh policy ثبت شده باشند. این تصمیم‌ها برای اجرای محلی ثبت شده‌اند؛ استفادهٔ زنده به host و OAuth client واقعی نیاز دارد.
 **کار:** browser-based OAuth جدا، code exchange از backend، token امن روی client، disconnect/reconnect و capability status. Notion API calls همچنان client-side هستند.  
 **پایان:** OAuth success/cancel/error/revoke منبع وضعیت روشن دارند؛ secret فقط backend است؛ client به workspace خودش هدایت می‌شود.  
-**توقف:** برای test به credential واقعی یا backend deployment نیاز باشد و اجازه/منبع امن موجود نباشد.
+**توقف:** برای تست زنده credential واقعی یا backend deployment لازم باشد و حساب/مجوز امن فراهم نباشد؛ پیاده‌سازی محلی مستقل ادامه می‌یابد.
 
 ### فاز 5 — provisioning خالی Notion
 
@@ -227,5 +229,5 @@ Backend یک سرویس حداقلی مستقل از shell است که Google id
 
 ## مسیر شروع بعد از اجازه
 
-فرمان «شروع کن» دریافت شده و فاز ۰ انجام شده است. ادامهٔ کار، قراردادهای API را بدون بازکردن دوبارهٔ تصمیم‌های تأییدشده می‌بندد و بخش‌های مستقل محلی را پیش می‌برد. پیش از هر برش بزرگ بعدی، فایل‌های هدف و معیار پذیرش همان برش گزارش می‌شود. این سند مجوز Notion، GitHub یا release نیست.
+فرمان «شروع کن» دریافت شده و فاز ۰ انجام شده است. تصمیم‌های OAuth و قرارداد محلی اکنون ثبت شده‌اند؛ ادامه، Worker محلی و سپس اتصال Windows را کامل می‌کند. provisioning به قرارداد schema و مجوز write workspace آزمایشی وابسته است. این سند مجوز ایجاد resource ابری، Notion write یا release نیست.
 

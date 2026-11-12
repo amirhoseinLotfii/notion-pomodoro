@@ -1,0 +1,20 @@
+{
+  "name": "notion-pomodoro-oauth-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "types": "wrangler types",
+    "typecheck": "wrangler types && tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply OAUTH_DB --local"
+  },
+  "dependencies": {
+    "jose": "6.2.17"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "wrangler": "4.160.1"
+  }
+}

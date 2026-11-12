@@ -1,0 +1,52 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "notion-pomodoro-oauth-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-12",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "redact_query_string": true
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "APP_SESSION_ISSUER": "notion-pomodoro-oauth-worker",
+    "APP_SESSION_AUDIENCE": "notion-pomodoro-desktop",
+    "GOOGLE_OAUTH_CLIENT_ID": "REPLACE_WITH_GOOGLE_DESKTOP_CLIENT_ID",
+    "NOTION_CLIENT_ID": "REPLACE_WITH_NOTION_PUBLIC_CLIENT_ID",
+    "NOTION_REDIRECT_URI": "https://REPLACE_WITH_WORKER_HOST/v1/notion/oauth/callback",
+    "NOTION_API_VERSION": "2026-03-11"
+  },
+  "d1_databases": [
+    {
+      "binding": "OAUTH_DB",
+      "database_name": "notion-pomodoro-oauth",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_SESSION_LIMITER",
+      "namespace_id": "10010001",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      "name": "OAUTH_ATTEMPT_LIMITER",
+      "namespace_id": "10010002",
+      "simple": { "limit": 5, "period": 60 }
+    },
+    {
+      "name": "OAUTH_CLAIM_LIMITER",
+      "namespace_id": "10010003",
+      "simple": { "limit": 30, "period": 60 }
+    },
+    {
+      "name": "NOTION_TOKEN_LIMITER",
+      "namespace_id": "10010004",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ]
+}

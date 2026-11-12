@@ -11,7 +11,7 @@
 | R-03 | P0 / Open | form_editor | چهار view با این connector type وجود دارد؛ معادل رسمی form ممکن است تنظیمات متفاوتی داشته باشد | قابلیت/محدودیت رسمی و بازسازی هر فرم را جداگانه بررسی کن |
 | R-04 | P0 / Blocked | duplicate در create با پاسخ timeoutشده | inventory/API reference در این بررسی idempotency key قابل اتکای create را اثبات نمی‌کند | operation ID قابل-query یا مکانیزم رسمی equivalent طراحی کن؛ تا آن زمان timeout را reconciliation-required نگه دار |
 | R-05 | P0 / Open | manifest بین دستگاه‌ها | local-only ID manifest نصب دوباره/دستگاه دوم را پوشش نمی‌دهد؛ metadata backend یا marker در Notion تصمیم نشده | محل پایدار شناسه‌ها و مالکیت را انتخاب کن؛ بدون آن reuse چنددستگاهی را وعده نده |
-| R-06 | P0 / Open | OAuth عملیاتی | نوع hosting، endpoint قرارداد، callback/redirect، refresh/revoke و گردش token هنوز تعیین/انتخاب نشده؛ ADR-001 پیشنهاد Cloudflare Workers + D1 رایگان را ثبت کرده است | provider و معماری handoff را تأیید کن؛ سپس registration، deployment/security contract و lifecycle را نهایی کن؛ secret در client ممنوع |
+| R-06 | P0 / Partial | OAuth عملیاتی | Cloudflare Workers + D1 و قرارداد API نسخهٔ ۱ پذیرفته شده و Worker محلی endpointهای session/Notion/refresh/revoke دارد؛ registration، host/callback واقعی، Worker secrets، deploy و اتصال WPF باقی‌اند | اول اتصال Windows را به قرارداد محلی ببند؛ برای استفادهٔ زنده OAuth clientها و resourceهای Cloudflare را جداگانه پیکربندی و با رفتار واقعی Notion اعتبارسنجی کن؛ secret در client ممنوع |
 | R-07 | P0 / Open | workspace ownership | ساخت در Private تأیید شده؛ reuse نیازمند ID و اعتبارسنجی مالکیت است | مکانیزم مالکیت قابل‌اعتماد و تست حساب/Workspace متصل را اثبات کن؛ name-only هرگز کافی نیست |
 | R-08 | P1 / Open | migration با customizations | relation/formula/viewهای کاربر ممکن است بعد از نسخهٔ قبلی تغییر کرده باشند | baseline/fingerprint افزایشی بساز؛ mismatch را گزارش کن و حذف/rename خودکار نکن |
 | R-09 | P1 / Open | آفلاین و token refresh | cache/queue رمزگذاری و sync idempotent لازم است؛ قرارداد انقضا/refresh و raceها بسته نشده | ADR-002 و ADR-005؛ آزمون expiration، reconnect، revoke و crash |
@@ -26,7 +26,7 @@
 
 ## پرسش‌های معماری واقعاً باز
 
-1. backend کجا میزبانی می‌شود و قرارداد دقیق Google validation، OAuth exchange و refresh چیست؟
+1. کدام domain/callback ثابت برای Worker ثبت می‌شود و Google Desktop client و Notion integration با چه تنظیمات نهایی ساخته می‌شوند؟ انتخاب میزبان و قرارداد API مشخص است.
 2. manifest IDهای ۲۹ source و ۸۲ view چگونه بین نصب مجدد و دستگاه دوم بازیابی می‌شود، بدون ساخت سرویس syncِ دادهٔ کاربر؟
 3. برای create که server پذیرفته ولی response گم شده، operation ID در Notion کجا ذخیره/query می‌شود؟ آیا property افزایشیِ app-owned پذیرفته می‌شود؟
 4. کدام source schema کامل به‌عنوان migration source استفاده می‌شود تا filter/sort/formula/rollup/view layout عیناً قابل‌بازسازی باشد؟

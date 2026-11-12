@@ -1,12 +1,12 @@
-# قرارداد پیشنهادی API برای Google و Notion OAuth — پیش‌نویس v1
+# قرارداد API برای Google و Notion OAuth — نسخهٔ ۱
 
-- وضعیت: **پیش‌نویس فنی؛ هنوز قرارداد اجرایی/تأییدشده نیست**
+- وضعیت: **قرارداد اجرایی فاز محلی تأیید شده؛ اتصال حساب‌ها و استقرار هنوز انجام نشده است**
 - تاریخ بازبینی منابع رسمی: ۱۲ نوامبر ۲۰۲۶
-- میزبان پیشنهادی: Cloudflare Workers + D1؛ کاربر هنوز provider را انتخاب نکرده است.
+- میزبان انتخاب‌شده: Cloudflare Workers + D1.
 - دامنه: اعتبارسنجی هویت Google، مبادله و refresh/revoke توکن Notion، handoff کوتاه‌عمر به برنامهٔ Windows.
 - خارج از دامنه: proxy درخواست‌های عادی Notion، ذخیرهٔ تسک/صفحه/session کاربر در backend، ایجاد schema، استقرار یا ثبت credential.
 
-این سند جهت معماری تأییدشده را به یک قرارداد قابل‌بررسی تبدیل می‌کند. endpoint، TTL و خطاها پیشنهادند و تا انتخاب میزبان، ثبت OAuth clientها و تأیید failure policy نباید پیاده‌سازی‌شده یا binding فرض شوند.
+کاربر میزبانی Cloudflare Workers + D1 و این قرارداد را برای پیاده‌سازی محلی تأیید کرده است. اجرای محلی backend در شاخهٔ `main` انجام شده؛ تا ثبت OAuth clientها، تعیین host واقعی، پیکربندی secretها و استقرار، ورود زنده یا exchange واقعی فعال نیست.
 
 ## مرزها و تصمیم‌های پایه
 
@@ -14,11 +14,12 @@
 2. Worker امضا، `iss`, `aud`, `exp` و `sub` در ID token را بررسی می‌کند و یک app session کوتاه‌عمر صادر می‌کند. فقط Google `sub` شناسهٔ حساب است؛ email، نام و عکس لازم نیستند و ذخیره نمی‌شوند.
 3. Notion `client_id` و redirect URI در Worker config قرار می‌گیرند؛ `NOTION_CLIENT_SECRET` فقط Worker Secret است. Notion API مستقیماً از برنامه فراخوانی می‌شود.
 4. Notion OAuth مستندشده `state` را برای CSRF پشتیبانی می‌کند، اما در پارامترهای رسمی آن PKCE/code challenge تعریف نشده است. verifier این قرارداد صرفاً اثبات مالکیت handoff است و به Notion فرستاده نمی‌شود.
-5. Access/refresh tokenهای پایدار در برنامه با DPAPI نگه‌داری می‌شوند. D1 فقط metadata موقت و بستهٔ token رمز‌شدهٔ در انتظار تحویل را نگه می‌دارد؛ هیچ Notion row یا محتوای Workspace در D1 ذخیره نمی‌شود.
+5. Access/refresh tokenهای پایدار و `connectionHandle` در برنامه با DPAPI نگه‌داری می‌شوند. D1 فقط metadata موقت و بستهٔ token رمز‌شدهٔ در انتظار تحویل را نگه می‌دارد؛ هیچ Notion row یا محتوای Workspace در D1 ذخیره نمی‌شود.
+6. `connectionHandle` یک JWT امضاشده با کلید جداگانهٔ Worker است که `googleSub`، workspace metadata و hash توکن‌های فعلی را به هم پیوند می‌دهد. خود handle در تنظیمات محلی محافظت‌شده با DPAPI ذخیره می‌شود. Refresh و revoke باید handle و توکن‌های متناظر را بفرستند؛ تعویض کلید handleها را نامعتبر می‌کند و اتصال دوباره لازم خواهد شد.
 
 ## قرارداد HTTP مشترک
 
-- Base URL: `https://<host>/v1`؛ host و دامنهٔ callback بعد از انتخاب provider ثبت می‌شوند.
+- Base URL: `https://<host>/v1`؛ host و دامنهٔ callback هنگام ساخت منابع Cloudflare ثبت می‌شوند.
 - JSON با UTF-8؛ نام فیلدهای قرارداد `camelCase` هستند. مسیر callback نوشن، به‌دلیل redirect رسمی OAuth، `GET` است.
 - مسیرهای دیگر با `Authorization: Bearer <appSession>` محافظت می‌شوند؛ session در حافظهٔ برنامه می‌ماند و در DPAPI ذخیره نمی‌شود.
 - تمام زمان‌ها UTC و ISO-8601 هستند. شناسه‌ها UUID تصادفی‌اند؛ state و verifier از حداقل ۳۲ بایت تصادفی رمزنگارانه ساخته می‌شوند.
@@ -64,7 +65,7 @@ Worker امضای JWT را با کلید عمومی رسمی Google اعتبار
 
 JWT با `HS256` امضا می‌شود؛ claimهای لازم `iss`, `aud`, `sub`, `iat`, `exp` هستند. عمر پیشنهادی ۱۵ دقیقه است. کلید امضا `AUTH_SESSION_SIGNING_KEY` در Worker Secret نگه‌داری می‌شود. logout محلی session را از حافظه پاک می‌کند؛ چون session stateless است، در سمت سرور تا `exp` قابل revoke نیست.
 
-این logout فقط app session را پایان می‌دهد؛ Google refresh token و Notion credentials رمز‌شدهٔ محلی باقی می‌مانند. معنای «خروج» در برابر «فراموش‌کردن حساب» باید پیش از پیاده‌سازی مشخص شود: گزینهٔ فراموش‌کردن باید پاک‌سازی محلی Google/Notion را از revoke راه‌دور Notion جدا کند و موفقیت revoke را فقط پس از تأیید upstream اعلام کند.
+خروج عادی فقط app session در حافظه را پاک می‌کند. «فراموش‌کردن حساب» پاک‌سازی محلی Google/Notion را جدا از revoke راه‌دور انجام می‌دهد؛ برنامه فقط پس از پاسخ موفق Notion، لغو راه‌دور را تأییدشده نشان می‌دهد. این دو نتیجه جدا می‌مانند تا کاربر بتواند حتی هنگام در دسترس نبودن Notion، دادهٔ محلی را پاک کند.
 
 **خطاها:** `400 INVALID_REQUEST`، `401 INVALID_GOOGLE_TOKEN`، `429 RATE_LIMITED`، `503 AUTH_PROVIDER_UNAVAILABLE`.
 
@@ -100,7 +101,7 @@ Worker یک `attemptId` تصادفی می‌سازد. D1 فقط hash مربوط 
 }
 ```
 
-تکرار همان `requestId` برای همان `googleSub` و همان دو hash، همان تلاش و تنظیمات عمومی را برمی‌گرداند. استفادهٔ دوباره از همان کلید با hash متفاوت `409 IDEMPOTENCY_CONFLICT` است. رزرو idempotency و درج attempt باید اتمیک باشند تا دو retry هم‌زمان دو attempt نسازند. برنامه URL را در مرورگر سیستم باز می‌کند.
+تکرار همان `requestId` برای همان `googleSub` و همان دو hash، همان `attemptId` و وضعیت فعلی را برمی‌گرداند و attempt تازه نمی‌سازد. استفادهٔ دوباره از همان کلید با hash متفاوت `409 IDEMPOTENCY_CONFLICT` است. قید unique در D1 دو retry هم‌زمان را به یک attempt محدود می‌کند. برنامه URL را در مرورگر سیستم باز می‌کند.
 
 ### ۲. Callback ثابت Notion — `GET /notion/oauth/callback`
 
@@ -108,7 +109,7 @@ Notion به redirect URI ثبت‌شده برمی‌گردد و `code` و `state
 
 در حالت موفق، Worker کد را به `https://api.notion.com/v1/oauth/token` می‌فرستد؛ احراز Basic برابر Base64 از `NOTION_CLIENT_ID:NOTION_CLIENT_SECRET` است و body شامل `grant_type=authorization_code`، `code` و همان `redirect_uri` ثبت‌شده است. نتیجهٔ حداقلی شامل access/refresh token و workspace metadata است؛ Worker فقط فیلدهای لازم را نگه می‌دارد و هرگز آن را در صفحهٔ callback نشان نمی‌دهد. در صورت `access_denied` تلاش به `FAILED` می‌رود.
 
-اگر timeout، خطای ذخیره‌سازی یا انقضای lease نتیجهٔ exchange را مبهم کند، callback با همان code دوباره exchange نمی‌شود. attempt به `EXCHANGE_OUTCOME_UNKNOWN` می‌رود و claim پاسخ `409 EXCHANGE_OUTCOME_UNKNOWN` می‌دهد تا برنامه اتصال تازه بخواهد. تکمیل دیررس فقط با compare-and-set روی همان lease مجاز است؛ اگر نتواند bundle را به‌صورت اتمیک ذخیره کند، نتیجه همچنان نامعلوم می‌ماند.
+اگر timeout، خطای ذخیره‌سازی یا انقضای lease نتیجهٔ exchange را مبهم کند، callback با همان code دوباره exchange نمی‌شود. attempt به `EXCHANGE_OUTCOME_UNKNOWN` می‌رود و claim پاسخ `409 EXCHANGE_OUTCOME_UNKNOWN` می‌دهد تا برنامه اتصال تازه بخواهد. ذخیرهٔ نتیجه فقط با compare-and-set روی lease معتبر انجام می‌شود؛ تکمیل پس از انقضای lease رد می‌شود.
 
 برای handoff، token bundle پیش از ذخیره در D1 با AES-256-GCM و `HANDOFF_ENCRYPTION_KEY` رمز می‌شود. nonce تصادفی و `attemptId`, `googleSub`, `expiresAt` به‌عنوان AAD استفاده می‌شوند. callback یک صفحهٔ ثابت و بدون JavaScript/منبع ثالث نشان می‌دهد: «اتصال دریافت شد؛ به برنامه برگردید.» پاسخ `no-store` و `no-referrer` است.
 
@@ -120,10 +121,10 @@ Notion به redirect URI ثبت‌شده برمی‌گردد و `code` و `state
 { "verifier": "<raw verifier kept by the desktop app>" }
 ```
 
-Worker هویت `sub` در app session و hash verifier را با تلاش تطبیق می‌دهد؛ digestهای ثابت ۳۲ بایتی باید با `crypto.subtle.timingSafeEqual()` مقایسه شوند. برای verifier/subject نامعتبر پاسخ عمومی `404 ATTEMPT_NOT_AVAILABLE` داده می‌شود تا endpoint وجود تلاش را افشا نکند.
+Worker هویت `sub` در app session و hash verifier را با تلاش تطبیق می‌دهد؛ digestهای ثابت ۳۲ بایتی با مقایسهٔ زمان‌ثابت تطبیق داده می‌شوند. برای verifier/subject نامعتبر پاسخ عمومی `404 ATTEMPT_NOT_AVAILABLE` داده می‌شود تا endpoint وجود تلاش را افشا نکند.
 
 - هنوز در جریان: `202` با `{ "status": "PENDING", "retryAfterSeconds": 2 }`.
-- آماده: `200` با `{ "status": "READY", "credentials": { "accessToken": "…", "refreshToken": "…", "workspaceId": "…", "workspaceName": "…", "botId": "…" } }`.
+- آماده: `200` با `{ "status": "READY", "credentials": { "accessToken": "…", "refreshToken": "…", "workspaceId": "…", "workspaceName": "…", "botId": "…", "connectionHandle": "…" } }`.
 - رد دسترسی: `409 AUTHORIZATION_DENIED`؛ انقضا: `410 ATTEMPT_EXPIRED`.
 - نتیجهٔ مبهم code exchange: `409 EXCHANGE_OUTCOME_UNKNOWN`؛ کاربر باید رضایت تازه بدهد.
 
@@ -140,7 +141,12 @@ claim تا زمانی که برنامه `ack` ندهد idempotent است: retry 
 Notion refresh در سرور انجام می‌شود چون Basic credential آن شامل client secret است. endpoint به app session معتبر نیاز دارد. برنامه token قبلی را در body می‌فرستد؛ `requestId` یکتا باید بین retryهای همان عملیات ثابت بماند. Worker درخواست را با `(googleSub, requestId)` و hash refresh token رزرو می‌کند؛ فقط یک exchange برای آن رزرو اجرا می‌شود.
 
 ```json
-{ "requestId": "<UUID>", "refreshToken": "<Notion refresh token>" }
+{
+  "requestId": "<UUID>",
+  "accessToken": "<current Notion access token>",
+  "refreshToken": "<current Notion refresh token>",
+  "connectionHandle": "<Worker-signed connection handle>"
+}
 ```
 
 Worker درخواست upstream را به `https://api.notion.com/v1/oauth/token` با Basic client credentials و body `{"grant_type":"refresh_token","refresh_token":"…"}` می‌فرستد. پاسخ تازهٔ Notion را کوتاه‌مدت، رمز‌شده و مرتبط با `(googleSub, requestId, hash(refreshToken))` در D1 نگه می‌دارد:
@@ -148,7 +154,14 @@ Worker درخواست upstream را به `https://api.notion.com/v1/oauth/token`
 ```json
 {
   "requestId": "<UUID>",
-  "credentials": { "accessToken": "…", "refreshToken": "…" }
+  "credentials": {
+    "accessToken": "…",
+    "refreshToken": "…",
+    "workspaceId": "…",
+    "workspaceName": "…",
+    "botId": "…",
+    "connectionHandle": "<new handle bound to the rotated tokens>"
+  }
 }
 ```
 
@@ -161,7 +174,10 @@ Worker درخواست upstream را به `https://api.notion.com/v1/oauth/token`
 درخواست به app session معتبر و access token فعلی در body نیاز دارد:
 
 ```json
-{ "accessToken": "<current Notion access token>" }
+{
+  "accessToken": "<current Notion access token>",
+  "connectionHandle": "<Worker-signed handle matching the access token>"
+}
 ```
 
 Worker درخواست `POST https://api.notion.com/v1/oauth/revoke` را با `Authorization: Basic <base64(clientId:clientSecret)>`، `Content-Type: application/json`، `Notion-Version` پشتیبانی‌شده و body `{ "token": "<access token>" }` می‌فرستد. پس از پاسخ موفق Notion، برنامه می‌تواند credentialهای محلی را پاک کند. اگر شبکه نامطمئن باشد، وضعیت باید «لغو از راه دور تأیید نشد» بماند؛ حذف محلی و revoke از راه دور دو وضعیت مستقل‌اند و فقط با انتخاب کاربر از هم جدا می‌شوند.
@@ -175,23 +191,25 @@ Worker درخواست `POST https://api.notion.com/v1/oauth/revoke` را با `A
 | App session JWT | ۱۵ دقیقه | کوتاه‌عمر؛ refresh با ID token تازهٔ Google |
 | OAuth attempt | ۱۵ دقیقه از ایجاد | پس از انقضا callback/claim رد شود |
 | Notion handoff bundle | ۱۰ دقیقه پس از exchange موفق | تا `ack` قابل claim مجدد، سپس حذف |
+| OAuth attempt idempotency tombstone | ۲۴ ساعت | فقط subject، request ID و hashهای state/verifier نگه داشته می‌شوند تا retry attempt تکراری نسازد |
 | Refresh result cache | ۵ دقیقه | تا `ack` قابل retry، سپس حذف |
+| Refresh idempotency tombstone | ۲۴ ساعت | پس از حذف ciphertext، فقط hash توکن/شناسهٔ عملیات نگه داشته می‌شود تا retry دیرهنگام باعث exchange مجدد نشود |
 
-وضعیت تلاش: `PENDING → EXCHANGING → READY → ACKED`; رد/خطای مشخص کاربر `FAILED`، پایان TTL برابر `EXPIRED` و timeout مبهم exchange برابر `EXCHANGE_OUTCOME_UNKNOWN` است. وضعیت `EXCHANGING` lease محدود دارد؛ انقضای lease هرگز مجوز exchange دوباره با همان code نیست. برای refresh نیز `(googleSub, requestId)` باید unique باشد و وضعیت `PENDING → READY → ACKED` یا `REFRESH_OUTCOME_UNKNOWN` داشته باشد تا درخواست تکراری، refresh موازی نسازد.
+وضعیت تلاش: `PENDING → EXCHANGING → READY → ACKED`; رد/خطای مشخص کاربر `FAILED`، پایان TTL برابر `EXPIRED` و timeout مبهم exchange برابر `EXCHANGE_OUTCOME_UNKNOWN` است. وضعیت `EXCHANGING` lease محدود دارد؛ انقضای lease هرگز مجوز exchange دوباره با همان code نیست. برای refresh نیز `(googleSub, requestId)` unique است و وضعیت `PROCESSING → READY → ACKED` یا `FAILED`/`EXPIRED`/`REFRESH_OUTCOME_UNKNOWN` دارد تا درخواست تکراری refresh موازی نسازد.
 
-همهٔ transitionهای D1 باید با update شرطی و `batch()` تراکنشی انجام شوند. expiry در هر read الزاماً بررسی می‌شود؛ cleanup زمان‌بندی‌شده نیز ciphertextهای منقضی را حذف می‌کند. retry و رقابت هم‌زمان دو claim باید قبل از release با آزمون قرارداد پوشش داده شوند.
+transitionهای حساس D1 با update شرطی و قیدهای unique انجام می‌شوند؛ cleanup دوره‌ای با `batch()`، ciphertextهای منقضی و tombstoneهای تاریخ‌گذشته را حذف می‌کند. پس از پاسخ مبهم code exchange یا refresh، retry با همان credential قدیمی exchange تازه‌ای راه نمی‌اندازد و اتصال دوباره لازم است.
 
 ## حریم خصوصی و ثبت رخداد
 
 - هرگز `console.log` یا telemetry از ID token، Google refresh token، Notion code، state، verifier، access/refresh token، client secret یا request body حاوی این داده‌ها نداشته باش.
 - callback ناگزیر code/state را در query دریافت می‌کند؛ access log باید query string را حذف/ماسک کند. لاگ‌ها فقط request ID، endpoint، status، latency و error code عمومی را ثبت کنند.
-- Cloudflare Logs/Traces می‌توانند `url.full` و `url.query` را ثبت کنند؛ در تنظیمات Worker مقدار `observability.redactQueryString: true` باید صریحاً فعال شود (پیش‌فرض مستندشده false است). این تنظیم جای پاک‌سازی logهای سفارشی یا حذف body/authorization را نمی‌گیرد.
-- state، verifier و شناسه‌های امنیتی فقط با `crypto.getRandomValues()`/`crypto.randomUUID()` ساخته شوند؛ از `Math.random()` استفاده نشود. digestهای هم‌اندازه با `crypto.subtle.timingSafeEqual()` مقایسه شوند.
+- Cloudflare Logs/Traces می‌توانند `url.full` و `url.query` را ثبت کنند؛ در Wrangler مقدار `observability.redact_query_string: true` فعال شده است. هیچ log سفارشی از body، authorization header، token یا پاسخ upstream نوشته نمی‌شود.
+- state، verifier و شناسه‌های امنیتی فقط با `crypto.getRandomValues()`/`crypto.randomUUID()` ساخته شوند؛ از `Math.random()` استفاده نشود. مقایسهٔ hashهای verifier با حلقهٔ زمان‌ثابت انجام شود.
 - `googleSub`, hashها و ciphertextهای D1 فقط تا TTL نگه‌داری شوند؛ email و profile در D1 ثبت نشوند.
-- rate limit برای session issuance، ایجاد attempt و claim اعمال شود؛ مقادیر نهایی پس از انتخاب میزبان ثبت شوند.
-- D1 فقط ciphertext token را نگه می‌دارد؛ کلید رمزگذاری، امضای session و Notion secret در سه Worker Secret جدا باشند: `HANDOFF_ENCRYPTION_KEY`, `AUTH_SESSION_SIGNING_KEY`, `NOTION_CLIENT_SECRET`.
+- rate limit برای session issuance، ایجاد attempt، claim و token operations در Wrangler تعریف شده است؛ این محدودیت‌ها per-location و کمکی هستند.
+- D1 فقط ciphertext token را نگه می‌دارد؛ کلید رمزگذاری، امضای session، امضای connection handle و Notion secret در چهار Worker Secret جدا هستند: `HANDOFF_ENCRYPTION_KEY`, `AUTH_SESSION_SIGNING_KEY`, `CONNECTION_HANDLE_SIGNING_KEY`, `NOTION_CLIENT_SECRET`.
 - callback پاسخ ثابت، `Cache-Control: no-store`, `Referrer-Policy: no-referrer` و CSP بدون منبع ثالث دارد.
-- Workers Logs و Traces برای عیب‌یابی عملیاتی فعال شوند فقط وقتی query، authorization header و body به‌صورت کامل redact/allowlist شده باشند؛ eventهای ساختاریافته صرفاً فیلدهای مجاز بالا را ثبت کنند.
+- تنظیم نمونهٔ Wrangler با sampling ده‌درصدی و query redaction تنظیم شده است؛ هیچ رخداد ساختاریافتهٔ حاوی دادهٔ کاربر تولید نمی‌شود.
 
 ## خطاهای قراردادی پیشنهادی
 
@@ -200,20 +218,28 @@ Worker درخواست `POST https://api.notion.com/v1/oauth/revoke` را با `A
 | 400 | `INVALID_REQUEST` | درخواست اصلاح شود؛ بدون تکرار خودکار |
 | 401 | `SESSION_EXPIRED` / `INVALID_GOOGLE_TOKEN` | session تازه از Google گرفته شود |
 | 404 | `ATTEMPT_NOT_AVAILABLE` | شروع دوبارهٔ اتصال |
-| 409 | `IDEMPOTENCY_CONFLICT` / `AUTHORIZATION_DENIED` / `EXCHANGE_OUTCOME_UNKNOWN` | تعارض/رد دسترسی؛ برای نتیجهٔ مبهم اتصال تازه بخواهد |
+| 409 | `IDEMPOTENCY_CONFLICT` / `AUTHORIZATION_DENIED` / `EXCHANGE_OUTCOME_UNKNOWN` / `REFRESH_RESULT_EXPIRED` | تعارض/رد دسترسی؛ برای نتیجهٔ مبهم یا cache منقضی اتصال تازه بخواهد |
 | 410 | `ATTEMPT_EXPIRED` | ایجاد تلاش تازه |
 | 429 | `RATE_LIMITED` | رعایت `Retry-After` |
-| 502 | `NOTION_UPSTREAM_ERROR` | retry محدود فقط وقتی نتیجه مبهم نیست |
+| 502 | `NOTION_UPSTREAM_ERROR` / `REVOKE_NOT_CONFIRMED` | نتیجهٔ مبهم خودکار retry نشود؛ کاربر وضعیت اتصال را دوباره بررسی کند |
 | 503 | `STORAGE_UNAVAILABLE` / `REFRESH_RESULT_UNCERTAIN` | حفظ credential فعلی؛ توقف retry کور |
 
-## وابستگی‌ها و تصمیم‌های لازم پیش از اجرا
+## وابستگی‌ها و گام‌های لازم پیش از استفادهٔ زنده
 
-1. انتخاب صریح provider و domain/callback ثابت؛ این پیش‌نویس به‌تنهایی انتخاب Cloudflare محسوب نمی‌شود.
+1. ثبت domain و callback ثابت برای Worker و انتخاب نام/نشانی عمومی HTTPS.
 2. ثبت Google Desktop OAuth client، audience allowlist، Notion public integration، scope/capabilities و redirect URI.
-3. تأیید TTLها، HS256 session، تمایز logout از «فراموش‌کردن حساب» و این‌که app session محلی تا پایان عمر کوتاه‌عمر در سمت سرور revoke نمی‌شود.
+3. اتصال برنامهٔ Windows به DTOهای همین قرارداد و تأیید UX نهایی logout/forget در جریان UI.
 4. آزمون رفتار رسمی Notion در refresh token rotation، timeout مبهم و revoke؛ به‌خصوص اثر revoke access token بر refresh token.
 5. سیاست جابه‌جایی Google account و جایگزینی Internal token فعلی؛ `googleSub` باید همراه connection metadata در DPAPI ذخیره شود تا credential حساب دیگر با ورود حساب تازه مخلوط نشود. توکن فعلی نباید قبل از ذخیره/اعتبارسنجی موفق OAuth جدید حذف شود.
-6. تأیید D1 cleanup، log redaction، rate limits و مدیریت quota/دسترس‌پذیری برای محیط انتخابی.
+6. ساخت resourceهای D1 و Rate Limiting و ثبت Secretها در حساب Cloudflare؛ هیچ‌کدام در این مرحله انجام نشده‌اند.
+
+## وضعیت پیاده‌سازی محلی
+
+- Worker در `backend/notion-pomodoro-oauth-worker` مسیرهای session، ساخت attempt، callback، claim/ack، refresh/ack، revoke و cleanup زمان‌بندی‌شده را دارد.
+- D1 migration محلی فایل `0001_create_oauth_state.sql` است. نصب وابستگی‌ها و typecheck جدا از deploy انجام می‌شوند؛ D1 راه‌دور، secrets و Worker deploy نشده‌اند.
+- پاسخ claim و refresh شامل `connectionHandle` امضاشده است. درخواست‌های refresh/revoke به Google subject و hashهای توکن متصل‌اند تا credentialهای یک حساب با حساب دیگر مخلوط نشوند.
+- callback/refresh با lease و tombstone idempotency محافظت می‌شوند. نتیجهٔ مبهم عمداً به exchange مجدد منجر نمی‌شود.
+- Cloudflare rate limiter محلی یک لایهٔ کمکی است؛ مقدارهای simple آن per location هستند و جای کنترل سوءاستفادهٔ سراسری را نمی‌گیرند.
 
 ## منابع رسمی بررسی‌شده
 
@@ -223,4 +249,4 @@ Worker درخواست `POST https://api.notion.com/v1/oauth/revoke` را با `A
 - [Notion revoke token](https://developers.notion.com/reference/revoke-token) — endpoint رسمی revoke و مرز مستندشدهٔ access token.
 - [Cloudflare D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/) — تراکنش ترتیبی برای transitionهای D1.
 - [Cloudflare Web Crypto](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) و [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/) — hashing/encryption و نگه‌داری secretها.
-- [Cloudflare Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/) و [Cloudflare trace attributes](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/) — پیکربندی redaction و attributeهای URL در trace.
+- [Cloudflare Wrangler configuration](https://developers.cloudflare.com/workers/wrangler/configuration/)، [Cloudflare Worker settings API](https://developers.cloudflare.com/api/typescript/resources/workers/subresources/scripts/subresources/script_and_version_settings/) و [Cloudflare trace attributes](https://developers.cloudflare.com/workers/observability/traces/spans-and-attributes/) — پیکربندی `redact_query_string` و attributeهای URL در trace.

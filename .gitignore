@@ -4,3 +4,7 @@ obj/
 dist/
 *.user
 *.suo
+
+backend/notion-pomodoro-oauth-worker/node_modules/
+backend/notion-pomodoro-oauth-worker/.wrangler/
+backend/notion-pomodoro-oauth-worker/.dev.vars
