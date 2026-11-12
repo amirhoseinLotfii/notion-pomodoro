@@ -33,12 +33,6 @@ public sealed class SettingsStore : ISettingsStore
 
     public void SaveState(TimerState? state)
     {
-        if (state is null)
-        {
-            if (File.Exists(StatePath)) File.Delete(StatePath);
-            return;
-        }
-
         SaveProtectedJson(StatePath, "timer-state", state);
     }
 

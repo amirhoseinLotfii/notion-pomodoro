@@ -1,6 +1,6 @@
 # ADR-004 — چرخهٔ عمر تایمر
 
-- وضعیت: **رفتارهای محصول تأییدشده؛ ماشین حالت و clock پیشنهادی**
+- وضعیت: **close/recovery prompt پیاده‌سازی شد؛ interrupted sync و Sleep هنوز باز هستند**
 - نیازمندی‌ها: REQ-SESSION-001..002، REQ-TIMER-001..003، REQ-LIFE-001..003
 - تصمیم مرجع: D-18..D-25
 
@@ -56,7 +56,9 @@ Transitionهای اصلی:
 - پایان Focus یا Break تضمین نمی‌کند کاربر فاز بعدی را شروع کند؛ prompt خودش یک state پایدار است.
 - Fullscreen فقط countdown digits را نمایش می‌دهد؛ focus و خروج keyboard به‌درستی برمی‌گردد.
 
-## شاهد baseline
+## شاهد baseline و اجرای فعلی
 
-MainWindow.xaml.cs:424-435 در Closing state را بدون پرسش pause و ذخیره می‌کند. Lines 395-420 در restore برای state paused status می‌دهد اما dialog انتخاب resume ندارد؛ اگر state غیرpaused با deadline آینده بماند، timer خودکار start می‌شود. TimerMath و WPF eventهای Windows Sleep به‌عنوان lifecycle نهایی اثبات نشده‌اند.
+در baseline، `MainWindow.OnClosing` بدون پرسش تایمر را pause و ذخیره می‌کرد و restore می‌توانست timer را خودکار از سر بگیرد. اکنون بستن با تایمر در حال اجرا تأیید می‌خواهد؛ Cancel اجرای تایمر را نگه می‌دارد، و تأیید پس از checkpoint محافظت‌شده اجازهٔ خروج می‌دهد. اگر ذخیره‌سازی شکست بخورد، بستن لغو و شمارش از زمان باقی‌مانده از سر گرفته می‌شود. اگر عملیات Notion/storage دیگری در جریان باشد، بستن تا پایان آن لغو می‌شود. در اجرای فعلی startup دیگر خودکار resume نمی‌کند و پیش از resume از کاربر تصمیم می‌گیرد. رفتار Sleep/Wake هنوز پیاده و در Windows اعتبارسنجی نشده است.
+
+اکنون در startup تمام timer stateهای فعال ابتدا با استفاده از `EndAt` به remaining seconds تبدیل، pause و امن ذخیره می‌شوند؛ برنامه دیگر timer را خودکار resume نمی‌کند. کاربر برای resume تصمیم می‌گیرد؛ انتخاب No state را محلی paused نگه می‌دارد. چون قرارداد Status فعلی هنوز `Interrupted` را اثبات/تأیید نکرده، انتخاب No فعلاً به‌طور خودکار Session را در Notion interrupted نمی‌کند و باید این اتصال پس از بستن blocker schema انجام شود. timer منقضی‌شده در زمان خاموشی با remaining صفر، paused نشان داده می‌شود.
 

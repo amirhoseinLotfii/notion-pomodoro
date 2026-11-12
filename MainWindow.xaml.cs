@@ -37,6 +37,8 @@ public partial class MainWindow : Window
     private bool _isBusy;
     private bool _assignmentsLoaded;
     private bool _isSidebarCollapsed;
+    private bool _allowCloseAfterConfirmation;
+    private bool _needsRecoveryDecision;
     private ShellRoute _currentRoute = ShellRoute.Today;
 
     public MainWindow(ISettingsStore store, ITokenProtector tokenProtector, TimeProvider timeProvider, INotionWorkspaceClientFactory notionClientFactory)
@@ -98,6 +100,7 @@ public partial class MainWindow : Window
             RefreshDurationSummary();
             RefreshConnectionBadge();
             UpdateSelectedDateLabel();
+            await PromptRecoveryDecisionAsync();
             await NavigateToAsync(_current is null ? ShellRoute.Today : ShellRoute.Timer);
         };
         Closing += OnClosing;
@@ -363,6 +366,11 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
+            _timer.Stop();
+            _countdown.Reset();
+            _current = null;
+            _remainingSeconds = 0;
+            UpdateDisplay();
             _notionConnectionVerified = false;
             _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
             RefreshConnectionBadge();
@@ -413,9 +421,13 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
-            _notionConnectionVerified = false;
-            _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
-            RefreshConnectionBadge();
+            if (_current is not null || error is not IOException)
+            {
+                _notionConnectionVerified = false;
+                _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+                RefreshConnectionBadge();
+            }
+            if (_current is null) UpdateDisplay();
             ShowError(error);
         }
         finally { SetBusy(false); }
@@ -507,6 +519,9 @@ public partial class MainWindow : Window
     private void TogglePause()
     {
         if (_current is null || _isBusy) return;
+        var state = _current;
+        var wasPaused = state.IsPaused;
+        var pausedSecondsBeforeChange = state.PausedSeconds;
         if (_current.IsPaused)
         {
             if (_current.PausedAt is not null) _current.PausedSeconds += (DateTimeOffset.Now - _current.PausedAt.Value).TotalSeconds;
@@ -525,7 +540,40 @@ public partial class MainWindow : Window
             _current.EndAt = null;
             _timer.Stop();
         }
-        SaveState();
+        try
+        {
+            SaveState();
+        }
+        catch (IOException error)
+        {
+            if (wasPaused)
+            {
+                _remainingSeconds = _countdown.Pause();
+                state.RemainingSeconds = _remainingSeconds;
+                state.PausedSeconds = pausedSecondsBeforeChange;
+                state.PausedAt = DateTimeOffset.Now;
+                state.IsPaused = true;
+                state.EndAt = null;
+                _timer.Stop();
+            }
+            else if (_remainingSeconds > 0)
+            {
+                state.IsPaused = false;
+                state.PausedAt = null;
+                state.EndAt = DateTimeOffset.Now.AddSeconds(_remainingSeconds);
+                _countdown.Start(_remainingSeconds);
+                _timer.Start();
+            }
+            else
+            {
+                state.RemainingSeconds = 0;
+                state.PausedAt = DateTimeOffset.Now;
+                state.IsPaused = true;
+                state.EndAt = null;
+                _timer.Stop();
+            }
+            ShowError(error);
+        }
         UpdateDisplay();
     }
 
@@ -549,49 +597,125 @@ public partial class MainWindow : Window
         if (_current.IsPaused)
         {
             _remainingSeconds = _current.RemainingSeconds;
-            StatusText.Text = T("main.recovered");
-        }
-        else if (_current.EndAt is not null)
-        {
-            _remainingSeconds = Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds));
-            if (_remainingSeconds > 0)
-            {
-                _countdown.Start(_remainingSeconds);
-                _timer.Start();
-            }
-            else
-            {
-                _current.IsPaused = true;
-                _current.PausedAt = DateTimeOffset.Now;
-                _countdown.Reset();
-                SaveState();
-                PlayCompletionSound();
-                StatusText.Text = T("main.expired");
-            }
+            _needsRecoveryDecision = _remainingSeconds > 0;
+            if (_remainingSeconds <= 0) StatusText.Text = T("main.expired");
         }
         else
         {
-            _remainingSeconds = _current.RemainingSeconds;
-            StatusText.Text = T("main.recovered");
-        }
-    }
-
-    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs eventArgs)
-    {
-        if (_current is not null && !_current.IsPaused)
-        {
-            _remainingSeconds = _countdown.Pause();
+            _remainingSeconds = _current.EndAt is not null
+                ? Math.Max(0, (int)Math.Ceiling((_current.EndAt.Value - DateTimeOffset.Now).TotalSeconds))
+                : Math.Max(0, _current.RemainingSeconds);
             _current.RemainingSeconds = _remainingSeconds;
             _current.PausedAt = DateTimeOffset.Now;
             _current.IsPaused = true;
             _current.EndAt = null;
-            _timer.Stop();
+            _countdown.Reset();
             SaveState();
+            if (_remainingSeconds > 0)
+                _needsRecoveryDecision = true;
+            else
+            {
+                PlayCompletionSound();
+                StatusText.Text = T("main.expired");
+            }
         }
+        if (_remainingSeconds > 0) StatusText.Text = T("main.recovered");
+    }
+
+    private Task PromptRecoveryDecisionAsync()
+    {
+        if (!_needsRecoveryDecision || _current is null) return Task.CompletedTask;
+        _needsRecoveryDecision = false;
+
+        var decision = MessageBox.Show(
+            this,
+            T("main.recoveryconfirm"),
+            T("main.recoveryconfirmtitle"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+        if (decision == MessageBoxResult.Yes)
+            TogglePause();
+
+        return Task.CompletedTask;
+    }
+
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs eventArgs)
+    {
+        if (_allowCloseAfterConfirmation)
+        {
+            _allowCloseAfterConfirmation = false;
+        }
+        else if (_isBusy)
+        {
+            eventArgs.Cancel = true;
+            SetStatus(T("main.closebusy"), isError: true);
+            return;
+        }
+        else if (_current is not null && !_current.IsPaused)
+        {
+            eventArgs.Cancel = true;
+            var confirmation = MessageBox.Show(
+                this,
+                T("main.closeconfirm"),
+                T("main.closeconfirmtitle"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question,
+                MessageBoxResult.No);
+            if (confirmation != MessageBoxResult.Yes) return;
+
+            if (_isBusy)
+            {
+                SetStatus(T("main.closebusy"), isError: true);
+                return;
+            }
+
+            if (_current is null || _current.IsPaused)
+            {
+                CloseAfterConfirmation();
+                return;
+            }
+
+            var state = _current;
+            _remainingSeconds = _countdown.Pause();
+            _timer.Stop();
+            state.RemainingSeconds = _remainingSeconds;
+            state.PausedAt = DateTimeOffset.Now;
+            state.IsPaused = true;
+            state.EndAt = null;
+            try
+            {
+                SaveState();
+            }
+            catch (IOException error)
+            {
+                if (_remainingSeconds > 0)
+                {
+                    state.IsPaused = false;
+                    state.PausedAt = null;
+                    state.EndAt = DateTimeOffset.Now.AddSeconds(_remainingSeconds);
+                    _countdown.Start(_remainingSeconds);
+                    _timer.Start();
+                }
+                ShowError(error);
+                UpdateDisplay();
+                return;
+            }
+
+            CloseAfterConfirmation();
+            return;
+        }
+
         _countCancellation?.Cancel();
         _client?.Dispose();
         _completionSoundPlayer?.Dispose();
         _completionSoundStream?.Dispose();
+    }
+
+    private void CloseAfterConfirmation()
+    {
+        _allowCloseAfterConfirmation = true;
+        Close();
     }
 
     private async Task OpenSettingsAsync()
@@ -599,15 +723,24 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(_settings, _tokenProtector, canLogout: _current is null) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         var previousSettings = _settings;
-        _settings = dialog.Settings;
-        _settings.DataMode = NotionClient.NormalizeDataMode(_settings.DataMode);
-        var assignmentQuerySettingsChanged = _settings.HasDifferentAssignmentQuerySettings(previousSettings);
+        var updatedSettings = dialog.Settings;
+        updatedSettings.DataMode = NotionClient.NormalizeDataMode(updatedSettings.DataMode);
+        var assignmentQuerySettingsChanged = updatedSettings.HasDifferentAssignmentQuerySettings(previousSettings);
+        try
+        {
+            _store.Save(updatedSettings);
+        }
+        catch (IOException error)
+        {
+            ShowError(error);
+            return;
+        }
+        _settings = updatedSettings;
         if (assignmentQuerySettingsChanged)
         {
             _notionConnectionVerified = false;
             _notionConnectionFailed = false;
         }
-        _store.Save(_settings);
         _countCancellation?.Cancel();
         Localization.Apply(this, _settings.Language);
         ApplySidebarLayout();
