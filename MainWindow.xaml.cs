@@ -9,6 +9,7 @@ using System.Windows.Documents;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using System.Windows.Threading;
+using NotionPomodoro.Application.Abstractions;
 using NotionPomodoro.Domain.Timer;
 using NotionPomodoro.Presentation.Navigation;
 
@@ -17,6 +18,7 @@ namespace NotionPomodoro;
 public partial class MainWindow : Window
 {
     private readonly SettingsStore _store;
+    private readonly INotionWorkspaceClientFactory _notionClientFactory;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly MonotonicCountdown _countdown;
     private readonly Dictionary<string, int> _pomodoroCounts = new(StringComparer.OrdinalIgnoreCase);
@@ -24,7 +26,7 @@ public partial class MainWindow : Window
     private readonly SoundPlayer? _completionSoundPlayer;
     private UserSettings _settings;
     private TimerState? _current;
-    private NotionClient? _client;
+    private INotionWorkspaceClient? _client;
     private CancellationTokenSource? _countCancellation;
     private int _countRequestId;
     private bool _notionConnectionVerified;
@@ -36,11 +38,13 @@ public partial class MainWindow : Window
     private bool _isSidebarCollapsed;
     private ShellRoute _currentRoute = ShellRoute.Today;
 
-    public MainWindow(SettingsStore store, TimeProvider timeProvider)
+    public MainWindow(SettingsStore store, TimeProvider timeProvider, INotionWorkspaceClientFactory notionClientFactory)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(notionClientFactory);
         _store = store;
+        _notionClientFactory = notionClientFactory;
         _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
         _settings = _store.Load();
@@ -98,11 +102,11 @@ public partial class MainWindow : Window
         UpdateDisplay();
     }
 
-    private NotionClient GetClient()
+    private INotionWorkspaceClient GetClient()
     {
         var token = SettingsStore.UnprotectToken(_settings.ProtectedToken);
         if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException(T("main.connecttoken"));
-        return _client ??= new NotionClient(token);
+        return _client ??= _notionClientFactory.Create(token);
     }
 
     private async Task SelectDateAsync(DateTime date)

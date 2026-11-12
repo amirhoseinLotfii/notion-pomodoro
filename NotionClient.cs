@@ -2,10 +2,11 @@ using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using NotionPomodoro.Application.Abstractions;
 
 namespace NotionPomodoro;
 
-public sealed class NotionClient : IDisposable
+public sealed class NotionClient : INotionWorkspaceClient
 {
     public const string AssignmentsSourceId = "a8fa9c9f-e85c-4603-9ec4-22ab9ad621ee";
     public const string TasksSourceId = "8825d6d6-ce44-443d-a2b9-d71f9b2e5bf9";

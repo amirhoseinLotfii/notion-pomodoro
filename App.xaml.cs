@@ -1,4 +1,5 @@
 using System.Windows;
+using NotionPomodoro.Infrastructure.Notion;
 
 namespace NotionPomodoro;
 
@@ -10,7 +11,8 @@ public partial class App : Application
 
         var settingsStore = new SettingsStore();
         var timeProvider = TimeProvider.System;
-        var mainWindow = new MainWindow(settingsStore, timeProvider);
+        var notionClientFactory = new NotionWorkspaceClientFactory();
+        var mainWindow = new MainWindow(settingsStore, timeProvider, notionClientFactory);
         MainWindow = mainWindow;
         mainWindow.Show();
     }
