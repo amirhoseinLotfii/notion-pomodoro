@@ -20,11 +20,13 @@
 - مرز storage و محافظت DPAPI در commit `bf7c0813ce11ca11b43a3199514b0dfa6a40fc43` روی `main` push و با `origin/main` تطبیق داده شد.
 - محیط: پروژه `net10.0-windows` است، اما روی این دستگاه SDK نصب نیست و فقط runtimeهای 8.0.13 دیده شدند. build/test اجرا نشده است.
 - برش مستقل آغازشده: `Domain/Timer/MonotonicCountdown.cs` شمارش runtime را با timestamp monotonic انجام می‌دهد؛ `MainWindow.xaml.cs` شروع، مکث، ادامه، پایان و خروج را به آن وصل می‌کند.
+- بستن هنگام تایمر فعال اکنون تأیید می‌خواهد؛ Cancel تایمر را ادامه می‌دهد، و خروج فقط پس از checkpoint موفق انجام می‌شود. شکست checkpoint پنجره را باز نگه می‌دارد و شمارش را از زمان باقی‌مانده ادامه می‌دهد. در startup تایمر خودکار ادامه نمی‌یابد و کاربر دربارهٔ resume تصمیم می‌گیرد؛ ثبت decline به‌عنوان interrupted به قرارداد Status وابسته است. Sleep/Wake همچنان باقی است.
 - پوستهٔ آغازین فاز ۲: مسیرهای Today/Tasks/Timer/History/Setup/Settings، نوار کناری جمع‌شونده با چینش RTL، حالت انتخاب‌شده و نشانگر تایمر در نوار کناری اضافه شدند. Timer به نمای فعلی وصل است؛ پنج صفحهٔ دیگر scaffold هستند و هنوز داده/جریان OAuth ندارند. خواندن assignmentها فقط پس از ورود به Timer انجام می‌شود.
 - مسیر Settings فعلاً پنجرهٔ تنظیمات موجود را از CTA باز می‌کند؛ جداسازی ViewModel و لایه‌های Application/Infrastructure هنوز انجام نشده است.
 - ترکیب وابستگی‌های آغازین: `App.OnStartup` اکنون `SettingsStore`، `WindowsDpapiDataProtector`، `TimeProvider.System` و `NotionWorkspaceClientFactory` را می‌سازد و تزریق می‌کند. `MainWindow` برای storage و token protection به `ISettingsStore`/`ITokenProtector` و برای Notion به `INotionWorkspaceClient` وابسته است. فرمت قبلی DPAPI توکن حفظ شده؛ settings و timer-state در envelope نسخه‌دار DPAPI محافظت می‌شوند و فایل‌های JSON قدیمی پس از خواندن موفق به‌صورت اتمیک مهاجرت می‌کنند. خطای storage هنگام شروع پیام روشن می‌دهد و فایل اصلی را حفظ می‌کند. cache/queue هنوز پیاده نشده‌اند. نرمال‌سازی Data Mode هنوز از `NotionClient` فراخوانی می‌شود و مرزهای کامل لایه‌ای باقی مانده‌اند.
 - فاز بستن قراردادهای API هنوز باز است: payload کامل schema، idempotency marker، manifest بین‌دستگاهی و قرارداد میزبانی/endpointهای OAuth مشخص نیستند. این موارد فقط provisioning و sync وابسته را متوقف می‌کنند.
-- تایمر در زمان اجرای همین process دیگر برای محاسبهٔ remaining/active duration به ساعت دیواری تکیه نمی‌کند. بازیابی state ذخیره‌شده پس از crash هنوز از `EndAt` استفاده می‌کند؛ رفتار Sleep و prompt بازیابی نیز هنوز پیاده نشده است.
+- برای OAuth، Cloudflare Workers + D1 در ADR-001 به‌عنوان گزینهٔ Free پیشنهاد شده؛ هنوز انتخاب نشده و هیچ provider account/resource تنظیم نشده است. OAuth واقعی تا انتخاب provider و registration/redirect مشخص‌شده شروع نمی‌شود.
+- تایمر در زمان اجرای همین process دیگر برای محاسبهٔ remaining/active duration به ساعت دیواری تکیه نمی‌کند. `EndAt` فقط برای برآورد زمان باقی‌مانده در startup recovery استفاده می‌شود؛ پس از آن state pause و کاربر پیش از resume پرسیده می‌شود. Sleep/Wake هنوز پیاده نشده است.
 
 ## ترتیب کلی
 
@@ -172,6 +174,7 @@ Backend یک سرویس حداقلی مستقل از shell است که Google id
 
 **شروع:** session states، interrupted status و قواعد Focus/Break تأیید شده باشند.  
 **کار:** Focus/Break/Long Break state machine، Focus اختیاری با Task، confirmation prompts، fullscreen، close/resume, tray, Sleep/Wake. Timer clock از UI مستقل شود.  
+**پیشرفت:** شمارش حین اجرا monotonic است؛ close فعال با تأیید/checkpoint امن انجام می‌شود؛ recovery پیش از resume از کاربر تصمیم می‌گیرد. sync وضعیت interrupted، tray، Sleep/Wake و fullscreen باقی‌اند.
 **پایان:** هر transition از state معتبر است؛ close توقف می‌دهد؛ resume از کاربر اجازه می‌گیرد؛ decline interrupted واقعی می‌سازد؛ minimize ادامه می‌دهد؛ Sleep زمان را متوقف می‌کند.  
 **توقف:** Windows event lifecycle یا schema status رفتار دقیق را اثبات نکند.
 
