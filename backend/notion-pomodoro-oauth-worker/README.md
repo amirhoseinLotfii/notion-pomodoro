@@ -5,11 +5,12 @@
 ## وضعیت
 
 - D1 راه‌دور `notion-pomodoro-oauth` ساخته شده و migration `0001_create_oauth_state.sql` روی آن اجرا و readback شده است.
-- شناسهٔ D1 و callback مورد انتظار در `wrangler.jsonc` ثبت شده‌اند. آدرس Worker تا زمان deploy فعال نیست.
+- Worker با نام `notion-pomodoro-oauth-api` روی Cloudflare deploy شده است: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev`؛ نسخهٔ جاری `8fbf107a-ef7e-4489-8e28-1daa57cb5633` است. `GET /health` پاسخ `200` و `status: ok` داده است.
+- شناسهٔ D1 و callback در `wrangler.jsonc` ثبت شده‌اند؛ بررسی راه‌دور Wrangler می‌گوید migration معوقی وجود ندارد.
 - اتصال OAuth نوشن ساخته شده، به workspace فعلی محدود است و callback آن در Developer Portal ثبت شده؛ `NOTION_CLIENT_ID` در تنظیمات Wrangler قرار دارد.
-- Worker، Google Desktop OAuth client، namespaceهای Rate Limiting و secretهای production هنوز آماده نیستند؛ Worker deploy و OAuth زنده اجرا نشده‌اند.
-- `GOOGLE_OAUTH_CLIENT_ID` هنوز placeholder است و تا تنظیم آن، ورود Google به Worker کار نمی‌کند.
-- تست خودکار در این بخش اضافه یا اجرا نشده است. فرمان `npm run typecheck` آماده است، اما اجرا نشده است.
+- namespaceهای Rate Limiting و چهار secret لازم همراه deploy تنظیم شده‌اند؛ فایل محلی `.dev.vars` در Git نادیده گرفته می‌شود.
+- Google Desktop OAuth client هنوز ساخته/تنظیم نشده و `GOOGLE_OAUTH_CLIENT_ID` همچنان placeholder است؛ در نتیجه ورود Google و اتصال end-to-end هنوز قابل استفاده یا تأیید نیست.
+- dry-run بسته‌بندی Wrangler موفق بود؛ تست خودکار و `npm run typecheck` اجرا نشده‌اند.
 
 ## نیازمندی محلی
 
@@ -46,7 +47,7 @@ npm run dev
 npm run typecheck
 ```
 
-تا تنظیم Google Desktop client ID و secretهای Worker و deploy سرویس، جریان OAuth قابل استفاده نیست. اتصال نوشن و callback در Developer Portal ثبت شده‌اند، اما endpoint callback تا deploy فعال نخواهد بود.
+تا تنظیم Google Desktop client ID واقعی، ورود Google و جریان کامل OAuth قابل استفاده نیست. Worker و endpoint callback فعال‌اند؛ health بررسی شده، اما ورود زندهٔ Google/Notion و مجوزدهی workspace هنوز آزمایش نشده‌اند.
 
 ## Endpointها
 
@@ -66,10 +67,16 @@ npm run typecheck
 
 ## Secrets و دادهٔ موقت
 
-چهار نام secret در `wrangler.jsonc` به‌عنوان مقدارهای الزامی ثبت شده‌اند تا deploy بدون آن‌ها رد شود. `wrangler secret put` بلافاصله Worker را deploy می‌کند؛ بنابراین secretها نباید جداگانه و پیش از آماده‌شدن تنظیمات OAuth ثبت شوند. پس از آماده‌شدن client IDها و ثبت callback، مقدارهای واقعی را در فایل secrets محلیِ نادیده‌گرفته‌شدهٔ Git نگه‌دار و با یک deploy واحد بارگذاری کن. هیچ secret یا deployی در این مرحله اجرا نشده است. D1 تنها metadata کوتاه‌عمر و bundle رمز‌شده با AES-256-GCM را نگه می‌دارد. Refresh result پنج دقیقه رمز‌شده و tombstone idempotency حداکثر ۲۴ ساعت نگه داشته می‌شود. Cleanup هر پنج دقیقه اجرا می‌شود؛ TTLها در هر read هم جداگانه بررسی می‌شوند.
+چهار نام secret در `wrangler.jsonc` به‌عنوان مقدارهای الزامی ثبت شده‌اند تا deploy بدون آن‌ها رد شود. مقادیر لازم در `.dev.vars` محلی نگه‌داری و با `--secrets-file` همراه همین deploy بارگذاری شدند؛ فایل در Git نادیده گرفته می‌شود و نباید commit شود. تغییر یک secret با `wrangler secret put` بلافاصله نسخه‌ای را deploy می‌کند. D1 تنها metadata کوتاه‌عمر و bundle رمز‌شده با AES-256-GCM را نگه می‌دارد. Refresh result پنج دقیقه رمز‌شده و tombstone idempotency حداکثر ۲۴ ساعت نگه داشته می‌شود. Cleanup هر پنج دقیقه اجرا می‌شود؛ TTLها در هر read هم جداگانه بررسی می‌شوند.
 
 Cloudflare rate limiter یک لایهٔ کمکی با کلید per-location است؛ مقدارهای آن کنترل سراسری قطعی یا جایگزین پایش quota نیستند. تنظیم `observability.redact_query_string` برای جلوگیری از ثبت code/state در URLهای callback فعال است. در کد هیچ body، token، authorization header یا پاسخ خام Notion log نمی‌شود.
 
 ## دستورات استقرار
 
-پس از تنظیم Google Desktop client ID و تکمیل فایل محلی secrets، deploy واحد را با `npm run deploy -- --secrets-file .dev.vars` اجرا کن. اتصال نوشن و callback از قبل در Developer Portal ثبت شده‌اند. تنظیم `secrets.required` از deploy ناقص جلوگیری می‌کند. این دستور هنوز اجرا نشده است؛ D1 و migration راه‌دور آماده‌اند، اما Worker هنوز deploy نشده و OAuth زنده در دسترس نیست.
+برای deploy از PowerShell و پوشهٔ Worker، از نسخهٔ محلی Wrangler استفاده کن:
+
+```powershell
+.\node_modules\.bin\wrangler.cmd deploy --secrets-file .dev.vars --strict
+```
+
+این دستور در ۱۴ نوامبر ۲۰۲۶ اجرا شد و Worker را deploy کرد. آدرس فعال و callback ثبت‌شده در Notion در ابتدای سند آمده‌اند؛ `GOOGLE_OAUTH_CLIENT_ID` باید پس از ساخت Google Desktop OAuth client جایگزین شود. ورود Google/Notion زنده هنوز در دسترس نیست.
