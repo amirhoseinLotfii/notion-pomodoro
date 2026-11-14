@@ -11,7 +11,7 @@
 - فایل‌های handoff و تغییر محلی موجود پیش از هر کار دوباره بررسی و حفظ می‌شوند.
 - scope تصمیم‌های تأییدشده را دوباره باز نمی‌کند؛ فقط blockerهای واقعی پرسیده می‌شوند.
 
-## وضعیت اجرای فعلی — ۱۲ نوامبر ۲۰۲۶
+## وضعیت اجرای فعلی — ۱۴ نوامبر ۲۰۲۶
 
 - فاز ۰: در پیش‌بررسی اولیه مسیر، شاخه، HEAD، وضعیت Git، فایل‌های راهنما و محیط بررسی شد؛ HEAD پایه `d96890a88755d56e66aeaf346aa2966d158cb1d4` بود.
 - پس از بخش handoff و پوسته، commit `48be1adde4e5bf0b90cf9991f92d67579057c4d2` روی `main` push و با `origin/main` تطبیق داده شد.
@@ -27,7 +27,7 @@
 - قرارداد OAuth نسخهٔ ۱ و انتخاب Cloudflare Workers + D1 تأیید شده‌اند. Worker محلی endpointهای Google session، Notion authorization/claim، refresh/revoke و cleanup را دارد؛ اتصال credentialها به Google subject از راه `connectionHandle` انجام می‌شود.
 - wiring محلی Windows برای Google Desktop OAuth با مرورگر سیستم/PKCE، session حافظه‌ای، Notion OAuth مستقل، DPAPI و refresh idempotent اضافه شده است. توکن قبلی تا ذخیرهٔ اتمیک اتصال تازه حفظ می‌شود؛ refresh ID پیش از درخواست نگه‌داری می‌شود و نتیجهٔ مبهم موجب retry کور با refresh token قدیمی نمی‌شود.
 - D1 راه‌دور `notion-pomodoro-oauth` ساخته شده، migration آغازین روی آن اجرا و schema با readback تأیید شده است. شناسهٔ D1 و callback مورد انتظار در تنظیمات Wrangler ثبت شده‌اند.
-- استفادهٔ زنده هنوز آماده نیست: Google Desktop client ID، Notion integration/client، secrets و namespaceهای Rate Limiting تنظیم نشده‌اند؛ Worker deploy نشده و جریان OAuth زنده اجرا نشده است. برنامه برای پیکربندی عمومی، فایل `oauth-settings.json` را در پوشهٔ محلی خودش می‌سازد؛ مقادیر واقعی باید با تنظیمات Worker یکسان باشند.
+- زیرساخت استفادهٔ زنده آماده است: Google Desktop client، Notion integration، secrets، namespaceهای Rate Limiting، Worker و تنظیمات عمومی برنامه پیکربندی شده‌اند. صفحهٔ رضایت Google در حالت External/Testing و فقط با حساب مالک به‌عنوان test user است؛ ورود/رضایت OAuth و اتصال end-to-end هنوز اجرا نشده‌اند. فایل `oauth-settings.json` محلی با مقادیر عمومی Worker ساخته شده است.
 - رفتار خروج جدا شده است: Sign out فقط session حافظه‌ای را پاک می‌کند؛ Forget local اتصال و Google/Notion tokenهای DPAPI را از تنظیمات دستگاه حذف می‌کند؛ Revoke + forget ابتدا revoke تأییدشدهٔ Worker/Notion را می‌خواهد و بعد پاک‌سازی محلی انجام می‌شود.
 - قراردادهای عمومی schema، manifest بین‌دستگاهی و idempotency provisioning همچنان باز هستند و فقط provisioning و sync وابسته را متوقف می‌کنند.
 - تایمر در زمان اجرای همین process دیگر برای محاسبهٔ remaining/active duration به ساعت دیواری تکیه نمی‌کند. `EndAt` فقط برای برآورد زمان باقی‌مانده در startup recovery استفاده می‌شود؛ پس از آن state pause و کاربر پیش از resume پرسیده می‌شود. Sleep/Wake هنوز پیاده نشده است.
@@ -156,8 +156,8 @@ Backend یک سرویس حداقلی مستقل از shell است که Google id
 
 ### فاز 4 — OAuth رسمی Notion و backend حداقلی
 
-**شروع:** میزبان، endpoint contract، redirect/state، Google validation و refresh policy ثبت شده باشند. این تصمیم‌ها برای اجرای محلی ثبت شده‌اند؛ استفادهٔ زنده به host و OAuth client واقعی نیاز دارد.
-**کار:** browser-based OAuth جدا، code exchange از backend، token امن روی client، disconnect/reconnect و capability status. Notion API calls همچنان client-side هستند. اتصال محلی و جریان UI پیاده شده‌اند؛ ثبت clientها، host/callback واقعی، deploy و بررسی زنده باقی است.
+**شروع:** میزبان، endpoint contract، redirect/state، Google validation و refresh policy ثبت شده باشند. این تصمیم‌ها ثبت شده و میزبان، callback و OAuth client پیکربندی شده‌اند.
+**کار:** browser-based OAuth جدا، code exchange از backend، token امن روی client، disconnect/reconnect و capability status. Notion API calls همچنان client-side هستند. اتصال محلی و جریان UI پیاده شده‌اند؛ deploy Worker انجام شده است و ورود/رضایت زنده هنوز باید از برنامهٔ Windows انجام شود.
 **پایان:** محلی: OAuth success/cancel/error/revoke مسیرهای مجزا دارند؛ secret فقط backend است؛ client به workspace انتخاب‌شده وصل می‌شود. پایان استفادهٔ زنده علاوه بر این به client ID/host و deploy واقعی و تأیید دستی نیاز دارد.
 **توقف:** برای تست زنده credential واقعی یا backend deployment لازم باشد و حساب/مجوز امن فراهم نباشد؛ پیاده‌سازی محلی مستقل ادامه می‌یابد.
 
@@ -232,5 +232,5 @@ Backend یک سرویس حداقلی مستقل از shell است که Google id
 
 ## مسیر شروع بعد از اجازه
 
-فرمان «شروع کن» دریافت شده و فاز ۰ انجام شده است. تصمیم‌های OAuth، Worker محلی و wiring ویندوز ثبت شده‌اند؛ D1 و migration آغازین هم آماده‌اند. گام بعدی تأمین مقادیر OAuth و secrets، ثبت callback و سپس deploy Worker طبق ترتیب تأییدشده است. provisioning به قرارداد schema و مجوز write در workspace آزمایشی وابسته است. این سند مجوز Notion write یا release نیست.
+فرمان «شروع کن» دریافت شده و فاز ۰ انجام شده است. تصمیم‌های OAuth، Worker و wiring ویندوز ثبت شده‌اند؛ D1، migration، OAuth client، callback، secrets و deploy آماده‌اند. گام بعدی تکمیل ورود/رضایت از برنامهٔ Windows و سپس بررسی رفتار واقعی اتصال است؛ provisioning همچنان به قرارداد schema و مجوز جداگانهٔ write در workspace آزمایشی وابسته است. این سند مجوز Notion write یا release نیست.
 

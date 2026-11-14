@@ -5,12 +5,12 @@
 ## وضعیت
 
 - D1 راه‌دور `notion-pomodoro-oauth` ساخته شده و migration `0001_create_oauth_state.sql` روی آن اجرا و readback شده است.
-- Worker با نام `notion-pomodoro-oauth-api` روی Cloudflare deploy شده است: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev`؛ نسخهٔ جاری `8fbf107a-ef7e-4489-8e28-1daa57cb5633` است. `GET /health` پاسخ `200` و `status: ok` داده است.
+- Worker با نام `notion-pomodoro-oauth-api` روی Cloudflare deploy شده است: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev`؛ نسخهٔ جاری `4994e54d-4ce9-42ed-ab3d-97425ad187f7` است. `GET /health` پاسخ `200` و `status: ok` داده است.
 - شناسهٔ D1 و callback در `wrangler.jsonc` ثبت شده‌اند؛ بررسی راه‌دور Wrangler می‌گوید migration معوقی وجود ندارد.
 - اتصال OAuth نوشن ساخته شده، به workspace فعلی محدود است و callback آن در Developer Portal ثبت شده؛ `NOTION_CLIENT_ID` در تنظیمات Wrangler قرار دارد.
 - namespaceهای Rate Limiting و چهار secret لازم همراه deploy تنظیم شده‌اند؛ فایل محلی `.dev.vars` در Git نادیده گرفته می‌شود.
-- Google Desktop OAuth client هنوز ساخته/تنظیم نشده و `GOOGLE_OAUTH_CLIENT_ID` همچنان placeholder است؛ در نتیجه ورود Google و اتصال end-to-end هنوز قابل استفاده یا تأیید نیست.
-- dry-run بسته‌بندی Wrangler موفق بود؛ تست خودکار و `npm run typecheck` اجرا نشده‌اند.
+- Google Desktop OAuth client ساخته شده و Client ID عمومی در Worker و تنظیمات محلی برنامه ثبت است. صفحهٔ رضایت در حالت External/Testing است و فقط حساب مالک به‌عنوان test user ثبت شده؛ اپ منتشر نشده است.
+- Wrangler dry-run، deploy و `GET /health` موفق شدند. ورود Google، رضایت OAuth نوشن و اتصال end-to-end هنوز اجرا/تأیید نشده‌اند؛ تست خودکار و `npm run typecheck` اجرا نشده‌اند.
 
 ## نیازمندی محلی
 
@@ -47,7 +47,7 @@ npm run dev
 npm run typecheck
 ```
 
-تا تنظیم Google Desktop client ID واقعی، ورود Google و جریان کامل OAuth قابل استفاده نیست. Worker و endpoint callback فعال‌اند؛ health بررسی شده، اما ورود زندهٔ Google/Notion و مجوزدهی workspace هنوز آزمایش نشده‌اند.
+Google Desktop client ID در Worker و تنظیمات محلی برنامه پیکربندی شده است. Worker و endpoint callback فعال‌اند؛ health بررسی شده، اما ورود زندهٔ Google/Notion و رضایت مجوز workspace هنوز انجام نشده‌اند.
 
 ## Endpointها
 
@@ -79,4 +79,4 @@ Cloudflare rate limiter یک لایهٔ کمکی با کلید per-location اس
 .\node_modules\.bin\wrangler.cmd deploy --secrets-file .dev.vars --strict
 ```
 
-این دستور در ۱۴ نوامبر ۲۰۲۶ اجرا شد و Worker را deploy کرد. آدرس فعال و callback ثبت‌شده در Notion در ابتدای سند آمده‌اند؛ `GOOGLE_OAUTH_CLIENT_ID` باید پس از ساخت Google Desktop OAuth client جایگزین شود. ورود Google/Notion زنده هنوز در دسترس نیست.
+این دستور در ۱۴ نوامبر ۲۰۲۶ اجرا شد و نسخهٔ جاری Worker را deploy کرد. آدرس فعال و callback ثبت‌شده در Notion در ابتدای سند آمده‌اند؛ Google Desktop client نیز پیکربندی شده است. ورود Google/Notion زنده هنوز انجام نشده است.

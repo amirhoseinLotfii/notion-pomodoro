@@ -6,7 +6,7 @@
 - دامنه: اعتبارسنجی هویت Google، مبادله و refresh/revoke توکن Notion، handoff کوتاه‌عمر به برنامهٔ Windows.
 - خارج از دامنه: proxy درخواست‌های عادی Notion، ذخیرهٔ تسک/صفحه/session کاربر در backend، ایجاد schema، استقرار یا ثبت credential.
 
-کاربر میزبانی Cloudflare Workers + D1 و این قرارداد را برای پیاده‌سازی تأیید کرده است. Worker در ۱۴ نوامبر ۲۰۲۶ روی host انتخاب‌شده deploy شد؛ health پاسخ `200` و وضعیت `ok` داد و D1 migration معوق ندارد. Google Desktop OAuth client هنوز ساخته/تنظیم نشده است؛ بنابراین ورود Google، رضایت زندهٔ Notion و exchange/refresh واقعی هنوز تأیید نشده‌اند.
+کاربر میزبانی Cloudflare Workers + D1 و این قرارداد را برای پیاده‌سازی تأیید کرده است. Worker در ۱۴ نوامبر ۲۰۲۶ روی host انتخاب‌شده deploy شد؛ health پاسخ `200` و وضعیت `ok` داد و D1 migration معوق ندارد. Google Desktop OAuth client ساخته شده، Client ID عمومی در Worker تنظیم است و حساب مالک تنها test user حالت External/Testing است؛ ورود Google، رضایت زندهٔ Notion و exchange/refresh واقعی هنوز انجام نشده‌اند.
 
 ## مرزها و تصمیم‌های پایه
 
@@ -227,7 +227,7 @@ transitionهای حساس D1 با update شرطی و قیدهای unique انج�
 ## وابستگی‌ها و گام‌های لازم پیش از استفادهٔ زنده
 
 1. **انجام‌شده:** Worker روی نشانی بالا deploy شده، callback ثابت در Notion ثبت است، `/health` پاسخ `200` داده و Wrangler هیچ migration معوقی گزارش نکرده است.
-2. **باقی‌مانده:** ساخت Google Desktop OAuth client و جایگزینی `GOOGLE_OAUTH_CLIENT_ID` در تنظیمات Worker؛ اتصال Notion و callback آن از قبل تنظیم شده‌اند.
+2. **انجام‌شده:** Google Desktop OAuth client ساخته شده و `GOOGLE_OAUTH_CLIENT_ID` در تنظیمات Worker ثبت است؛ اپ در حالت Testing و با یک test user باقی می‌ماند تا ورود زنده راستی‌آزمایی شود. اتصال Notion و callback نیز تنظیم شده‌اند.
 3. کد Windows به DTOهای همین قرارداد و UX جداگانهٔ Sign out، Forget local و Revoke + forget وصل شده است؛ build/typecheck و آزمون‌های برنامه هنوز اجرا نشده‌اند.
 4. پیش از release، رفتار واقعی Notion در refresh token rotation، timeout مبهم و revoke باید تأیید شود؛ به‌ویژه اثر revoke access token روی refresh token. قرارداد مقرر می‌کند در نتیجهٔ نامطمئن refresh، token قدیمی کورکورانه دوباره فرستاده نشود و اتصال دوباره پیشنهاد شود.
 5. جابه‌جایی Google account و جایگزینی Internal token باید سناریووار تأیید شود. `googleSub` همراه metadata اتصال در DPAPI ذخیره می‌شود و credential قبلی تا ذخیرهٔ اتمیک اتصال تازه حفظ می‌شود.
@@ -237,7 +237,7 @@ transitionهای حساس D1 با update شرطی و قیدهای unique انج�
 
 - Worker در `backend/notion-pomodoro-oauth-worker` مسیرهای session، ساخت attempt، callback، claim/ack، refresh/ack، revoke و cleanup زمان‌بندی‌شده را دارد.
 - D1 migration محلی فایل `0001_create_oauth_state.sql` است و وضعیت remote آن جاری است. dry-run بسته‌بندی و deploy Wrangler موفق شده‌اند؛ typecheck و تست‌های برنامه اجرا نشده‌اند.
-- `GOOGLE_OAUTH_CLIENT_ID` هنوز placeholder است؛ Google sign-in و اتصال end-to-end Notion تا ساخت client و آزمون رضایت کاربر تأیید نمی‌شوند.
+- `GOOGLE_OAUTH_CLIENT_ID` در Worker تنظیم شده است؛ Google sign-in و اتصال end-to-end Notion تا تکمیل ورود و رضایت کاربر در برنامهٔ Windows تأیید نمی‌شوند.
 - پاسخ claim و refresh شامل `connectionHandle` امضاشده است. درخواست‌های refresh/revoke به Google subject و hashهای توکن متصل‌اند تا credentialهای یک حساب با حساب دیگر مخلوط نشوند.
 - callback/refresh با lease و tombstone idempotency محافظت می‌شوند. نتیجهٔ مبهم عمداً به exchange مجدد منجر نمی‌شود.
 - Cloudflare rate limiter محلی یک لایهٔ کمکی است؛ مقدارهای simple آن per location هستند و جای کنترل سوءاستفادهٔ سراسری را نمی‌گیرند.

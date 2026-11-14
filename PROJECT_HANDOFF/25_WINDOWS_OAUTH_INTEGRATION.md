@@ -2,14 +2,14 @@
 
 ## وضعیت
 
-جریان OAuth در کد محلی برنامه پیاده‌سازی شده است. Worker در ۱۴ نوامبر ۲۰۲۶ deploy شد؛ `GET /health` پاسخ `200` و `status: ok` داد و بررسی راه‌دور D1 هیچ migration معوقی نشان نداد. ورود زنده هنوز آماده نیست، چون Google Desktop OAuth client ID در Worker placeholder است و جریان Google/Notion end-to-end آزمایش نشده است.
+جریان OAuth در کد محلی برنامه پیاده‌سازی شده است. Google Desktop OAuth client ساخته شده و Client ID عمومی در Worker و تنظیمات محلی برنامه قرار دارد. Worker در ۱۴ نوامبر ۲۰۲۶ deploy شد؛ `GET /health` پاسخ `200` و `status: ok` داد و بررسی راه‌دور D1 هیچ migration معوقی نشان نداد. صفحهٔ رضایت Google در حالت External/Testing و فقط حساب مالک test user است؛ ورود زنده و جریان Google/Notion end-to-end هنوز انجام نشده‌اند.
 
 ## وضعیت میزبانی OAuth
 
 - نام D1: `notion-pomodoro-oauth`
 - migration اجراشده: `0001_create_oauth_state.sql`؛ جدول‌ها و ledger migration با readback بررسی شده‌اند.
 - آدرس فعال Worker: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev`
-- نسخهٔ deployشده: `8fbf107a-ef7e-4489-8e28-1daa57cb5633`
+- نسخهٔ deployشده: `4994e54d-4ce9-42ed-ab3d-97425ad187f7`
 - callback مورد انتظار: `https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev/v1/notion/oauth/callback`
 - callback با همین مقدار در Notion Developer Portal ثبت شده است و اکنون به Worker فعال می‌رسد.
 - secretهای لازم Worker تنظیم شده‌اند؛ `.dev.vars` محلی در Git نادیده گرفته می‌شود و نباید commit شود.
@@ -56,4 +56,4 @@
 
 ## مرز اعتبارسنجی
 
-در این بخش dry-run بسته‌بندی Wrangler و deploy واقعی Worker موفق شدند؛ `/health` پاسخ `200` داد و Wrangler تأیید کرد migration معوقی در D1 نیست. build/typecheck و تست‌های پروژه اجرا نشده‌اند. ورود زندهٔ Google/Notion، Notion write و مجوزدهی به workspace انجام نشده‌اند؛ بنابراین وضعیت health به معنی تأیید اتصال OAuth نیست. `GOOGLE_OAUTH_CLIENT_ID` باید بعد از ساخت Google Desktop OAuth client تنظیم شود.
+در این بخش dry-run بسته‌بندی Wrangler و deploy واقعی Worker موفق شدند؛ `/health` پاسخ `200` داد و Wrangler تأیید کرد migration معوقی در D1 نیست. build/typecheck و تست‌های پروژه اجرا نشده‌اند. ورود زندهٔ Google/Notion، Notion write و مجوزدهی به workspace انجام نشده‌اند؛ بنابراین وضعیت health به معنی تأیید اتصال OAuth نیست. Google Desktop client ساخته شده و در هر دو محل پیکربندی قرار دارد؛ consent زنده هنوز باید از برنامهٔ Windows انجام شود.
