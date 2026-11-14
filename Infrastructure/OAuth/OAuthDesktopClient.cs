@@ -239,7 +239,8 @@ public sealed class OAuthDesktopClient : IDisposable
             }),
             cancellationToken);
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode) throw new OAuthFlowException("GOOGLE_TOKEN_EXCHANGE_FAILED");
+        if (!response.IsSuccessStatusCode)
+            throw new OAuthFlowException(GetGoogleTokenExchangeFailureCode(response.StatusCode, content));
         using var document = JsonDocument.Parse(content);
         var root = document.RootElement;
         var idToken = RequiredString(root, "id_token");
@@ -247,6 +248,38 @@ public sealed class OAuthDesktopClient : IDisposable
             ? refreshValue.GetString()
             : null;
         return new GoogleAuthorizationTokens(idToken, refreshToken);
+    }
+
+    private static string GetGoogleTokenExchangeFailureCode(HttpStatusCode statusCode, string responseBody)
+    {
+        var errorCode = "EXCHANGE_FAILED";
+        try
+        {
+            using var document = JsonDocument.Parse(responseBody);
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("error", out var error) &&
+                error.ValueKind == JsonValueKind.String)
+            {
+                errorCode = error.GetString() switch
+                {
+                    "invalid_grant" => "INVALID_GRANT",
+                    "invalid_client" => "INVALID_CLIENT",
+                    "redirect_uri_mismatch" => "REDIRECT_URI_MISMATCH",
+                    "unauthorized_client" => "UNAUTHORIZED_CLIENT",
+                    "invalid_request" => "INVALID_REQUEST",
+                    "invalid_scope" => "INVALID_SCOPE",
+                    "unsupported_grant_type" => "UNSUPPORTED_GRANT_TYPE",
+                    _ => "UNKNOWN"
+                };
+            }
+        }
+        catch (JsonException)
+        {
+            // Keep the diagnostic safe if the provider response is not JSON.
+        }
+
+        return $"GOOGLE_TOKEN_{errorCode}_HTTP_{(int)statusCode}";
     }
 
     private async Task<string> RefreshGoogleIdTokenAsync(string refreshToken, CancellationToken cancellationToken)
