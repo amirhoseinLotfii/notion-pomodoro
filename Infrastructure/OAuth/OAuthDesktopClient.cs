@@ -60,7 +60,9 @@ public sealed class OAuthDesktopClient : IDisposable
         CancellationToken cancellationToken)
     {
         EnsureConfigured();
-        var googleTokens = await AuthorizeGoogleAsync(cancellationToken);
+        var googleTokens = await AuthorizeGoogleAsync(
+            requestConsent: string.IsNullOrWhiteSpace(existingGoogleRefreshToken),
+            cancellationToken: cancellationToken);
         var session = await CreateAppSessionAsync(googleTokens.IdToken, cancellationToken);
         var googleRefreshToken = googleTokens.RefreshToken;
         if (string.IsNullOrWhiteSpace(googleRefreshToken) &&
@@ -196,7 +198,7 @@ public sealed class OAuthDesktopClient : IDisposable
             allowNoContent: true);
     }
 
-    private async Task<GoogleAuthorizationTokens> AuthorizeGoogleAsync(CancellationToken cancellationToken)
+    private async Task<GoogleAuthorizationTokens> AuthorizeGoogleAsync(bool requestConsent, CancellationToken cancellationToken)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -218,7 +220,7 @@ public sealed class OAuthDesktopClient : IDisposable
             ["code_challenge"] = challenge,
             ["code_challenge_method"] = "S256",
             ["access_type"] = "offline",
-            ["prompt"] = "select_account"
+            ["prompt"] = requestConsent ? "consent select_account" : "select_account"
         });
 
         OpenSystemBrowser(authorizationUrl);
