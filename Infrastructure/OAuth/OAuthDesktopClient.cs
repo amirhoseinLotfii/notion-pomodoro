@@ -253,6 +253,7 @@ public sealed class OAuthDesktopClient : IDisposable
     private static string GetGoogleTokenExchangeFailureCode(HttpStatusCode statusCode, string responseBody)
     {
         var errorCode = "EXCHANGE_FAILED";
+        string? errorDescription = null;
         try
         {
             using var document = JsonDocument.Parse(responseBody);
@@ -273,13 +274,42 @@ public sealed class OAuthDesktopClient : IDisposable
                     _ => "UNKNOWN"
                 };
             }
+            if (root.ValueKind == JsonValueKind.Object &&
+                root.TryGetProperty("error_description", out var description) &&
+                description.ValueKind == JsonValueKind.String)
+                errorDescription = description.GetString();
         }
         catch (JsonException)
         {
             // Keep the diagnostic safe if the provider response is not JSON.
         }
 
-        return $"GOOGLE_TOKEN_{errorCode}_HTTP_{(int)statusCode}";
+        var detailCode = errorCode == "INVALID_REQUEST" ? GetSafeGoogleTokenErrorDetail(errorDescription) : null;
+        return $"GOOGLE_TOKEN_{errorCode}{(detailCode is null ? "" : $"_{detailCode}")}_HTTP_{(int)statusCode}";
+    }
+
+    private static string? GetSafeGoogleTokenErrorDetail(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description)) return null;
+        var normalized = description.ToLowerInvariant();
+        var parameters = new[] { "client_secret", "code_verifier", "redirect_uri", "grant_type", "client_id", "code" };
+        foreach (var parameter in parameters)
+        {
+            if (normalized.Contains("missing", StringComparison.Ordinal) &&
+                normalized.Contains(parameter, StringComparison.Ordinal))
+                return $"MISSING_{parameter.ToUpperInvariant()}";
+            if (normalized.Contains("invalid", StringComparison.Ordinal) &&
+                normalized.Contains(parameter, StringComparison.Ordinal))
+                return $"INVALID_{parameter.ToUpperInvariant()}";
+        }
+
+        if (normalized.Contains("more than once", StringComparison.Ordinal) ||
+            normalized.Contains("duplicate", StringComparison.Ordinal))
+            return "DUPLICATE_PARAMETER";
+        if (normalized.Contains("malformed", StringComparison.Ordinal)) return "MALFORMED_REQUEST";
+        if (normalized.Contains("missing", StringComparison.Ordinal)) return "MISSING_PARAMETER";
+        if (normalized.Contains("invalid", StringComparison.Ordinal)) return "INVALID_PARAMETER";
+        return null;
     }
 
     private async Task<string> RefreshGoogleIdTokenAsync(string refreshToken, CancellationToken cancellationToken)
