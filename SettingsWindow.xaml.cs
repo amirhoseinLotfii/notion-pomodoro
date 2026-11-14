@@ -178,9 +178,20 @@ public partial class SettingsWindow : Window
         {
             FormStatus.Text = Localization.Get(_language, "settings.oauth.configure", error.ConfigurationPath);
         }
-        catch
+        catch (OAuthApiException error)
         {
-            FormStatus.Text = Localization.Get(_language, "settings.oauth.error");
+            FormStatus.Foreground = System.Windows.Media.Brushes.Firebrick;
+            FormStatus.Text = FormatOAuthFailure($"HTTP {error.StatusCode} {error.Code}");
+        }
+        catch (OAuthFlowException error)
+        {
+            FormStatus.Foreground = System.Windows.Media.Brushes.Firebrick;
+            FormStatus.Text = FormatOAuthFailure(error.Code);
+        }
+        catch (Exception error)
+        {
+            FormStatus.Foreground = System.Windows.Media.Brushes.Firebrick;
+            FormStatus.Text = FormatOAuthFailure(error.GetType().Name.ToUpperInvariant());
         }
         finally
         {
@@ -188,6 +199,21 @@ public partial class SettingsWindow : Window
             _oauthCancellation = null;
             SetConnectionActionsEnabled(_canManageConnection);
         }
+    }
+
+    private string FormatOAuthFailure(string diagnostic)
+    {
+        var isSafe = !string.IsNullOrWhiteSpace(diagnostic) && diagnostic.Length <= 96;
+        foreach (var character in diagnostic)
+        {
+            if (!(character is >= 'A' and <= 'Z' or >= '0' and <= '9' or '_' or ' '))
+            {
+                isSafe = false;
+                break;
+            }
+        }
+
+        return $"{Localization.Get(_language, "settings.oauth.error")} [{(isSafe ? diagnostic : "UNCLASSIFIED")}]";
     }
 
     private async Task RevokeAndForgetAsync()
