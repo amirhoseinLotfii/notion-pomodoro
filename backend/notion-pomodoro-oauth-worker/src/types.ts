@@ -11,6 +11,7 @@ export interface WorkerEnv {
   APP_SESSION_ISSUER: string;
   APP_SESSION_AUDIENCE: string;
   GOOGLE_OAUTH_CLIENT_ID: string;
+  GOOGLE_OAUTH_CLIENT_SECRET: string;
   NOTION_CLIENT_ID: string;
   NOTION_REDIRECT_URI: string;
   NOTION_API_VERSION: string;

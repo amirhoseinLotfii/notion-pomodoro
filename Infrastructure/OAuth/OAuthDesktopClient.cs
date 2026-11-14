@@ -12,7 +12,6 @@ namespace NotionPomodoro.Infrastructure.OAuth;
 public sealed class OAuthDesktopClient : IDisposable
 {
     private const string GoogleAuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
-    private const string GoogleTokenEndpoint = "https://oauth2.googleapis.com/token";
     private const string NotionAuthorizationEndpoint = "https://api.notion.com/v1/oauth/authorize";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
@@ -63,7 +62,7 @@ public sealed class OAuthDesktopClient : IDisposable
         var googleTokens = await AuthorizeGoogleAsync(
             requestConsent: string.IsNullOrWhiteSpace(existingGoogleRefreshToken),
             cancellationToken: cancellationToken);
-        var session = await CreateAppSessionAsync(googleTokens.IdToken, cancellationToken);
+        var session = googleTokens.Session;
         var googleRefreshToken = googleTokens.RefreshToken;
         if (string.IsNullOrWhiteSpace(googleRefreshToken) &&
             string.Equals(existingGoogleSubject, session.GoogleSubject, StringComparison.Ordinal) &&
@@ -115,8 +114,20 @@ public sealed class OAuthDesktopClient : IDisposable
         CancellationToken cancellationToken)
     {
         EnsureConfigured();
-        var idToken = await RefreshGoogleIdTokenAsync(googleRefreshToken, cancellationToken);
-        return await CreateAppSessionAsync(idToken, cancellationToken);
+        try
+        {
+            using var response = await SendWorkerAsync(
+                HttpMethod.Post,
+                "v1/auth/google/refresh",
+                new { googleRefreshToken },
+                null,
+                cancellationToken);
+            return ReadOAuthSession(response.Document?.RootElement ?? throw new OAuthFlowException("INVALID_WORKER_RESPONSE"));
+        }
+        catch (OAuthApiException error) when (error.Code == "GOOGLE_REAUTH_REQUIRED")
+        {
+            throw new OAuthFlowException("GOOGLE_REAUTH_REQUIRED");
+        }
     }
 
     public async Task<OAuthCredentials> RefreshNotionTokenAsync(
@@ -227,112 +238,21 @@ public sealed class OAuthDesktopClient : IDisposable
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
         var code = await WaitForGoogleCodeAsync(listener, port, state, timeout.Token);
-        using var response = await _http.PostAsync(
-            GoogleTokenEndpoint,
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["client_id"] = _googleClientId,
-                ["code"] = code,
-                ["code_verifier"] = verifier,
-                ["grant_type"] = "authorization_code",
-                ["redirect_uri"] = redirectUri
-            }),
+        using var response = await SendWorkerAsync(
+            HttpMethod.Post,
+            "v1/auth/google/exchange",
+            new { code, codeVerifier = verifier, redirectUri },
+            null,
             cancellationToken);
-        var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        if (!response.IsSuccessStatusCode)
-            throw new OAuthFlowException(GetGoogleTokenExchangeFailureCode(response.StatusCode, content));
-        using var document = JsonDocument.Parse(content);
-        var root = document.RootElement;
-        var idToken = RequiredString(root, "id_token");
-        var refreshToken = root.TryGetProperty("refresh_token", out var refreshValue) && refreshValue.ValueKind == JsonValueKind.String
+        var root = response.Document?.RootElement ?? throw new OAuthFlowException("INVALID_WORKER_RESPONSE");
+        var refreshToken = root.TryGetProperty("googleRefreshToken", out var refreshValue) && refreshValue.ValueKind == JsonValueKind.String
             ? refreshValue.GetString()
             : null;
-        return new GoogleAuthorizationTokens(idToken, refreshToken);
+        return new GoogleAuthorizationTokens(ReadOAuthSession(root), refreshToken);
     }
 
-    private static string GetGoogleTokenExchangeFailureCode(HttpStatusCode statusCode, string responseBody)
+    private static OAuthSession ReadOAuthSession(JsonElement root)
     {
-        var errorCode = "EXCHANGE_FAILED";
-        string? errorDescription = null;
-        try
-        {
-            using var document = JsonDocument.Parse(responseBody);
-            var root = document.RootElement;
-            if (root.ValueKind == JsonValueKind.Object &&
-                root.TryGetProperty("error", out var error) &&
-                error.ValueKind == JsonValueKind.String)
-            {
-                errorCode = error.GetString() switch
-                {
-                    "invalid_grant" => "INVALID_GRANT",
-                    "invalid_client" => "INVALID_CLIENT",
-                    "redirect_uri_mismatch" => "REDIRECT_URI_MISMATCH",
-                    "unauthorized_client" => "UNAUTHORIZED_CLIENT",
-                    "invalid_request" => "INVALID_REQUEST",
-                    "invalid_scope" => "INVALID_SCOPE",
-                    "unsupported_grant_type" => "UNSUPPORTED_GRANT_TYPE",
-                    _ => "UNKNOWN"
-                };
-            }
-            if (root.ValueKind == JsonValueKind.Object &&
-                root.TryGetProperty("error_description", out var description) &&
-                description.ValueKind == JsonValueKind.String)
-                errorDescription = description.GetString();
-        }
-        catch (JsonException)
-        {
-            // Keep the diagnostic safe if the provider response is not JSON.
-        }
-
-        var detailCode = errorCode == "INVALID_REQUEST" ? GetSafeGoogleTokenErrorDetail(errorDescription) : null;
-        return $"GOOGLE_TOKEN_{errorCode}{(detailCode is null ? "" : $"_{detailCode}")}_HTTP_{(int)statusCode}";
-    }
-
-    private static string? GetSafeGoogleTokenErrorDetail(string? description)
-    {
-        if (string.IsNullOrWhiteSpace(description)) return null;
-        var normalized = description.ToLowerInvariant();
-        var parameters = new[] { "client_secret", "code_verifier", "redirect_uri", "grant_type", "client_id", "code" };
-        foreach (var parameter in parameters)
-        {
-            if (normalized.Contains("missing", StringComparison.Ordinal) &&
-                normalized.Contains(parameter, StringComparison.Ordinal))
-                return $"MISSING_{parameter.ToUpperInvariant()}";
-            if (normalized.Contains("invalid", StringComparison.Ordinal) &&
-                normalized.Contains(parameter, StringComparison.Ordinal))
-                return $"INVALID_{parameter.ToUpperInvariant()}";
-        }
-
-        if (normalized.Contains("more than once", StringComparison.Ordinal) ||
-            normalized.Contains("duplicate", StringComparison.Ordinal))
-            return "DUPLICATE_PARAMETER";
-        if (normalized.Contains("malformed", StringComparison.Ordinal)) return "MALFORMED_REQUEST";
-        if (normalized.Contains("missing", StringComparison.Ordinal)) return "MISSING_PARAMETER";
-        if (normalized.Contains("invalid", StringComparison.Ordinal)) return "INVALID_PARAMETER";
-        return null;
-    }
-
-    private async Task<string> RefreshGoogleIdTokenAsync(string refreshToken, CancellationToken cancellationToken)
-    {
-        using var response = await _http.PostAsync(
-            GoogleTokenEndpoint,
-            new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["client_id"] = _googleClientId,
-                ["refresh_token"] = refreshToken,
-                ["grant_type"] = "refresh_token"
-            }),
-            cancellationToken);
-        if (!response.IsSuccessStatusCode) throw new OAuthFlowException("GOOGLE_REAUTH_REQUIRED");
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        return RequiredString(document.RootElement, "id_token");
-    }
-
-    private async Task<OAuthSession> CreateAppSessionAsync(string idToken, CancellationToken cancellationToken)
-    {
-        using var response = await SendWorkerAsync(
-            HttpMethod.Post, "v1/auth/session", new { googleIdToken = idToken }, null, cancellationToken);
-        var root = response.Document?.RootElement ?? throw new OAuthFlowException("INVALID_WORKER_RESPONSE");
         var token = RequiredString(root, "sessionToken");
         var expiresAt = DateTimeOffset.Parse(RequiredString(root, "expiresAt"), System.Globalization.CultureInfo.InvariantCulture);
         var subject = ReadJwtSubject(token);
@@ -612,7 +532,7 @@ public sealed class OAuthDesktopClient : IDisposable
         public string? GoogleDesktopClientId { get; set; }
     }
 
-    private sealed record GoogleAuthorizationTokens(string IdToken, string? RefreshToken);
+    private sealed record GoogleAuthorizationTokens(OAuthSession Session, string? RefreshToken);
 
     private sealed class ApiResponse(HttpStatusCode statusCode, JsonDocument? document, HttpResponseMessage response) : IDisposable
     {

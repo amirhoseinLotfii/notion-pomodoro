@@ -9,9 +9,9 @@ export default {
       return await routeRequest(request, env);
     } catch (error) {
       if (error instanceof ApiError) {
-        const headers = error.retryAfterSeconds === undefined
-          ? {}
-          : { "Retry-After": String(error.retryAfterSeconds) };
+        const headers: Record<string, string> = {};
+        if (error.retryAfterSeconds !== undefined)
+          headers["Retry-After"] = String(error.retryAfterSeconds);
         return jsonResponse({
           code: error.code,
           message: error.code,

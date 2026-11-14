@@ -5,6 +5,7 @@ import {
   enforceRateLimit,
   isDigest,
   isUuid,
+  jsonResponse,
   readJson,
   requiredString,
   unixMilliseconds,
@@ -15,6 +16,11 @@ import {
   refreshNotionCredentials,
   revokeNotionAccessToken,
 } from "./notion.js";
+import {
+  GoogleUpstreamError,
+  exchangeGoogleAuthorizationCode,
+  refreshGoogleIdToken,
+} from "./google.js";
 import {
   createCredentialResponse,
   decryptJson,
@@ -99,21 +105,97 @@ function attemptResponse(env: WorkerEnv, attempt: OAuthAttemptRow, created: bool
   });
 }
 
-export async function createSession(request: Request, env: WorkerEnv): Promise<Response> {
-  const ip = request.headers.get("cf-connecting-ip") || "unknown";
-  await enforceRateLimit(env.AUTH_SESSION_LIMITER, ip);
-  const body = await readJson(request);
-  const idToken = requiredString(body.googleIdToken, 12_000);
+async function createAppSessionResponse(
+  idToken: string,
+  env: WorkerEnv,
+  googleRefreshToken?: string,
+): Promise<Response> {
   const googleSub = await verifyGoogleIdToken(idToken, env);
   const session = await issueAppSession(googleSub, env);
-  return new Response(JSON.stringify({
+  const response: Record<string, unknown> = {
     sessionToken: session.token,
     tokenType: "Bearer",
     expiresAt: session.expiresAt,
-  }), {
-    status: 200,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
-  });
+  };
+  if (googleRefreshToken) response.googleRefreshToken = googleRefreshToken;
+  return jsonResponse(response);
+}
+
+function requireGoogleOAuthConfiguration(env: WorkerEnv): void {
+  if (!env.GOOGLE_OAUTH_CLIENT_ID || !env.GOOGLE_OAUTH_CLIENT_SECRET) {
+    throw new ApiError(503, "GOOGLE_OAUTH_NOT_CONFIGURED");
+  }
+}
+
+function requireGoogleCodeVerifier(value: unknown): string {
+  const verifier = requiredString(value, 128);
+  if (verifier.length < 43 || !/^[A-Za-z0-9._~-]+$/.test(verifier)) {
+    throw new ApiError(400, "INVALID_REQUEST");
+  }
+  return verifier;
+}
+
+function requireGoogleLoopbackRedirectUri(value: unknown): string {
+  const redirectUri = requiredString(value, 256);
+  let parsed: URL;
+  try {
+    parsed = new URL(redirectUri);
+  } catch {
+    throw new ApiError(400, "INVALID_REQUEST");
+  }
+  const port = Number(parsed.port);
+  if (parsed.protocol !== "http:" || parsed.hostname !== "127.0.0.1" ||
+      !Number.isInteger(port) || port < 1 || port > 65535 || parsed.pathname !== "/" ||
+      parsed.search || parsed.hash || parsed.username || parsed.password) {
+    throw new ApiError(400, "INVALID_REQUEST");
+  }
+  return redirectUri;
+}
+
+async function enforceGoogleAuthRateLimit(request: Request, env: WorkerEnv): Promise<void> {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  await enforceRateLimit(env.AUTH_SESSION_LIMITER, ip);
+}
+
+export async function createSession(request: Request, env: WorkerEnv): Promise<Response> {
+  await enforceGoogleAuthRateLimit(request, env);
+  const body = await readJson(request);
+  const idToken = requiredString(body.googleIdToken, 12_000);
+  return createAppSessionResponse(idToken, env);
+}
+
+export async function exchangeGoogleCode(request: Request, env: WorkerEnv): Promise<Response> {
+  await enforceGoogleAuthRateLimit(request, env);
+  requireGoogleOAuthConfiguration(env);
+  const body = await readJson(request);
+  const code = requiredString(body.code, 4096);
+  const codeVerifier = requireGoogleCodeVerifier(body.codeVerifier);
+  const redirectUri = requireGoogleLoopbackRedirectUri(body.redirectUri);
+
+  try {
+    const tokens = await exchangeGoogleAuthorizationCode(code, codeVerifier, redirectUri, env);
+    return createAppSessionResponse(tokens.idToken, env, tokens.refreshToken);
+  } catch (error) {
+    if (!(error instanceof GoogleUpstreamError)) throw error;
+    if (error.outcome === "rejected") throw new ApiError(400, "GOOGLE_CODE_REJECTED");
+    throw new ApiError(503, "AUTH_PROVIDER_UNAVAILABLE", true, 30);
+  }
+}
+
+export async function refreshGoogleSession(request: Request, env: WorkerEnv): Promise<Response> {
+  await enforceGoogleAuthRateLimit(request, env);
+  requireGoogleOAuthConfiguration(env);
+  const body = await readJson(request);
+  const googleRefreshToken = requiredString(body.googleRefreshToken, 8192);
+
+  try {
+    const tokens = await refreshGoogleIdToken(googleRefreshToken, env);
+    return createAppSessionResponse(tokens.idToken, env);
+  } catch (error) {
+    if (!(error instanceof GoogleUpstreamError)) throw error;
+    if (error.outcome === "rejected") throw new ApiError(401, "GOOGLE_REAUTH_REQUIRED");
+    throw new ApiError(503, "AUTH_PROVIDER_UNAVAILABLE", true, 30);
+  }
 }
 
 export async function createOAuthAttempt(request: Request, env: WorkerEnv): Promise<Response> {
@@ -607,6 +689,8 @@ export async function routeRequest(request: Request, env: WorkerEnv): Promise<Re
   const path = url.pathname.replace(/\/$/, "") || "/";
 
   if (path === "/v1/auth/session" && request.method === "POST") return createSession(request, env);
+  if (path === "/v1/auth/google/exchange" && request.method === "POST") return exchangeGoogleCode(request, env);
+  if (path === "/v1/auth/google/refresh" && request.method === "POST") return refreshGoogleSession(request, env);
   if (path === "/v1/notion/oauth/attempts" && request.method === "POST") return createOAuthAttempt(request, env);
   if (path === "/v1/notion/oauth/callback" && request.method === "GET") return notionOAuthCallback(request, env);
   if (path === "/v1/notion/tokens/refresh" && request.method === "POST") return refreshNotionToken(request, env);
