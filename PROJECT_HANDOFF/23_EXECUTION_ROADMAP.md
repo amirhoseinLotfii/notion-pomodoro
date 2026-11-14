@@ -18,7 +18,7 @@
 - wiring آغازین composition root در commit `e941b99c88bc62211a50841e9311a86bda2d4d87` نیز روی `main` push و تأیید شد.
 - رابط Notion در commit `7b1af27e250c93dac1abe260c64ddb420d05e026` روی `main` push و تأیید شد.
 - مرز storage و محافظت DPAPI در commit `bf7c0813ce11ca11b43a3199514b0dfa6a40fc43` روی `main` push و با `origin/main` تطبیق داده شد.
-- محیط: پروژه `net10.0-windows` است، اما روی این دستگاه SDK نصب نیست و فقط runtimeهای 8.0.13 دیده شدند. build/test اجرا نشده است.
+- محیط: پروژه `net10.0-windows` است؛ SDK نسخهٔ `10.0.404` فقط به‌صورت محلی در `.tools/dotnet` قرار دارد. انتشار self-contained نسخهٔ `Release/win-x64` موفق شد و برنامه برای حساب کاربری نصب و به Start Menu افزوده شد. برنامه اجرا نشده و typecheck/تست‌ها اجرا نشده‌اند.
 - برش مستقل آغازشده: `Domain/Timer/MonotonicCountdown.cs` شمارش runtime را با timestamp monotonic انجام می‌دهد؛ `MainWindow.xaml.cs` شروع، مکث، ادامه، پایان و خروج را به آن وصل می‌کند.
 - بستن هنگام تایمر فعال اکنون تأیید می‌خواهد؛ Cancel تایمر را ادامه می‌دهد، و خروج فقط پس از checkpoint موفق انجام می‌شود. شکست checkpoint پنجره را باز نگه می‌دارد و شمارش را از زمان باقی‌مانده ادامه می‌دهد. در startup تایمر خودکار ادامه نمی‌یابد و کاربر دربارهٔ resume تصمیم می‌گیرد؛ ثبت decline به‌عنوان interrupted به قرارداد Status وابسته است. Sleep/Wake همچنان باقی است.
 - پوستهٔ آغازین فاز ۲: مسیرهای Today/Tasks/Timer/History/Setup/Settings، نوار کناری جمع‌شونده با چینش RTL، حالت انتخاب‌شده و نشانگر تایمر در نوار کناری اضافه شدند. Timer به نمای فعلی وصل است؛ Today/Tasks/History/Setup هنوز برای دادهٔ اختصاصی‌شان scaffold هستند. پنجرهٔ Settings اکنون جریان محلی Google و Notion OAuth را نیز دارد. خواندن assignmentها فقط پس از ورود به Timer انجام می‌شود.

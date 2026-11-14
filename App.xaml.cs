@@ -4,7 +4,7 @@ using NotionPomodoro.Infrastructure.Storage;
 
 namespace NotionPomodoro;
 
-public partial class App : Application
+public partial class App : global::System.Windows.Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {

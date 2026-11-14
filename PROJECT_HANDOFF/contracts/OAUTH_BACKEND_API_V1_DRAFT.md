@@ -228,7 +228,7 @@ transitionهای حساس D1 با update شرطی و قیدهای unique انج�
 
 1. **انجام‌شده:** Worker روی نشانی بالا deploy شده، callback ثابت در Notion ثبت است، `/health` پاسخ `200` داده و Wrangler هیچ migration معوقی گزارش نکرده است.
 2. **انجام‌شده:** Google Desktop OAuth client ساخته شده و `GOOGLE_OAUTH_CLIENT_ID` در تنظیمات Worker ثبت است؛ اپ در حالت Testing و با یک test user باقی می‌ماند تا ورود زنده راستی‌آزمایی شود. اتصال Notion و callback نیز تنظیم شده‌اند.
-3. کد Windows به DTOهای همین قرارداد و UX جداگانهٔ Sign out، Forget local و Revoke + forget وصل شده است؛ build/typecheck و آزمون‌های برنامه هنوز اجرا نشده‌اند.
+3. کد Windows به DTOهای همین قرارداد و UX جداگانهٔ Sign out، Forget local و Revoke + forget وصل شده است؛ انتشار self-contained ویندوز موفق شده، اما typecheck و آزمون‌های برنامه اجرا نشده‌اند.
 4. پیش از release، رفتار واقعی Notion در refresh token rotation، timeout مبهم و revoke باید تأیید شود؛ به‌ویژه اثر revoke access token روی refresh token. قرارداد مقرر می‌کند در نتیجهٔ نامطمئن refresh، token قدیمی کورکورانه دوباره فرستاده نشود و اتصال دوباره پیشنهاد شود.
 5. جابه‌جایی Google account و جایگزینی Internal token باید سناریووار تأیید شود. `googleSub` همراه metadata اتصال در DPAPI ذخیره می‌شود و credential قبلی تا ذخیرهٔ اتمیک اتصال تازه حفظ می‌شود.
 6. **انجام‌شده:** D1، namespaceهای Rate Limiting و secretهای Worker پیکربندی شده‌اند و همراه deploy منتشر شده‌اند؛ OAuth واقعی و Notion write در workspace اجرا نشده‌اند.
@@ -236,7 +236,7 @@ transitionهای حساس D1 با update شرطی و قیدهای unique انج�
 ## وضعیت پیاده‌سازی محلی
 
 - Worker در `backend/notion-pomodoro-oauth-worker` مسیرهای session، ساخت attempt، callback، claim/ack، refresh/ack، revoke و cleanup زمان‌بندی‌شده را دارد.
-- D1 migration محلی فایل `0001_create_oauth_state.sql` است و وضعیت remote آن جاری است. dry-run بسته‌بندی و deploy Wrangler موفق شده‌اند؛ typecheck و تست‌های برنامه اجرا نشده‌اند.
+- D1 migration محلی فایل `0001_create_oauth_state.sql` است و وضعیت remote آن جاری است. dry-run و deploy Wrangler و انتشار self-contained برنامه موفق شده‌اند؛ typecheck و تست‌های برنامه اجرا نشده‌اند.
 - `GOOGLE_OAUTH_CLIENT_ID` در Worker تنظیم شده است؛ Google sign-in و اتصال end-to-end Notion تا تکمیل ورود و رضایت کاربر در برنامهٔ Windows تأیید نمی‌شوند.
 - پاسخ claim و refresh شامل `connectionHandle` امضاشده است. درخواست‌های refresh/revoke به Google subject و hashهای توکن متصل‌اند تا credentialهای یک حساب با حساب دیگر مخلوط نشوند.
 - callback/refresh با lease و tombstone idempotency محافظت می‌شوند. نتیجهٔ مبهم عمداً به exchange مجدد منجر نمی‌شود.

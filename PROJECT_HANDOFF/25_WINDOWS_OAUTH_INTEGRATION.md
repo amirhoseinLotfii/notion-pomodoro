@@ -56,4 +56,4 @@
 
 ## مرز اعتبارسنجی
 
-در این بخش dry-run بسته‌بندی Wrangler و deploy واقعی Worker موفق شدند؛ `/health` پاسخ `200` داد و Wrangler تأیید کرد migration معوقی در D1 نیست. build/typecheck و تست‌های پروژه اجرا نشده‌اند. ورود زندهٔ Google/Notion، Notion write و مجوزدهی به workspace انجام نشده‌اند؛ بنابراین وضعیت health به معنی تأیید اتصال OAuth نیست. Google Desktop client ساخته شده و در هر دو محل پیکربندی قرار دارد؛ consent زنده هنوز باید از برنامهٔ Windows انجام شود.
+در این بخش dry-run و deploy واقعی Worker موفق شدند؛ `/health` پاسخ `200` داد و Wrangler تأیید کرد migration معوقی در D1 نیست. انتشار `Release/win-x64` با SDK محلی `10.0.404` موفق شد و فایل self-contained برای حساب کاربر نصب شد. برنامه اجرا نشده و typecheck/تست‌های پروژه انجام نشده‌اند. ورود زندهٔ Google/Notion، Notion write و مجوزدهی به workspace نیز انجام نشده‌اند؛ بنابراین health به معنی تأیید اتصال OAuth نیست. Google Desktop client در هر دو محل پیکربندی قرار دارد و consent زنده باید از برنامهٔ Windows انجام شود.

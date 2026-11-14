@@ -59,7 +59,7 @@ public partial class MainWindow : Window
         _settings.PendingNotionRefreshAckIds ??= [];
         try
         {
-            var sound = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/TimerComplete.wav"));
+            var sound = global::System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/TimerComplete.wav"));
             if (sound is not null)
             {
                 _completionSoundStream = new MemoryStream();
