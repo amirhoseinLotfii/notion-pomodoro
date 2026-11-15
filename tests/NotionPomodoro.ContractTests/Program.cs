@@ -19,6 +19,8 @@ internal static class ContractTests
         await AssignmentModeMismatchCannotBeLinkedAsync();
         await AssignmentQueryFiltersByDataModeAsync();
         await AssignmentQueryFiltersBySelectedDateAsync();
+        await AssignmentQueryIncludesUndatedAndSupportsAllActiveAsync();
+        await SessionHistoryQueryReadsRecentSessionsAsync();
         await FinishReadbackMarksOnlyValidatedAllocationsAsync();
         await FinishReadbackLeavesInvalidAllocationPendingAsync();
         await StartingFocusUpdatesNotStartedAssignmentAsync();
@@ -167,6 +169,67 @@ internal static class ContractTests
         Check("today query excludes yesterday assignment", assignments.Count == 1 && assignments[0].Id == "assignment-today");
     }
 
+    private static async Task AssignmentQueryIncludesUndatedAndSupportsAllActiveAsync()
+    {
+        var assignmentProperties = new[]
+        {
+            AssignmentJson("assignment-today", "Live", "2026-11-10"),
+            AssignmentJson("assignment-yesterday", "Live", "2026-11-09"),
+            AssignmentJson("assignment-undated", "Live", null)
+        };
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith($"/data_sources/{NotionClient.AssignmentsSourceId}/query", StringComparison.Ordinal))
+                return JsonResponse($"{{\"results\":[{string.Join(',', assignmentProperties)}],\"has_more\":false}}");
+            if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
+                return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
+            throw new InvalidOperationException($"Unexpected request: {request.Method} {path}");
+        });
+        using var client = CreateClient(handler);
+        var today = await client.GetActiveAssignmentsAsync(new DateTime(2026, 11, 10), "Live");
+        Check("today query includes assignments without a date", today.Count == 2 && today.Any(item => item.Id == "assignment-undated"));
+
+        var all = await client.GetActiveAssignmentsAsync(null, "Live");
+        Check("all-active query includes assignments across dates", all.Count == 3);
+        Check("all-active query retains assignment due dates", all.Single(item => item.Id == "assignment-today").DueDate is not null);
+    }
+
+    private static async Task SessionHistoryQueryReadsRecentSessionsAsync()
+    {
+        var session = JsonSerializer.Serialize(new
+        {
+            id = "session-history",
+            properties = new Dictionary<string, object?>
+            {
+                ["Name"] = new { type = "title", title = new[] { new { plain_text = "Focus session" } } },
+                ["Session Type"] = SelectValue("Pomodoro Focus"),
+                ["Status"] = SelectValue("Completed"),
+                ["Data Mode"] = SelectValue("Live"),
+                ["Started At"] = new { date = new { start = "2026-11-13T10:30:00+03:30" } },
+                ["Ended At"] = new { date = new { start = "2026-11-13T10:55:00+03:30" } },
+                ["Goal minutes"] = NumberValue(25),
+                ["Active minutes"] = NumberValue(24.5)
+            }
+        });
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith($"/data_sources/{NotionClient.SessionsSourceId}/query", StringComparison.Ordinal))
+                return JsonResponse($"{{\"results\":[{session}],\"has_more\":false}}");
+            throw new InvalidOperationException($"Unexpected request: {request.Method} {path}");
+        });
+        using var client = CreateClient(handler);
+        var history = await client.GetRecentSessionsAsync("Live", 25);
+        using var request = JsonDocument.Parse(handler.Requests.Single().Body);
+        var query = request.RootElement;
+        Check("history query filters to the selected data mode", query.GetProperty("filter").GetProperty("property").GetString() == "Data Mode" && query.GetProperty("filter").GetProperty("select").GetProperty("equals").GetString() == "Live");
+        Check("history query sorts newest sessions first", query.GetProperty("sorts")[0].GetProperty("property").GetString() == "Started At" && query.GetProperty("sorts")[0].GetProperty("direction").GetString() == "descending");
+        Check("history query honors its bounded page size", query.GetProperty("page_size").GetInt32() == 25);
+        Check("history response maps session details", history.Count == 1 && history[0].Name == "Focus session" && history[0].Status == "Completed" && history[0].GoalMinutes == 25 && history[0].ActiveMinutes == 24.5);
+        Check("history uses one read query without Notion writes", handler.Requests.Count == 1 && handler.Requests[0].Method == HttpMethod.Post && handler.Requests[0].Path.EndsWith($"/data_sources/{NotionClient.SessionsSourceId}/query", StringComparison.Ordinal));
+    }
+
     private static async Task FinishReadbackMarksOnlyValidatedAllocationsAsync()
     {
         var state = TimerStateForTest();
@@ -238,20 +301,21 @@ internal static class ContractTests
         GoalMinutes = 25
     };
 
-    private static string AssignmentJson(string id, string mode, string plannedStart = "2026-11-10") => JsonSerializer.Serialize(new
+    private static string AssignmentJson(string id, string mode, string? plannedStart = "2026-11-10")
     {
-        id,
-        properties = new Dictionary<string, object?>
+        var properties = new Dictionary<string, object?>
         {
             ["Name"] = new { type = "title", title = new[] { new { plain_text = "Test assignment" } } },
             ["Status"] = new { status = new { name = "Not Started" } },
             ["Data Mode"] = SelectValue(mode),
             ["Archived"] = new { checkbox = false },
-            ["Planned Start"] = new { date = new { start = plannedStart } },
+            ["Planned Start"] = plannedStart is null ? new { date = (object?)null } : new { date = new { start = plannedStart } },
+            ["Due Date"] = plannedStart is null ? new { date = (object?)null } : new { date = new { start = plannedStart } },
             ["Task"] = RelationValue("task-test"),
             ["Project"] = RelationValue("project-test")
-        }
-    });
+        };
+        return JsonSerializer.Serialize(new { id, properties });
+    }
 
     private static string SessionReadback(string dataCheck, string timeValidation) => JsonSerializer.Serialize(new
     {

@@ -32,6 +32,7 @@ public partial class MainWindow : Window
     private TimerState? _current;
     private INotionWorkspaceClient? _client;
     private CancellationTokenSource? _countCancellation;
+    private CancellationTokenSource? _routeLoadCancellation;
     private int _countRequestId;
     private bool _notionConnectionVerified;
     private bool _notionConnectionFailed;
@@ -42,6 +43,7 @@ public partial class MainWindow : Window
     private bool _isSidebarCollapsed;
     private bool _allowCloseAfterConfirmation;
     private bool _needsRecoveryDecision;
+    private bool _routeActionOpensSettings;
     private ShellRoute _currentRoute = ShellRoute.Today;
 
     public MainWindow(ISettingsStore store, ITokenProtector tokenProtector, TimeProvider timeProvider, INotionWorkspaceClientFactory notionClientFactory)
@@ -142,6 +144,7 @@ public partial class MainWindow : Window
 
     private async Task NavigateToAsync(ShellRoute route)
     {
+        _routeLoadCancellation?.Cancel();
         _currentRoute = route;
         var isTimerRoute = route == ShellRoute.Timer;
         TimerPage.Visibility = isTimerRoute ? Visibility.Visible : Visibility.Collapsed;
@@ -151,6 +154,8 @@ public partial class MainWindow : Window
 
         if (isTimerRoute && !_assignmentsLoaded && !string.IsNullOrWhiteSpace(_settings.ProtectedToken))
             await LoadAssignmentsAsync();
+        else if (IsWorkspaceDataRoute(route))
+            await LoadRouteDataAsync(route);
     }
 
     private void UpdateShellRouteContent()
@@ -159,32 +164,216 @@ public partial class MainWindow : Window
 
         var content = _currentRoute switch
         {
-            ShellRoute.Today => ("shell.page.today.title", "shell.page.today.subtitle", "shell.page.today.state", "shell.page.today.description", "shell.action.setup", "◷"),
-            ShellRoute.Tasks => ("shell.page.tasks.title", "shell.page.tasks.subtitle", "shell.page.tasks.state", "shell.page.tasks.description", "shell.action.setup", "☷"),
-            ShellRoute.History => ("shell.page.history.title", "shell.page.history.subtitle", "shell.page.history.state", "shell.page.history.description", "shell.action.setup", "↺"),
-            ShellRoute.Setup => ("shell.page.setup.title", "shell.page.setup.subtitle", "shell.page.setup.state", "shell.page.setup.description", "shell.action.settings", "◈"),
-            _ => ("shell.page.settings.title", "shell.page.settings.subtitle", "shell.page.settings.state", "shell.page.settings.description", "shell.action.settings", "⚙")
+            ShellRoute.Today => ("shell.page.today.title", "shell.page.today.subtitle", "shell.page.today.state", "shell.page.today.description", "◷"),
+            ShellRoute.Tasks => ("shell.page.tasks.title", "shell.page.tasks.subtitle", "shell.page.tasks.state", "shell.page.tasks.description", "☷"),
+            ShellRoute.History => ("shell.page.history.title", "shell.page.history.subtitle", "shell.page.history.state", "shell.page.history.description", "↺"),
+            ShellRoute.Setup => ("shell.page.setup.title", "shell.page.setup.subtitle", "shell.page.setup.state", "shell.page.setup.description", "◈"),
+            _ => ("shell.page.settings.title", "shell.page.settings.subtitle", "shell.page.settings.state", "shell.page.settings.description", "⚙")
         };
 
         RouteTitle.Text = T(content.Item1);
         RouteSubtitle.Text = T(content.Item2);
         RouteStateTitle.Text = T(content.Item3);
         RouteStateDescription.Text = T(content.Item4);
-        RouteActionButton.Content = T(content.Item5);
-        RouteStateIcon.Text = content.Item6;
-        AutomationProperties.SetName(RouteActionButton, T(content.Item5));
+        RouteStateIcon.Text = content.Item5;
+        RouteItemsControl.ItemsSource = null;
+        RouteItemsScroll.Visibility = Visibility.Collapsed;
+        RouteStatePanel.Visibility = Visibility.Visible;
+
+        _routeActionOpensSettings = _currentRoute is ShellRoute.Setup or ShellRoute.Settings || string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+        var actionKey = IsWorkspaceDataRoute(_currentRoute) && !_routeActionOpensSettings
+            ? "shell.action.refresh"
+            : "shell.action.settings";
+        RouteActionButton.Content = T(actionKey);
+        RouteDataCaption.Text = IsWorkspaceDataRoute(_currentRoute)
+            ? string.IsNullOrWhiteSpace(_settings.ProtectedToken)
+                ? T("shell.data.connect.title")
+                : T("shell.data.caption.count", "—", T(NotionClient.NormalizeDataMode(_settings.DataMode) == "Live" ? "shell.data.mode.live" : "shell.data.mode.test"))
+            : "";
+        if (IsWorkspaceDataRoute(_currentRoute) && string.IsNullOrWhiteSpace(_settings.ProtectedToken))
+        {
+            RouteStateTitle.Text = T("shell.data.connect.title");
+            RouteStateDescription.Text = T("shell.data.connect.description");
+        }
+        AutomationProperties.SetName(RouteActionButton, T(actionKey));
     }
+
+    private async Task LoadRouteDataAsync(ShellRoute route)
+    {
+        if (!IsWorkspaceDataRoute(route) || route != _currentRoute) return;
+
+        _routeLoadCancellation?.Cancel();
+        var cancellation = new CancellationTokenSource();
+        _routeLoadCancellation = cancellation;
+        RouteItemsControl.ItemsSource = null;
+        RouteItemsScroll.Visibility = Visibility.Collapsed;
+        RouteStatePanel.Visibility = Visibility.Visible;
+        RouteStateTitle.Text = T("shell.data.loading.title");
+        RouteStateDescription.Text = T("shell.data.loading.description");
+        RouteDataCaption.Text = T("shell.data.caption.loading");
+        RouteActionButton.Content = T("shell.action.refresh");
+        RouteActionButton.IsEnabled = false;
+        _routeActionOpensSettings = false;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_settings.ProtectedToken))
+            {
+                _routeActionOpensSettings = true;
+                RouteStateTitle.Text = T("shell.data.connect.title");
+                RouteStateDescription.Text = T("shell.data.connect.description");
+                RouteDataCaption.Text = "";
+                RouteActionButton.Content = T("shell.action.settings");
+                AutomationProperties.SetName(RouteActionButton, T("shell.action.settings"));
+                return;
+            }
+
+            var mode = NotionClient.NormalizeDataMode(_settings.DataMode);
+            var client = GetClient();
+            var items = route switch
+            {
+                ShellRoute.Today => (await client.GetActiveAssignmentsAsync(_selectedDate, mode, cancellation.Token)).Select(ToRouteAssignmentItem).ToList(),
+                ShellRoute.Tasks => (await client.GetActiveAssignmentsAsync(null, mode, cancellation.Token)).Select(ToRouteAssignmentItem).ToList(),
+                ShellRoute.History => (await client.GetRecentSessionsAsync(mode, 50, cancellation.Token)).Select(ToRouteSessionItem).ToList(),
+                _ => []
+            };
+            if (cancellation.IsCancellationRequested || route != _currentRoute) return;
+
+            _notionConnectionVerified = true;
+            _notionConnectionFailed = false;
+            RefreshConnectionBadge();
+            var displayCount = _settings.Language == "fa" ? ToPersianDigits(items.Count.ToString()) : items.Count.ToString();
+            RouteDataCaption.Text = T("shell.data.caption.count", displayCount, T(mode == "Live" ? "shell.data.mode.live" : "shell.data.mode.test"));
+            if (items.Count == 0)
+            {
+                var emptyKey = route switch
+                {
+                    ShellRoute.Today => "today",
+                    ShellRoute.Tasks => "tasks",
+                    _ => "history"
+                };
+                RouteStateTitle.Text = T($"shell.data.empty.{emptyKey}.title");
+                RouteStateDescription.Text = T($"shell.data.empty.{emptyKey}.description");
+            }
+            else
+            {
+                RouteItemsControl.ItemsSource = items;
+                RouteStatePanel.Visibility = Visibility.Collapsed;
+                RouteItemsScroll.Visibility = Visibility.Visible;
+            }
+            RouteActionButton.Content = T("shell.action.refresh");
+            AutomationProperties.SetName(RouteActionButton, T("shell.action.refresh"));
+            SetStatus(T("shell.data.loaded", displayCount, T(route switch
+            {
+                ShellRoute.Today => "shell.nav.today",
+                ShellRoute.Tasks => "shell.nav.tasks",
+                _ => "shell.nav.history"
+            })));
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception error)
+        {
+            if (route != _currentRoute) return;
+            _notionConnectionVerified = false;
+            _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
+            RefreshConnectionBadge();
+            RouteStateTitle.Text = T("shell.data.error.title");
+            RouteStateDescription.Text = GetRouteErrorDescription(error);
+            var requiresSettings = error is OAuthFlowException flowError && flowError.Code is
+                "GOOGLE_SIGN_IN_REQUIRED" or "GOOGLE_REAUTH_REQUIRED" or "GOOGLE_ACCOUNT_CHANGED" or "NOTION_RECONNECT_REQUIRED";
+            _routeActionOpensSettings = requiresSettings;
+            var actionKey = requiresSettings ? "shell.action.settings" : "shell.action.refresh";
+            RouteActionButton.Content = T(actionKey);
+            AutomationProperties.SetName(RouteActionButton, T(actionKey));
+            RouteDataCaption.Text = T("shell.data.error.title");
+            ShowError(error);
+        }
+        finally
+        {
+            if (ReferenceEquals(_routeLoadCancellation, cancellation))
+            {
+                _routeLoadCancellation = null;
+                RouteActionButton.IsEnabled = true;
+            }
+            cancellation.Dispose();
+        }
+    }
+
+    private RouteListItem ToRouteAssignmentItem(TaskAssignment assignment)
+    {
+        var status = LocalizeRouteStatus(assignment.Status);
+        var date = assignment.PlannedStart ?? assignment.DueDate;
+        return new(assignment.Display, $"{status} · {FormatRouteDate(date)}", status);
+    }
+
+    private RouteListItem ToRouteSessionItem(SessionHistoryEntry session)
+    {
+        var sessionType = session.Type switch
+        {
+            "Pomodoro Focus" => T("shell.data.session.focus"),
+            "Pomodoro Break" => T("shell.data.session.break"),
+            _ => session.Type
+        };
+        var goal = FormatMinutes(session.GoalMinutes);
+        var active = FormatMinutes(session.ActiveMinutes);
+        var details = $"{sessionType} · {FormatRouteDate(session.EndedAt ?? session.StartedAt)} · {T("shell.data.minutes.details", goal, active)}";
+        var status = LocalizeRouteStatus(session.Status);
+        return new(session.Name, details, status);
+    }
+
+    private string LocalizeRouteStatus(string status) => status switch
+    {
+        "Not Started" => T("shell.data.status.notstarted"),
+        "In Progress" => T("shell.data.status.inprogress"),
+        "Done" => T("shell.data.status.done"),
+        "Cancelled" => T("shell.data.status.cancelled"),
+        "Completed" => T("shell.data.status.completed"),
+        "Voided" => T("shell.data.status.voided"),
+        "Running" => T("shell.data.status.running"),
+        _ => status
+    };
+
+    private string FormatMinutes(double? value)
+    {
+        if (value is null) return T("shell.data.minutes.unknown");
+        var minutes = value.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        return _settings.Language == "fa" ? ToPersianDigits(minutes) : minutes;
+    }
+
+    private string FormatRouteDate(DateTimeOffset? value)
+    {
+        if (value is null) return T("shell.data.date.unknown");
+        var local = value.Value.LocalDateTime;
+        if (_settings.Language != "fa") return local.ToString("ddd, MMM d, yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        var calendar = new System.Globalization.PersianCalendar();
+        var date = $"{calendar.GetYear(local):0000}/{calendar.GetMonth(local):00}/{calendar.GetDayOfMonth(local):00} {local:HH:mm}";
+        return ToPersianDigits(date);
+    }
+
+    private string GetRouteErrorDescription(Exception error) => error switch
+    {
+        OAuthFlowException { Code: "GOOGLE_SIGN_IN_REQUIRED" or "GOOGLE_REAUTH_REQUIRED" or "GOOGLE_ACCOUNT_CHANGED" } => T("main.oauthsignin"),
+        OAuthFlowException { Code: "NOTION_RECONNECT_REQUIRED" } => T("main.oauthreconnect"),
+        OAuthFlowException { Code: "REFRESH_PENDING" } => T("main.oauthrefreshpending"),
+        OAuthApiException => T("main.oautherror"),
+        _ => error.Message
+    };
 
     private async Task OnRouteActionAsync()
     {
-        if (_currentRoute is ShellRoute.Setup or ShellRoute.Settings)
+        if (_routeActionOpensSettings || _currentRoute is ShellRoute.Setup or ShellRoute.Settings)
         {
             await OpenSettingsAsync();
             return;
         }
 
-        await NavigateToAsync(ShellRoute.Setup);
+        if (IsWorkspaceDataRoute(_currentRoute))
+            await LoadRouteDataAsync(_currentRoute);
     }
+
+    private static bool IsWorkspaceDataRoute(ShellRoute route) => route is ShellRoute.Today or ShellRoute.Tasks or ShellRoute.History;
 
     private void UpdateNavigationButtonStates()
     {
@@ -818,8 +1007,14 @@ public partial class MainWindow : Window
             TaskPicker.SelectedIndex = -1;
             if (_currentRoute == ShellRoute.Timer && !string.IsNullOrWhiteSpace(_settings.ProtectedToken))
                 await LoadAssignmentsAsync();
+            else if (IsWorkspaceDataRoute(_currentRoute))
+                await LoadRouteDataAsync(_currentRoute);
             else if (string.IsNullOrWhiteSpace(_settings.ProtectedToken))
                 SetStatus(T("main.connecthint"));
+        }
+        else if (IsWorkspaceDataRoute(_currentRoute))
+        {
+            await LoadRouteDataAsync(_currentRoute);
         }
         else
         {
@@ -1112,3 +1307,5 @@ public partial class MainWindow : Window
 
     private string T(string key, params object[] args) => Localization.Get(_settings.Language, key, args);
 }
+
+internal sealed record RouteListItem(string Title, string Details, string Status);

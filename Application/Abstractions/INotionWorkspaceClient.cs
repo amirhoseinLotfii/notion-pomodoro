@@ -3,8 +3,13 @@ namespace NotionPomodoro.Application.Abstractions;
 public interface INotionWorkspaceClient : IDisposable
 {
     Task<List<TaskAssignment>> GetActiveAssignmentsAsync(
-        DateTime selectedDate,
+        DateTime? selectedDate,
         string dataMode = "Test",
+        CancellationToken cancellationToken = default);
+
+    Task<List<SessionHistoryEntry>> GetRecentSessionsAsync(
+        string dataMode = "Test",
+        int limit = 50,
         CancellationToken cancellationToken = default);
 
     Task<int> GetCompletedFocusCountForTaskAsync(

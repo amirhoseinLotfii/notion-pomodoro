@@ -37,7 +37,7 @@ public sealed class NotionClient : INotionWorkspaceClient
             _http.DefaultRequestHeaders.Add("Notion-Version", Version);
     }
 
-    public async Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime selectedDate, string dataMode = "Test", CancellationToken cancellationToken = default)
+    public async Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime? selectedDate, string dataMode = "Test", CancellationToken cancellationToken = default)
     {
         dataMode = NormalizeDataMode(dataMode);
         var assignments = new List<TaskAssignment>();
@@ -55,8 +55,9 @@ public sealed class NotionClient : INotionWorkspaceClient
                 var status = GetSelect(properties, "Status");
                 if (GetBool(properties, "Archived") || status is "Done" or "Cancelled") continue;
                 var plannedStart = GetDate(properties, "Planned Start");
-                var assignmentDate = plannedStart ?? GetDate(properties, "Due Date");
-                if (assignmentDate is null || assignmentDate.Value.ToLocalTime().Date != selectedDate.Date) continue;
+                var dueDate = GetDate(properties, "Due Date");
+                var assignmentDate = plannedStart ?? dueDate;
+                if (selectedDate is not null && assignmentDate is not null && assignmentDate.Value.ToLocalTime().Date != selectedDate.Value.Date) continue;
                 var taskIds = GetRelations(properties, "Task");
                 if (taskIds.Count == 0) continue;
                 var taskPageId = taskIds[0];
@@ -83,7 +84,7 @@ public sealed class NotionClient : INotionWorkspaceClient
                     ? taskName
                     : $"{assignmentName}  ·  {taskName}";
                 if (subtasks.Count > 0) label += $"  ·  زیرتسک‌ها: {string.Join("، ", subtasks)}";
-                assignments.Add(new TaskAssignment(assignmentId, taskPageId, taskName, assignmentName, projects.FirstOrDefault(), label, taskUrl, plannedStart, status ?? "Not Started", dataMode));
+                assignments.Add(new TaskAssignment(assignmentId, taskPageId, taskName, assignmentName, projects.FirstOrDefault(), label, taskUrl, plannedStart, status ?? "Not Started", dataMode, dueDate));
             }
             cursor = root.GetProperty("has_more").GetBoolean() ? root.GetProperty("next_cursor").GetString() : null;
         } while (cursor is not null);
@@ -92,9 +93,37 @@ public sealed class NotionClient : INotionWorkspaceClient
             .Where(group => group.Count() > 1)
             .SelectMany(group => group.Select(item => item.Id))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return assignments.OrderBy(item => item.PlannedStart ?? DateTimeOffset.MaxValue).Select(item => duplicateIds.Contains(item.Id)
+        return assignments.OrderBy(item => item.PlannedStart ?? item.DueDate ?? DateTimeOffset.MaxValue).Select(item => duplicateIds.Contains(item.Id)
             ? item with { Display = $"{item.Display}  ·  {item.Id[..8]}" }
             : item).ToList();
+    }
+
+    public async Task<List<SessionHistoryEntry>> GetRecentSessionsAsync(string dataMode = "Test", int limit = 50, CancellationToken cancellationToken = default)
+    {
+        dataMode = NormalizeDataMode(dataMode);
+        limit = Math.Clamp(limit, 1, 100);
+        var body = new
+        {
+            page_size = limit,
+            filter = new { property = "Data Mode", select = new { equals = dataMode } },
+            sorts = new[] { new { property = "Started At", direction = "descending" } }
+        };
+        using var response = await SendAsync(HttpMethod.Post, $"data_sources/{SessionsSourceId}/query", body, cancellationToken);
+        var root = response.RootElement;
+        return root.GetProperty("results").EnumerateArray().Select(page =>
+        {
+            var properties = page.GetProperty("properties");
+            var id = page.GetProperty("id").GetString()!;
+            return new SessionHistoryEntry(
+                id,
+                GetTitle(properties),
+                GetSelect(properties, "Session Type") ?? "",
+                GetSelect(properties, "Status") ?? "",
+                GetDate(properties, "Started At"),
+                GetDate(properties, "Ended At"),
+                GetNumber(properties, "Goal minutes"),
+                GetNumber(properties, "Active minutes"));
+        }).ToList();
     }
 
     public async Task<int> GetCompletedFocusCountForTaskAsync(string taskId, string currentAssignmentId, string dataMode = "Test", CancellationToken cancellationToken = default)

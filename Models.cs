@@ -10,10 +10,21 @@ public sealed record TaskAssignment(
     string TaskUrl,
     DateTimeOffset? PlannedStart,
     string Status = "Not Started",
-    string DataMode = "Live")
+    string DataMode = "Live",
+    DateTimeOffset? DueDate = null)
 {
     public override string ToString() => Display;
 }
+
+public sealed record SessionHistoryEntry(
+    string Id,
+    string Name,
+    string Type,
+    string Status,
+    DateTimeOffset? StartedAt,
+    DateTimeOffset? EndedAt,
+    double? GoalMinutes,
+    double? ActiveMinutes);
 
 public sealed class TimerState
 {

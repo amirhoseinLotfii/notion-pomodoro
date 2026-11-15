@@ -174,15 +174,43 @@
                     <TextBlock x:Name="RouteTitle" FontSize="28" FontWeight="Bold" Foreground="#17243A" Text="Today" />
                     <TextBlock x:Name="RouteSubtitle" FontSize="14" Foreground="#718096" Margin="0,6,0,0" Text="Your daily view" />
                 </StackPanel>
-                <Border Grid.Row="1" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="20" Padding="30" Margin="0,28,0,0">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
-                        <Border Width="58" Height="58" CornerRadius="17" Background="#E8EEFF" HorizontalAlignment="Center">
-                            <TextBlock x:Name="RouteStateIcon" Text="◈" FontSize="25" Foreground="#4263EB" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock x:Name="RouteStateTitle" FontSize="20" FontWeight="SemiBold" Foreground="#24344E" TextAlignment="Center" Margin="0,18,0,0" Text="Workspace setup required" />
-                        <TextBlock x:Name="RouteStateDescription" FontSize="14" Foreground="#718096" TextAlignment="Center" TextWrapping="Wrap" LineHeight="22" Margin="0,8,0,0" Text="This section is waiting for its workspace connection and data flow." />
-                        <Button x:Name="RouteActionButton" Style="{StaticResource PrimaryButton}" MinWidth="150" Height="44" Margin="0,22,0,0" Content="Open setup" AutomationProperties.Name="Open setup" />
-                    </StackPanel>
+                <Border Grid.Row="1" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="20" Padding="24" Margin="0,28,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="2,0,2,14" LastChildFill="False">
+                            <TextBlock x:Name="RouteDataCaption" DockPanel.Dock="Left" FontSize="12" Foreground="#718096" VerticalAlignment="Center" />
+                            <Button x:Name="RouteActionButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="110" Height="40" Content="Refresh" AutomationProperties.Name="Refresh" />
+                        </DockPanel>
+                        <Grid Grid.Row="1">
+                            <StackPanel x:Name="RouteStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
+                                <Border Width="58" Height="58" CornerRadius="17" Background="#E8EEFF" HorizontalAlignment="Center">
+                                    <TextBlock x:Name="RouteStateIcon" Text="◈" FontSize="25" Foreground="#4263EB" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock x:Name="RouteStateTitle" FontSize="20" FontWeight="SemiBold" Foreground="#24344E" TextAlignment="Center" Margin="0,18,0,0" Text="Loading from Notion…" />
+                                <TextBlock x:Name="RouteStateDescription" FontSize="14" Foreground="#718096" TextAlignment="Center" TextWrapping="Wrap" LineHeight="22" Margin="0,8,0,0" Text="Using the saved workspace connection." />
+                            </StackPanel>
+                            <ScrollViewer x:Name="RouteItemsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl x:Name="RouteItemsControl">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#F8FAFD" BorderBrush="#E8EDF5" BorderThickness="1" CornerRadius="12" Padding="16,13" Margin="0,0,0,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#718096" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <Border Grid.Column="1" Background="#E8EEFF" CornerRadius="12" Padding="10,6" Margin="16,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="#4263EB" />
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Grid>
                 </Border>
             </Grid>
         </Grid>
