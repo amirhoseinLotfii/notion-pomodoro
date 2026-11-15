@@ -7,7 +7,7 @@
     "dev": "wrangler dev",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "node --experimental-transform-types --experimental-loader ./tests/typescript-js-loader.mjs --test tests/*.test.mjs",
     "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply OAUTH_DB --local"
   },

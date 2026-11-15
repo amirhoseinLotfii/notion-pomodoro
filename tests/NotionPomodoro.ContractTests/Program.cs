@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -12,6 +13,8 @@ internal static class ContractTests
     public static async Task RunAsync()
     {
         Check("new settings default to Test", new UserSettings().DataMode == "Test");
+        TimerProgressHasBoundsAcrossOneHundredThousandCases();
+        MonotonicCountdownHonorsFractionalElapsedTimeAndPause();
         AssignmentQuerySettingsDetectChanges();
         await WorkspaceManifestScopesNotionSourceIdsAsync();
         await WorkspaceProvisionerCreatesAccountScopedCoreAndIsIdempotentAsync();
@@ -25,6 +28,10 @@ internal static class ContractTests
         await AssignmentQueryFiltersByDataModeAsync();
         await AssignmentQueryFiltersBySelectedDateAsync();
         await AssignmentQueryIncludesUndatedAndSupportsAllActiveAsync();
+        await AssignmentQueryUsesCursorsAndFiltersEveryPageAsync();
+        await NotionClientRefreshesUnauthorizedRequestsOnceAsync();
+        await ConcurrentUnauthorizedRequestsShareOneTokenRefreshAsync();
+        await NotionClientWithoutRefreshDoesNotRetryUnauthorizedRequestsAsync();
         await SessionHistoryQueryReadsRecentSessionsAsync();
         await FinishReadbackMarksOnlyValidatedAllocationsAsync();
         await FinishReadbackLeavesInvalidAllocationPendingAsync();
@@ -35,6 +42,82 @@ internal static class ContractTests
     }
 
     private static int _passed;
+
+    private static void TimerProgressHasBoundsAcrossOneHundredThousandCases()
+    {
+        const int caseCount = 100_000;
+        var allCasesValid = true;
+        for (var index = 0; index < caseCount; index++)
+        {
+            var goal = index % 2048 - 256;
+            var remaining = index % 8 switch
+            {
+                0 => int.MinValue,
+                1 => int.MaxValue,
+                2 => -1,
+                3 => 0,
+                4 => goal > 0 ? goal * 60 - 1 : index,
+                5 => goal > 0 ? goal * 60 : index,
+                6 => goal > 0 ? goal * 60 + 1 : -index,
+                _ => (int)(index * 104_729L % 500_000) - 250_000
+            };
+
+            var progress = TimerMath.CalculateProgress(goal, remaining);
+            allCasesValid &= double.IsFinite(progress) && progress is >= 0 and <= 1;
+            if (goal <= 0)
+            {
+                allCasesValid &= progress == 0;
+                continue;
+            }
+
+            if (remaining <= 0) allCasesValid &= progress == 1;
+            if (remaining >= goal * 60) allCasesValid &= progress == 0;
+            var lessRemaining = remaining == int.MinValue ? remaining : remaining - 1;
+            var moreRemaining = remaining == int.MaxValue ? remaining : remaining + 1;
+            allCasesValid &= TimerMath.CalculateProgress(goal, lessRemaining) >= progress;
+            allCasesValid &= TimerMath.CalculateProgress(goal, moreRemaining) <= progress;
+        }
+
+        Check("timer progress invariants hold across 100,000 deterministic inputs", allCasesValid);
+    }
+
+    private static void MonotonicCountdownHonorsFractionalElapsedTimeAndPause()
+    {
+        var countdownType = typeof(TimerMath).Assembly.GetType("NotionPomodoro.Domain.Timer.MonotonicCountdown");
+        Check("monotonic countdown type is present", countdownType is not null);
+        if (countdownType is null) return;
+
+        var time = new ManualTimeProvider();
+        var countdown = Activator.CreateInstance(countdownType, time)
+            ?? throw new InvalidOperationException("Could not create the monotonic countdown.");
+        var start = countdownType.GetMethod("Start")!;
+        var pause = countdownType.GetMethod("Pause")!;
+        var reset = countdownType.GetMethod("Reset")!;
+        var isRunning = countdownType.GetProperty("IsRunning")!;
+        var remaining = countdownType.GetProperty("RemainingSeconds")!;
+
+        start.Invoke(countdown, [-1]);
+        Check("negative countdown duration clamps to zero and stays stopped",
+            !(bool)isRunning.GetValue(countdown)! && (int)remaining.GetValue(countdown)! == 0);
+
+        start.Invoke(countdown, [5]);
+        time.Advance(TimeSpan.FromMilliseconds(999));
+        Check("countdown does not drop before a whole elapsed second", (int)remaining.GetValue(countdown)! == 5);
+        time.Advance(TimeSpan.FromMilliseconds(1));
+        time.SetUtcNow(DateTimeOffset.UnixEpoch.AddYears(-10));
+        time.Advance(TimeSpan.FromSeconds(2.5));
+        Check("countdown uses monotonic time despite wall clock changes", (int)remaining.GetValue(countdown)! == 2);
+
+        var pausedAt = (int)pause.Invoke(countdown, null)!;
+        time.Advance(TimeSpan.FromHours(2));
+        Check("paused countdown remains stable while time advances", pausedAt == 2 && (int)remaining.GetValue(countdown)! == 2 && !(bool)isRunning.GetValue(countdown)!);
+
+        start.Invoke(countdown, [2]);
+        time.Advance(TimeSpan.FromSeconds(2));
+        Check("resumed countdown reaches zero at its deadline", (int)remaining.GetValue(countdown)! == 0);
+        reset.Invoke(countdown, null);
+        Check("reset clears remaining time and running state", (int)remaining.GetValue(countdown)! == 0 && !(bool)isRunning.GetValue(countdown)!);
+    }
 
     private static async Task WorkspaceManifestScopesNotionSourceIdsAsync()
     {
@@ -322,6 +405,111 @@ internal static class ContractTests
         Check("all-active query retains assignment due dates", all.Single(item => item.Id == "assignment-today").DueDate is not null);
     }
 
+    private static async Task AssignmentQueryUsesCursorsAndFiltersEveryPageAsync()
+    {
+        var firstPage = new[]
+        {
+            AssignmentJson("aaaaaaaa-1111", "Live"),
+            AssignmentJson("finished-1111", "Live", status: "Done")
+        };
+        var secondPage = new[]
+        {
+            AssignmentJson("bbbbbbbb-2222", "Live"),
+            AssignmentJson("archived-3333", "Live", archived: true)
+        };
+        var queryCount = 0;
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path.EndsWith("/data_sources/assignments-test-source/query", StringComparison.Ordinal))
+            {
+                queryCount++;
+                var results = queryCount == 1 ? firstPage : secondPage;
+                var more = queryCount == 1;
+                var nextCursor = more ? ",\"next_cursor\":\"cursor-page-2\"" : "";
+                return JsonResponse($"{{\"results\":[{string.Join(',', results)}],\"has_more\":{more.ToString().ToLowerInvariant()}{nextCursor}}}");
+            }
+            if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
+                return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
+            throw new InvalidOperationException($"Unexpected request: {request.Method} {path}");
+        });
+        using var client = CreateClient(handler);
+
+        var assignments = await client.GetActiveAssignmentsAsync(new DateTime(2026, 11, 10), "Live");
+        var queryRequests = handler.Requests
+            .Where(request => request.Path.EndsWith("/data_sources/assignments-test-source/query", StringComparison.Ordinal))
+            .ToList();
+        using var secondBody = JsonDocument.Parse(queryRequests[1].Body);
+
+        Check("assignment reader follows the Notion pagination cursor", queryCount == 2 && queryRequests.Count == 2 && secondBody.RootElement.GetProperty("start_cursor").GetString() == "cursor-page-2");
+        Check("assignment reader filters completed and archived records across pages", assignments.Count == 2 && assignments.All(item => item.Status == "Not Started"));
+        Check("duplicate assignment labels remain distinguishable across pages", assignments.Select(item => item.Display).Distinct(StringComparer.OrdinalIgnoreCase).Count() == 2 && assignments.Any(item => item.Display.Contains("aaaaaaaa", StringComparison.Ordinal)) && assignments.Any(item => item.Display.Contains("bbbbbbbb", StringComparison.Ordinal)));
+        Check("filtered assignments do not trigger unnecessary task fetches", handler.Requests.Count(request => request.Path.EndsWith("/pages/task-test", StringComparison.Ordinal)) == 2);
+    }
+
+    private static async Task NotionClientRefreshesUnauthorizedRequestsOnceAsync()
+    {
+        var authorizationHeaders = new List<string>();
+        var refreshCalls = 0;
+        var handler = new RecordingHandler((request, _) =>
+        {
+            var token = request.Headers.Authorization?.Parameter ?? "";
+            authorizationHeaders.Add(token);
+            return token == "old-token"
+                ? JsonResponse("{\"message\":\"unauthorized\"}", HttpStatusCode.Unauthorized)
+                : JsonResponse("{\"results\":[],\"has_more\":false}");
+        });
+        var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/") };
+        using var client = new NotionClient("old-token", http, TestWorkspaceManifest(), _ =>
+        {
+            refreshCalls++;
+            return Task.FromResult("new-token");
+        });
+
+        await client.GetRecentSessionsAsync("Live", 10);
+        Check("401 refresh callback runs once", refreshCalls == 1);
+        Check("401 request retries with the replacement token", authorizationHeaders.SequenceEqual(["old-token", "new-token"]));
+    }
+
+    private static async Task ConcurrentUnauthorizedRequestsShareOneTokenRefreshAsync()
+    {
+        var handler = new ConcurrentRecordingHandler(async (request, cancellationToken) =>
+        {
+            await Task.Delay(5, cancellationToken);
+            return request.Headers.Authorization?.Parameter == "old-token"
+                ? JsonResponse("{\"message\":\"unauthorized\"}", HttpStatusCode.Unauthorized)
+                : JsonResponse("{\"results\":[],\"has_more\":false}");
+        });
+        var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/") };
+        var refreshCalls = 0;
+        using var client = new NotionClient("old-token", http, TestWorkspaceManifest(), async _ =>
+        {
+            Interlocked.Increment(ref refreshCalls);
+            await Task.Delay(20);
+            return "new-token";
+        });
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => client.GetRecentSessionsAsync("Test", 10)));
+        Check("parallel 401 responses share one token refresh", refreshCalls == 1);
+        Check("each parallel read retries once with the new token", handler.AuthorizationTokens.Count == 8 && handler.AuthorizationTokens.Count(token => token == "old-token") == 4 && handler.AuthorizationTokens.Count(token => token == "new-token") == 4);
+    }
+
+    private static async Task NotionClientWithoutRefreshDoesNotRetryUnauthorizedRequestsAsync()
+    {
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"message\":\"unauthorized\"}", HttpStatusCode.Unauthorized));
+        using var client = CreateClient(handler);
+        try
+        {
+            await client.GetRecentSessionsAsync("Live", 10);
+            Check("401 without refresh configuration is returned to the caller", false);
+        }
+        catch (HttpRequestException error)
+        {
+            Check("401 without refresh configuration preserves the HTTP status", error.StatusCode == HttpStatusCode.Unauthorized);
+            Check("401 without refresh configuration is not retried", handler.Requests.Count == 1);
+        }
+    }
+
     private static async Task SessionHistoryQueryReadsRecentSessionsAsync()
     {
         var session = JsonSerializer.Serialize(new
@@ -540,14 +728,14 @@ internal static class ContractTests
         GoalMinutes = 25
     };
 
-    private static string AssignmentJson(string id, string mode, string? plannedStart = "2026-11-10")
+    private static string AssignmentJson(string id, string mode, string? plannedStart = "2026-11-10", string status = "Not Started", bool archived = false)
     {
         var properties = new Dictionary<string, object?>
         {
             ["Name"] = new { type = "title", title = new[] { new { plain_text = "Test assignment" } } },
-            ["Status"] = new { status = new { name = "Not Started" } },
+            ["Status"] = new { status = new { name = status } },
             ["Data Mode"] = SelectValue(mode),
-            ["Archived"] = new { checkbox = false },
+            ["Archived"] = new { checkbox = archived },
             ["Planned Start"] = plannedStart is null ? new { date = (object?)null } : new { date = new { start = plannedStart } },
             ["Due Date"] = plannedStart is null ? new { date = (object?)null } : new { date = new { start = plannedStart } },
             ["Task"] = RelationValue("task-test"),
@@ -617,6 +805,34 @@ internal sealed class RecordingHandler(Func<HttpRequestMessage, string, HttpResp
         Requests.Add((request.Method, request.RequestUri!.AbsolutePath, body));
         return respond(request, body);
     }
+}
+
+internal sealed class ConcurrentRecordingHandler(
+    Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
+{
+    public ConcurrentQueue<string> AuthorizationTokens { get; } = new();
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        AuthorizationTokens.Enqueue(request.Headers.Authorization?.Parameter ?? "");
+        if (request.Content is not null)
+            _ = await request.Content.ReadAsStringAsync(cancellationToken);
+        return await respond(request, cancellationToken);
+    }
+}
+
+internal sealed class ManualTimeProvider : TimeProvider
+{
+    private long _timestamp;
+    private DateTimeOffset _utcNow = new(2026, 11, 15, 0, 0, 0, TimeSpan.Zero);
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+    public override long GetTimestamp() => Interlocked.Read(ref _timestamp);
+    public override DateTimeOffset GetUtcNow() => _utcNow;
+
+    public void Advance(TimeSpan duration) => Interlocked.Add(ref _timestamp, duration.Ticks);
+
+    public void SetUtcNow(DateTimeOffset value) => _utcNow = value;
 }
 
 internal sealed class ProvisioningHandler : HttpMessageHandler
