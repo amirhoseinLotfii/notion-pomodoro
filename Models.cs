@@ -59,6 +59,7 @@ public sealed class UserSettings
     public string? NotionWorkspaceId { get; set; }
     public string? NotionWorkspaceName { get; set; }
     public string? NotionBotId { get; set; }
+    public NotionWorkspaceManifest? NotionWorkspaceManifest { get; set; }
     public string? PendingNotionRefreshRequestId { get; set; }
     public List<string> PendingNotionRefreshAckIds { get; set; } = [];
     public bool NotionReconnectRequired { get; set; }
@@ -77,6 +78,7 @@ public sealed class UserSettings
         NotionWorkspaceId = NotionWorkspaceId,
         NotionWorkspaceName = NotionWorkspaceName,
         NotionBotId = NotionBotId,
+        NotionWorkspaceManifest = NotionWorkspaceManifest?.Copy(),
         PendingNotionRefreshRequestId = PendingNotionRefreshRequestId,
         PendingNotionRefreshAckIds = PendingNotionRefreshAckIds is null ? [] : [.. PendingNotionRefreshAckIds],
         NotionReconnectRequired = NotionReconnectRequired
@@ -84,5 +86,65 @@ public sealed class UserSettings
 
     public bool HasDifferentAssignmentQuerySettings(UserSettings other) =>
         !string.Equals(ProtectedToken, other.ProtectedToken, StringComparison.Ordinal) ||
+        !string.Equals(GoogleSubject, other.GoogleSubject, StringComparison.Ordinal) ||
+        !string.Equals(NotionWorkspaceId, other.NotionWorkspaceId, StringComparison.Ordinal) ||
         NotionClient.NormalizeDataMode(DataMode) != NotionClient.NormalizeDataMode(other.DataMode);
+
+    public bool HasReadyNotionWorkspace =>
+        NotionWorkspaceManifest?.BelongsTo(GoogleSubject, NotionWorkspaceId) == true &&
+        NotionWorkspaceManifest.IsCoreReady;
+}
+
+public sealed class NotionWorkspaceManifest
+{
+    public const string CurrentCoreSchemaVersion = "app-core-v1";
+    public const string Assignments = "Assignments";
+    public const string Tasks = "Tasks";
+    public const string Sessions = "Sessions";
+    public const string Allocations = "Allocations";
+    public const string Projects = "Projects";
+
+    public string GoogleSubject { get; set; } = "";
+    public string WorkspaceId { get; set; } = "";
+    public string ProvisioningId { get; set; } = "";
+    public string? PendingDatabaseName { get; set; }
+    public string? PendingRelation { get; set; }
+    public string? CoreSchemaVersion { get; set; }
+    public Dictionary<string, string> DatabaseIds { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> DataSourceIds { get; set; } = new(StringComparer.Ordinal);
+
+    public bool IsCoreReady =>
+        string.Equals(CoreSchemaVersion, CurrentCoreSchemaVersion, StringComparison.Ordinal) &&
+        DataSourceIds is not null && DatabaseIds is not null &&
+        RequiredKeys.All(key => HasId(DataSourceIds, key) && HasId(DatabaseIds, key)) &&
+        string.IsNullOrWhiteSpace(PendingDatabaseName) && string.IsNullOrWhiteSpace(PendingRelation);
+
+    public bool BelongsTo(string? googleSubject, string? workspaceId) =>
+        !string.IsNullOrWhiteSpace(GoogleSubject) && !string.IsNullOrWhiteSpace(WorkspaceId) &&
+        string.Equals(GoogleSubject, googleSubject, StringComparison.Ordinal) &&
+        string.Equals(WorkspaceId, workspaceId, StringComparison.Ordinal);
+
+    public NotionWorkspaceManifest Copy() => new()
+    {
+        GoogleSubject = GoogleSubject,
+        WorkspaceId = WorkspaceId,
+        ProvisioningId = ProvisioningId,
+        PendingDatabaseName = PendingDatabaseName,
+        PendingRelation = PendingRelation,
+        CoreSchemaVersion = CoreSchemaVersion,
+        DatabaseIds = DatabaseIds is null ? new(StringComparer.Ordinal) : new(DatabaseIds, StringComparer.Ordinal),
+        DataSourceIds = DataSourceIds is null ? new(StringComparer.Ordinal) : new(DataSourceIds, StringComparer.Ordinal)
+    };
+
+    public string GetDataSourceId(string name)
+    {
+        if (!IsCoreReady || !DataSourceIds.TryGetValue(name, out var id) || string.IsNullOrWhiteSpace(id))
+            throw new InvalidOperationException("The Notion workspace setup is not complete for this account.");
+        return id;
+    }
+
+    private static readonly string[] RequiredKeys = [Assignments, Tasks, Sessions, Allocations, Projects];
+
+    private static bool HasId(Dictionary<string, string> ids, string name) =>
+        ids.TryGetValue(name, out var id) && !string.IsNullOrWhiteSpace(id);
 }

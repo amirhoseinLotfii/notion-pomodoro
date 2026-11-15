@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using NotionPomodoro.Application.Abstractions;
+using NotionPomodoro.Infrastructure.Notion;
 using NotionPomodoro;
 
 await ContractTests.RunAsync();
@@ -11,6 +13,9 @@ internal static class ContractTests
     {
         Check("new settings default to Test", new UserSettings().DataMode == "Test");
         AssignmentQuerySettingsDetectChanges();
+        await WorkspaceManifestScopesNotionSourceIdsAsync();
+        await WorkspaceProvisionerCreatesAccountScopedCoreAndIsIdempotentAsync();
+        await WorkspaceProvisionerRecoversAmbiguousDatabaseCreationAsync();
         ConnectionStatusCopyIsExplicit();
         await SessionCreationWritesModeAndPlannedMinutesAsync();
         await AllocationCreationWritesProjectAndTaskRelationsAsync();
@@ -24,10 +29,132 @@ internal static class ContractTests
         await FinishReadbackMarksOnlyValidatedAllocationsAsync();
         await FinishReadbackLeavesInvalidAllocationPendingAsync();
         await StartingFocusUpdatesNotStartedAssignmentAsync();
+        await WorkspacePageLoaderDelegatesPageQueriesAsync();
+        await WorkspacePageViewModelOwnsRoutePresentationAsync();
         Console.WriteLine($"PASS: {_passed} contract checks");
     }
 
     private static int _passed;
+
+    private static async Task WorkspaceManifestScopesNotionSourceIdsAsync()
+    {
+        var assembly = typeof(NotionClient).Assembly;
+        var manifestType = assembly.GetType("NotionPomodoro.NotionWorkspaceManifest");
+        Check("Notion workspace manifest is defined", manifestType is not null);
+        if (manifestType is null) return;
+
+        var manifest = Activator.CreateInstance(manifestType)
+            ?? throw new InvalidOperationException("Could not create Notion workspace manifest.");
+        manifestType.GetProperty("GoogleSubject")!.SetValue(manifest, "google-subject-a");
+        manifestType.GetProperty("WorkspaceId")!.SetValue(manifest, "notion-workspace-a");
+        manifestType.GetProperty("DataSourceIds")!.SetValue(manifest, new Dictionary<string, string>
+        {
+            ["Assignments"] = "assignments-a",
+            ["Tasks"] = "tasks-a",
+            ["Sessions"] = "sessions-a",
+            ["Allocations"] = "allocations-a",
+            ["Projects"] = "projects-a"
+        });
+        manifestType.GetProperty("DatabaseIds")!.SetValue(manifest, new Dictionary<string, string>
+        {
+            ["Assignments"] = "assignments-db-a",
+            ["Tasks"] = "tasks-db-a",
+            ["Sessions"] = "sessions-db-a",
+            ["Allocations"] = "allocations-db-a",
+            ["Projects"] = "projects-db-a"
+        });
+        manifestType.GetProperty("CoreSchemaVersion")!.SetValue(manifest,
+            manifestType.GetField("CurrentCoreSchemaVersion")?.GetRawConstantValue() ?? "app-core-v1");
+
+        var belongsTo = manifestType.GetMethod("BelongsTo")
+            ?? throw new InvalidOperationException("Workspace manifest is missing account binding validation.");
+        Check("manifest belongs to its Google account and Notion workspace",
+            (bool)belongsTo.Invoke(manifest, ["google-subject-a", "notion-workspace-a"])!);
+        Check("manifest rejects another Google account",
+            !(bool)belongsTo.Invoke(manifest, ["google-subject-b", "notion-workspace-a"])!);
+        Check("manifest rejects another Notion workspace",
+            !(bool)belongsTo.Invoke(manifest, ["google-subject-a", "notion-workspace-b"])!);
+
+        var handler = new RecordingHandler((_, _) => JsonResponse("{\"results\":[],\"has_more\":false}"));
+        var http = new HttpClient(handler)
+        { BaseAddress = new Uri("https://api.notion.com/v1/") };
+        var constructor = typeof(NotionClient).GetConstructors()
+            .SingleOrDefault(candidate => candidate.GetParameters().Length == 4 && candidate.GetParameters()[2].ParameterType == manifestType);
+        Check("Notion client accepts the account workspace manifest", constructor is not null);
+        if (constructor is null)
+        {
+            http.Dispose();
+            return;
+        }
+
+        using var client = (NotionClient)constructor.Invoke(["test-token", http, manifest, null]);
+        await client.GetRecentSessionsAsync("Live", 10);
+        Check("history query uses the current user's Sessions data source",
+            handler.Requests.Single().Path.EndsWith("/data_sources/sessions-a/query", StringComparison.Ordinal));
+    }
+
+    private static async Task WorkspaceProvisionerCreatesAccountScopedCoreAndIsIdempotentAsync()
+    {
+        var manifest = new NotionWorkspaceManifest { GoogleSubject = "google-subject-a", WorkspaceId = "notion-workspace-a" };
+        var savedCheckpoints = new List<NotionWorkspaceManifest>();
+        var handler = new ProvisioningHandler("user-a");
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/") };
+        using var provisioner = new NotionWorkspaceProvisioner(http);
+
+        await provisioner.ProvisionCoreAsync("token-a", manifest, snapshot => savedCheckpoints.Add(snapshot));
+
+        Check("workspace setup creates all five app core databases", manifest.IsCoreReady && manifest.DatabaseIds.Count == 5 && manifest.DataSourceIds.Count == 5);
+        Check("workspace setup explicitly creates databases in the OAuth user's private workspace", handler.DatabaseCreates == 5 && handler.DatabaseCreateBodies.All(body =>
+            body.TryGetProperty("parent", out var parent) &&
+            parent.TryGetProperty("type", out var type) && type.GetString() == "workspace" &&
+            parent.TryGetProperty("workspace", out var workspace) && workspace.ValueKind == JsonValueKind.True));
+        Check("workspace setup adds all six required relations", handler.RelationUpdates == 6);
+        Check("workspace setup creates no user rows or sample data", handler.Requests.All(request => !request.Path.EndsWith("/pages", StringComparison.Ordinal)));
+        Check("workspace setup persists account and workspace bound checkpoints", savedCheckpoints.Count >= 10 && savedCheckpoints.All(snapshot => snapshot.GoogleSubject == "google-subject-a" && snapshot.WorkspaceId == "notion-workspace-a"));
+        Check("new workspace receives data source IDs owned by its connection", manifest.DataSourceIds.Values.All(id => id.StartsWith("source-user-a-", StringComparison.Ordinal)));
+
+        var createCount = handler.DatabaseCreates;
+        var relationUpdateCount = handler.RelationUpdates;
+        await provisioner.ProvisionCoreAsync("token-a", manifest, _ => throw new InvalidOperationException("A ready workspace should not need a setup checkpoint."));
+        Check("repeat workspace setup verifies without recreating databases or relations", handler.DatabaseCreates == createCount && handler.RelationUpdates == relationUpdateCount);
+
+        var otherManifest = new NotionWorkspaceManifest { GoogleSubject = "google-subject-b", WorkspaceId = "notion-workspace-b" };
+        await provisioner.ProvisionCoreAsync("token-b", otherManifest, _ => { });
+        Check("another account receives a separate set of database and data source IDs",
+            otherManifest.IsCoreReady && !manifest.DataSourceIds.Values.Intersect(otherManifest.DataSourceIds.Values, StringComparer.Ordinal).Any());
+
+        var settings = new UserSettings { GoogleSubject = "google-subject-b", NotionWorkspaceId = "notion-workspace-b", NotionWorkspaceManifest = manifest };
+        Check("saved core manifest is not accepted for another Google or Notion account", !settings.HasReadyNotionWorkspace);
+    }
+
+    private static async Task WorkspaceProvisionerRecoversAmbiguousDatabaseCreationAsync()
+    {
+        var manifest = new NotionWorkspaceManifest { GoogleSubject = "google-subject-recovery", WorkspaceId = "notion-workspace-recovery" };
+        var handler = new ProvisioningHandler("recovery") { DropFirstCreateResponseAfterCommit = true };
+        using var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/") };
+        using var provisioner = new NotionWorkspaceProvisioner(http);
+        try
+        {
+            await provisioner.ProvisionCoreAsync("token-recovery", manifest, _ => { });
+            Check("ambiguous database creation is surfaced for safe recovery", false);
+        }
+        catch (HttpRequestException)
+        {
+            Check("ambiguous database creation keeps its pending checkpoint", manifest.PendingDatabaseName == NotionWorkspaceManifest.Projects && handler.DatabaseCreates == 1);
+        }
+
+        var recovered = false;
+        try
+        {
+            await provisioner.ProvisionCoreAsync("token-recovery", manifest, _ => { });
+            recovered = manifest.IsCoreReady;
+        }
+        catch (InvalidOperationException) { }
+        Check("ambiguous create is recovered by its workspace marker without a duplicate", recovered && handler.DatabaseCreates == 5);
+        Check("ambiguous recovery searches data sources using the current Notion API object name",
+            handler.Requests.Where(request => request.Path.EndsWith("/search", StringComparison.Ordinal)).All(request =>
+                JsonDocument.Parse(request.Body).RootElement.GetProperty("filter").GetProperty("value").GetString() == "data_source"));
+    }
 
     private static void ConnectionStatusCopyIsExplicit()
     {
@@ -94,7 +221,7 @@ internal static class ContractTests
         using (var client = CreateClient(successHandler))
         {
             await client.EnsureProjectAccessAsync("project-test");
-            Check("project preflight reads the Projects data source", successHandler.Requests.Single().Path.EndsWith($"/data_sources/{NotionClient.ProjectsSourceId}", StringComparison.Ordinal));
+            Check("project preflight reads the Projects data source", successHandler.Requests.Single().Path.EndsWith("/data_sources/projects-test-source", StringComparison.Ordinal));
         }
 
         var deniedHandler = new RecordingHandler((_, _) => JsonResponse("{\"message\":\"not found\"}", HttpStatusCode.NotFound));
@@ -136,7 +263,7 @@ internal static class ContractTests
         var handler = new RecordingHandler((request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path.EndsWith($"/data_sources/{NotionClient.AssignmentsSourceId}/query", StringComparison.Ordinal))
+            if (path.EndsWith("/data_sources/assignments-test-source/query", StringComparison.Ordinal))
                 return JsonResponse($"{{\"results\":[{string.Join(',', assignmentProperties)}],\"has_more\":false}}");
             if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
                 return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
@@ -158,7 +285,7 @@ internal static class ContractTests
         var handler = new RecordingHandler((request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path.EndsWith($"/data_sources/{NotionClient.AssignmentsSourceId}/query", StringComparison.Ordinal))
+            if (path.EndsWith("/data_sources/assignments-test-source/query", StringComparison.Ordinal))
                 return JsonResponse($"{{\"results\":[{string.Join(',', assignmentProperties)}],\"has_more\":false}}");
             if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
                 return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
@@ -180,7 +307,7 @@ internal static class ContractTests
         var handler = new RecordingHandler((request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path.EndsWith($"/data_sources/{NotionClient.AssignmentsSourceId}/query", StringComparison.Ordinal))
+            if (path.EndsWith("/data_sources/assignments-test-source/query", StringComparison.Ordinal))
                 return JsonResponse($"{{\"results\":[{string.Join(',', assignmentProperties)}],\"has_more\":false}}");
             if (path.EndsWith("/pages/task-test", StringComparison.Ordinal))
                 return JsonResponse("{\"url\":\"https://www.notion.so/task-test\",\"properties\":{\"Name\":{\"type\":\"title\",\"title\":[{\"plain_text\":\"Test task\"}]}}}");
@@ -215,7 +342,7 @@ internal static class ContractTests
         var handler = new RecordingHandler((request, _) =>
         {
             var path = request.RequestUri!.AbsolutePath;
-            if (path.EndsWith($"/data_sources/{NotionClient.SessionsSourceId}/query", StringComparison.Ordinal))
+            if (path.EndsWith("/data_sources/sessions-test-source/query", StringComparison.Ordinal))
                 return JsonResponse($"{{\"results\":[{session}],\"has_more\":false}}");
             throw new InvalidOperationException($"Unexpected request: {request.Method} {path}");
         });
@@ -227,7 +354,7 @@ internal static class ContractTests
         Check("history query sorts newest sessions first", query.GetProperty("sorts")[0].GetProperty("property").GetString() == "Started At" && query.GetProperty("sorts")[0].GetProperty("direction").GetString() == "descending");
         Check("history query honors its bounded page size", query.GetProperty("page_size").GetInt32() == 25);
         Check("history response maps session details", history.Count == 1 && history[0].Name == "Focus session" && history[0].Status == "Completed" && history[0].GoalMinutes == 25 && history[0].ActiveMinutes == 24.5);
-        Check("history uses one read query without Notion writes", handler.Requests.Count == 1 && handler.Requests[0].Method == HttpMethod.Post && handler.Requests[0].Path.EndsWith($"/data_sources/{NotionClient.SessionsSourceId}/query", StringComparison.Ordinal));
+        Check("history uses one read query without Notion writes", handler.Requests.Count == 1 && handler.Requests[0].Method == HttpMethod.Post && handler.Requests[0].Path.EndsWith("/data_sources/sessions-test-source/query", StringComparison.Ordinal));
     }
 
     private static async Task FinishReadbackMarksOnlyValidatedAllocationsAsync()
@@ -281,11 +408,123 @@ internal static class ContractTests
         Check("Not Started assignment is patched to In Progress", body.RootElement.GetProperty("properties").GetProperty("Status").GetProperty("select").GetProperty("name").GetString() == "In Progress");
     }
 
+    private static async Task WorkspacePageLoaderDelegatesPageQueriesAsync()
+    {
+        var assembly = typeof(NotionClient).Assembly;
+        var useCaseType = assembly.GetType("NotionPomodoro.Application.UseCases.Workspace.LoadWorkspacePageUseCase");
+        Check("workspace pages are loaded through an Application use case", useCaseType is not null);
+        if (useCaseType is null) return;
+
+        var pageKindType = assembly.GetType("NotionPomodoro.Application.UseCases.Workspace.WorkspacePageKind");
+        Check("workspace page kind belongs to the Application layer", pageKindType?.IsEnum == true);
+        if (pageKindType is null) return;
+
+        var useCase = Activator.CreateInstance(useCaseType) ?? throw new InvalidOperationException("Could not create workspace page use case.");
+        var client = new RecordingWorkspaceClient();
+        var selectedDate = new DateTime(2026, 11, 10);
+
+        await InvokeWorkspacePageUseCaseAsync(useCaseType, useCase, client, Enum.Parse(pageKindType, "Today"), selectedDate, "Live");
+        Check("Today query forwards the selected date and mode", client.AssignmentQueries.Single() == (selectedDate, "Live"));
+
+        await InvokeWorkspacePageUseCaseAsync(useCaseType, useCase, client, Enum.Parse(pageKindType, "Tasks"), selectedDate, "Test");
+        Check("Tasks query requests all active assignments in the selected mode", client.AssignmentQueries.Last() == (null, "Test"));
+
+        await InvokeWorkspacePageUseCaseAsync(useCaseType, useCase, client, Enum.Parse(pageKindType, "History"), selectedDate, "Live");
+        Check("History query requests the latest 50 sessions in the selected mode", client.HistoryQueries.Single() == ("Live", 50));
+    }
+
+    private static async Task InvokeWorkspacePageUseCaseAsync(
+        Type useCaseType,
+        object useCase,
+        INotionWorkspaceClient client,
+        object pageKind,
+        DateTime selectedDate,
+        string dataMode)
+    {
+        var method = useCaseType.GetMethod("ExecuteAsync") ?? throw new InvalidOperationException("Workspace page use case is missing ExecuteAsync.");
+        var task = (Task)(method.Invoke(useCase, [client, pageKind, selectedDate, dataMode, CancellationToken.None])
+            ?? throw new InvalidOperationException("Workspace page use case returned no task."));
+        await task;
+    }
+
+    private static async Task WorkspacePageViewModelOwnsRoutePresentationAsync()
+    {
+        var assembly = typeof(NotionClient).Assembly;
+        var viewModelType = assembly.GetType("NotionPomodoro.Presentation.ViewModels.WorkspacePageViewModel");
+        Check("workspace route presentation is owned by a ViewModel", viewModelType is not null);
+        if (viewModelType is null) return;
+
+        var useCaseType = assembly.GetType("NotionPomodoro.Application.UseCases.Workspace.LoadWorkspacePageUseCase")!;
+        var useCase = Activator.CreateInstance(useCaseType)!;
+        var viewModel = Activator.CreateInstance(viewModelType, useCase)!;
+        var shellRouteType = assembly.GetType("NotionPomodoro.Presentation.Navigation.ShellRoute")!;
+        var pageKindType = assembly.GetType("NotionPomodoro.Application.UseCases.Workspace.WorkspacePageKind")!;
+        var client = new RecordingWorkspaceClient { AssignmentsToReturn = [Assignment("Live")] };
+        var selectedDate = new DateTime(2026, 11, 10);
+
+        var configureRoute = viewModelType.GetMethod("ConfigureRoute", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("Workspace route ViewModel is missing ConfigureRoute.");
+        configureRoute.Invoke(viewModel, [Enum.Parse(shellRouteType, "Today"), "en", true, true, "Live"]);
+        Check("route ViewModel localizes page title", GetViewModelProperty<string>(viewModelType, viewModel, "Title") == Localization.Get("en", "shell.page.today.title"));
+
+        var loadMethod = viewModelType.GetMethod("LoadAsync") ?? throw new InvalidOperationException("Workspace route ViewModel is missing LoadAsync.");
+        var task = (Task)(loadMethod.Invoke(viewModel, [Enum.Parse(pageKindType, "Today"), client, selectedDate, "Live", "en", CancellationToken.None])
+            ?? throw new InvalidOperationException("Workspace route ViewModel returned no task."));
+        await task;
+
+        var items = ((System.Collections.IEnumerable)GetViewModelProperty<object>(viewModelType, viewModel, "Items"))
+            .Cast<object>()
+            .ToList();
+        Check("route ViewModel maps workspace records for the view", items.Count == 1 && GetViewModelProperty<string>(items[0].GetType(), items[0], "Title") == Assignment("Live").Display);
+        Check("route ViewModel shows item state after a successful load", GetViewModelProperty<bool>(viewModelType, viewModel, "IsItemsVisible") && !GetViewModelProperty<bool>(viewModelType, viewModel, "IsLoading"));
+
+        configureRoute.Invoke(viewModel, [Enum.Parse(shellRouteType, "Tasks"), "en", false, false, "Test"]);
+        Check("route ViewModel directs an unconnected user to Settings", GetViewModelProperty<bool>(viewModelType, viewModel, "ActionOpensSettings"));
+
+        configureRoute.Invoke(viewModel, [Enum.Parse(shellRouteType, "Today"), "en", true, false, "Live"]);
+        Check("saved login without workspace setup does not send the user back to login", !GetViewModelProperty<bool>(viewModelType, viewModel, "ActionOpensSettings"));
+        Check("saved login without workspace setup explains setup is pending", GetViewModelProperty<string>(viewModelType, viewModel, "StateDescription").Contains("workspace", StringComparison.OrdinalIgnoreCase));
+
+        configureRoute.Invoke(viewModel, [Enum.Parse(shellRouteType, "Today"), "en", true, true, "Live"]);
+        await (Task)(loadMethod.Invoke(viewModel, [Enum.Parse(pageKindType, "Today"), client, selectedDate, "Live", "en", CancellationToken.None])
+            ?? throw new InvalidOperationException("Workspace route ViewModel returned no task."));
+        viewModelType.GetMethod("ShowError")!.Invoke(viewModel, ["load failed", false]);
+        Check("route ViewModel clears the prior success status after an error", viewModelType.GetProperty("LoadedStatusText")?.GetValue(viewModel) is null);
+        Check("route ViewModel exposes the error state to the view", GetViewModelProperty<string>(viewModelType, viewModel, "StateDescription") == "load failed");
+    }
+
+    private static T GetViewModelProperty<T>(Type type, object instance, string name) =>
+        (T)(type.GetProperty(name)?.GetValue(instance) ?? throw new InvalidOperationException($"ViewModel is missing {name}."));
+
     private static NotionClient CreateClient(RecordingHandler handler)
     {
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/") };
-        return new NotionClient("test-token", http);
+        return new NotionClient("test-token", http, TestWorkspaceManifest());
     }
+
+    private static NotionWorkspaceManifest TestWorkspaceManifest() => new()
+    {
+        GoogleSubject = "google-subject-test",
+        WorkspaceId = "notion-workspace-test",
+        ProvisioningId = "provisioning-test",
+        CoreSchemaVersion = NotionWorkspaceManifest.CurrentCoreSchemaVersion,
+        DatabaseIds = new Dictionary<string, string>
+        {
+            [NotionWorkspaceManifest.Projects] = "projects-test-db",
+            [NotionWorkspaceManifest.Tasks] = "tasks-test-db",
+            [NotionWorkspaceManifest.Assignments] = "assignments-test-db",
+            [NotionWorkspaceManifest.Sessions] = "sessions-test-db",
+            [NotionWorkspaceManifest.Allocations] = "allocations-test-db"
+        },
+        DataSourceIds = new Dictionary<string, string>
+        {
+            [NotionWorkspaceManifest.Projects] = "projects-test-source",
+            [NotionWorkspaceManifest.Tasks] = "tasks-test-source",
+            [NotionWorkspaceManifest.Assignments] = "assignments-test-source",
+            [NotionWorkspaceManifest.Sessions] = "sessions-test-source",
+            [NotionWorkspaceManifest.Allocations] = "allocations-test-source"
+        }
+    };
 
     private static TaskAssignment Assignment(string dataMode) => new(
         "assignment-test", "task-test", "Test task", "Test assignment", "project-test", "Test assignment", "https://www.notion.so/task-test", null, "Not Started", dataMode);
@@ -378,4 +617,180 @@ internal sealed class RecordingHandler(Func<HttpRequestMessage, string, HttpResp
         Requests.Add((request.Method, request.RequestUri!.AbsolutePath, body));
         return respond(request, body);
     }
+}
+
+internal sealed class ProvisioningHandler : HttpMessageHandler
+{
+    private readonly Dictionary<string, DatabaseRecord> _databases = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<string, object?>> _schemas = new(StringComparer.Ordinal);
+    private int _nextId;
+    private bool _droppedCreateResponse;
+
+    public ProvisioningHandler(string owner) => Owner = owner;
+
+    public string Owner { get; }
+    public bool DropFirstCreateResponseAfterCommit { get; init; }
+    public int DatabaseCreates { get; private set; }
+    public int RelationUpdates { get; private set; }
+    public List<(HttpMethod Method, string Path, string Body)> Requests { get; } = [];
+    public List<JsonElement> DatabaseCreateBodies { get; } = [];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(cancellationToken);
+        var path = request.RequestUri!.AbsolutePath;
+        Requests.Add((request.Method, path, body));
+
+        if (request.Method == HttpMethod.Post && path.EndsWith("/databases", StringComparison.Ordinal))
+            return CreateDatabase(body);
+        if (request.Method == HttpMethod.Get && path.Contains("/databases/", StringComparison.Ordinal))
+            return RetrieveDatabase(path);
+        if (path.Contains("/data_sources/", StringComparison.Ordinal) && request.Method == HttpMethod.Get)
+            return RetrieveDataSource(path);
+        if (path.Contains("/data_sources/", StringComparison.Ordinal) && request.Method == HttpMethod.Patch)
+            return UpdateDataSource(path, body);
+        if (request.Method == HttpMethod.Post && path.EndsWith("/search", StringComparison.Ordinal))
+            return SearchDatabases(body);
+
+        throw new InvalidOperationException($"Unexpected fake Notion request: {request.Method} {path}");
+    }
+
+    private HttpResponseMessage CreateDatabase(string body)
+    {
+        using var parsed = JsonDocument.Parse(body);
+        var root = parsed.RootElement;
+        DatabaseCreateBodies.Add(root.Clone());
+        var title = root.GetProperty("title")[0].GetProperty("text").GetProperty("content").GetString()!;
+        var databaseId = $"database-{Owner}-{++_nextId}";
+        var dataSourceId = $"source-{Owner}-{_nextId}";
+        var schema = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var property in root.GetProperty("initial_data_source").GetProperty("properties").EnumerateObject())
+        {
+            var definition = property.Value.EnumerateObject().Single();
+            schema[property.Name] = new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                ["id"] = property.Name == "Name" ? "title" : $"property-{property.Name}",
+                ["name"] = property.Name,
+                ["type"] = definition.Name,
+                [definition.Name] = definition.Value.Clone()
+            };
+        }
+
+        _schemas[dataSourceId] = schema;
+        _databases[databaseId] = new DatabaseRecord(title, dataSourceId, ReadDescription(root));
+        DatabaseCreates++;
+        if (DropFirstCreateResponseAfterCommit && !_droppedCreateResponse)
+        {
+            _droppedCreateResponse = true;
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+            {
+                Content = new StringContent("{\"message\":\"simulated lost create response\"}", Encoding.UTF8, "application/json")
+            };
+        }
+
+        return Json($"{{\"id\":\"{databaseId}\",\"data_sources\":[{{\"id\":\"{dataSourceId}\"}}]}}");
+    }
+
+    private HttpResponseMessage RetrieveDatabase(string path)
+    {
+        var databaseId = path[(path.LastIndexOf('/') + 1)..];
+        if (!_databases.TryGetValue(databaseId, out var database)) return Json("{}", HttpStatusCode.NotFound);
+        return Json(JsonSerializer.Serialize(new { id = databaseId, data_sources = new[] { new { id = database.DataSourceId } } }));
+    }
+
+    private HttpResponseMessage RetrieveDataSource(string path)
+    {
+        var sourceId = path[(path.LastIndexOf('/') + 1)..];
+        if (!_schemas.TryGetValue(sourceId, out var properties)) return Json("{}", HttpStatusCode.NotFound);
+        return Json(JsonSerializer.Serialize(new { id = sourceId, properties }));
+    }
+
+    private HttpResponseMessage UpdateDataSource(string path, string body)
+    {
+        var sourceId = path[(path.LastIndexOf('/') + 1)..];
+        if (!_schemas.TryGetValue(sourceId, out var sourceSchema)) return Json("{}", HttpStatusCode.NotFound);
+        using var parsed = JsonDocument.Parse(body);
+        foreach (var property in parsed.RootElement.GetProperty("properties").EnumerateObject())
+        {
+            var relation = property.Value.GetProperty("relation");
+            var targetId = relation.GetProperty("data_source_id").GetString()!;
+            var syncedName = relation.GetProperty("dual_property").GetProperty("synced_property_name").GetString()!;
+            sourceSchema[property.Name] = Relation(property.Name, targetId, syncedName);
+            if (_schemas.TryGetValue(targetId, out var targetSchema) && !targetSchema.ContainsKey(syncedName))
+                targetSchema[syncedName] = Relation(syncedName, sourceId, property.Name);
+            RelationUpdates++;
+        }
+        return Json("{\"object\":\"data_source\"}");
+    }
+
+    private HttpResponseMessage SearchDatabases(string body)
+    {
+        using var parsed = JsonDocument.Parse(body);
+        var root = parsed.RootElement;
+        var query = root.GetProperty("query").GetString() ?? "";
+        if (root.GetProperty("filter").GetProperty("value").GetString() != "data_source")
+            return Json("{\"results\":[],\"has_more\":false}");
+        var results = _databases.Where(pair => pair.Value.Title.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Select(pair => new
+            {
+                id = pair.Value.DataSourceId,
+                @object = "data_source",
+                parent = new { type = "database_id", database_id = pair.Key },
+                title = new[] { new { plain_text = pair.Value.Title } },
+                description = new[] { new { plain_text = pair.Value.Description } }
+            }).ToArray();
+        return Json(JsonSerializer.Serialize(new { results }));
+    }
+
+    private static object Relation(string name, string targetId, string syncedName) => new Dictionary<string, object?>
+    {
+        ["id"] = $"relation-{name}",
+        ["name"] = name,
+        ["type"] = "relation",
+        ["relation"] = new
+        {
+            data_source_id = targetId,
+            type = "dual_property",
+            dual_property = new { synced_property_name = syncedName }
+        }
+    };
+
+    private static string ReadDescription(JsonElement root) =>
+        string.Concat(root.GetProperty("description").EnumerateArray().Select(part => part.GetProperty("text").GetProperty("content").GetString()));
+
+    private static HttpResponseMessage Json(string content, HttpStatusCode status = HttpStatusCode.OK) => new(status)
+    {
+        Content = new StringContent(content, Encoding.UTF8, "application/json")
+    };
+
+    private sealed record DatabaseRecord(string Title, string DataSourceId, string Description);
+}
+
+internal sealed class RecordingWorkspaceClient : INotionWorkspaceClient
+{
+    public List<(DateTime? SelectedDate, string DataMode)> AssignmentQueries { get; } = [];
+    public List<(string DataMode, int Limit)> HistoryQueries { get; } = [];
+    public List<TaskAssignment> AssignmentsToReturn { get; init; } = [];
+    public List<SessionHistoryEntry> SessionsToReturn { get; init; } = [];
+
+    public Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime? selectedDate, string dataMode = "Test", CancellationToken cancellationToken = default)
+    {
+        AssignmentQueries.Add((selectedDate, dataMode));
+        return Task.FromResult(AssignmentsToReturn);
+    }
+
+    public Task<List<SessionHistoryEntry>> GetRecentSessionsAsync(string dataMode = "Test", int limit = 50, CancellationToken cancellationToken = default)
+    {
+        HistoryQueries.Add((dataMode, limit));
+        return Task.FromResult(SessionsToReturn);
+    }
+
+    public Task<int> GetCompletedFocusCountForTaskAsync(string taskId, string currentAssignmentId, string dataMode = "Test", CancellationToken cancellationToken = default) => Task.FromResult(0);
+    public Task EnsureProjectAccessAsync(string? projectId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<string> CreateSessionAsync(string name, string type, int goalMinutes, DateTimeOffset started, string dataMode = "Test", CancellationToken cancellationToken = default) => Task.FromResult("session");
+    public Task<string> CreateAllocationAsync(string name, string kind, int minutes, string sessionId, TaskAssignment? assignment, string dataMode = "Test", CancellationToken cancellationToken = default) => Task.FromResult("allocation");
+    public Task UpdateSessionAsync(TimerState state, bool voided, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task<bool> FinishSessionAndVerifyAsync(TimerState state, bool voided, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    public Task UpdateAssignmentInProgressAsync(TaskAssignment assignment, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public void Dispose() { }
 }

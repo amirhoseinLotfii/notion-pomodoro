@@ -8,30 +8,32 @@ namespace NotionPomodoro;
 
 public sealed class NotionClient : INotionWorkspaceClient
 {
-    public const string AssignmentsSourceId = "a8fa9c9f-e85c-4603-9ec4-22ab9ad621ee";
-    public const string TasksSourceId = "8825d6d6-ce44-443d-a2b9-d71f9b2e5bf9";
-    public const string SessionsSourceId = "87f156ae-7937-4fbe-9301-103c7dfb57a7";
-    public const string AllocationsSourceId = "96d650f3-0672-46da-96e1-559fc25546c1";
-    public const string ProjectsSourceId = "db32b32d-2a28-4b9e-9eee-9a0571cfdef9";
     private const string Version = "2026-03-11";
     private readonly HttpClient _http;
+    private readonly NotionWorkspaceManifest _manifest;
     private readonly Func<CancellationToken, Task<string>>? _refreshToken;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private string _token;
     private int _tokenVersion;
 
-    public NotionClient(string token) : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }, null) { }
+    public NotionClient(string token, NotionWorkspaceManifest manifest)
+        : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }, manifest, null) { }
 
-    public NotionClient(string token, Func<CancellationToken, Task<string>>? refreshToken)
-        : this(token, new HttpClient { BaseAddress = new Uri("https://api.notion.com/v1/") }, refreshToken) { }
-
-    public NotionClient(string token, HttpClient http) : this(token, http, null) { }
-
-    public NotionClient(string token, HttpClient http, Func<CancellationToken, Task<string>>? refreshToken = null)
+    public NotionClient(
+        string token,
+        HttpClient http,
+        NotionWorkspaceManifest manifest,
+        Func<CancellationToken, Task<string>>? refreshToken = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(token);
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(manifest);
+        if (!manifest.IsCoreReady)
+            throw new InvalidOperationException("The Notion workspace setup is not complete for this account.");
         _token = token;
         _refreshToken = refreshToken;
         _http = http;
+        _manifest = manifest.Copy();
         _http.BaseAddress ??= new Uri("https://api.notion.com/v1/");
         if (!_http.DefaultRequestHeaders.Contains("Notion-Version"))
             _http.DefaultRequestHeaders.Add("Notion-Version", Version);
@@ -46,7 +48,7 @@ public sealed class NotionClient : INotionWorkspaceClient
         {
             var body = new Dictionary<string, object?> { ["page_size"] = 100 };
             if (cursor is not null) body["start_cursor"] = cursor;
-            using var response = await SendAsync(HttpMethod.Post, $"data_sources/{AssignmentsSourceId}/query", body, cancellationToken);
+            using var response = await SendAsync(HttpMethod.Post, $"data_sources/{SourceId(NotionWorkspaceManifest.Assignments)}/query", body, cancellationToken);
             var root = response.RootElement;
             foreach (var page in root.GetProperty("results").EnumerateArray())
             {
@@ -108,7 +110,7 @@ public sealed class NotionClient : INotionWorkspaceClient
             filter = new { property = "Data Mode", select = new { equals = dataMode } },
             sorts = new[] { new { property = "Started At", direction = "descending" } }
         };
-        using var response = await SendAsync(HttpMethod.Post, $"data_sources/{SessionsSourceId}/query", body, cancellationToken);
+        using var response = await SendAsync(HttpMethod.Post, $"data_sources/{SourceId(NotionWorkspaceManifest.Sessions)}/query", body, cancellationToken);
         var root = response.RootElement;
         return root.GetProperty("results").EnumerateArray().Select(page =>
         {
@@ -146,7 +148,7 @@ public sealed class NotionClient : INotionWorkspaceClient
                 }
             };
             if (assignmentCursor is not null) assignmentBody["start_cursor"] = assignmentCursor;
-            using var assignmentResponse = await SendAsync(HttpMethod.Post, $"data_sources/{AssignmentsSourceId}/query", assignmentBody, cancellationToken);
+            using var assignmentResponse = await SendAsync(HttpMethod.Post, $"data_sources/{SourceId(NotionWorkspaceManifest.Assignments)}/query", assignmentBody, cancellationToken);
             var assignmentRoot = assignmentResponse.RootElement;
             foreach (var assignment in assignmentRoot.GetProperty("results").EnumerateArray())
                 assignmentIds.Add(assignment.GetProperty("id").GetString()!);
@@ -173,7 +175,7 @@ public sealed class NotionClient : INotionWorkspaceClient
                     }
                 };
                 if (cursor is not null) body["start_cursor"] = cursor;
-                using var response = await SendAsync(HttpMethod.Post, $"data_sources/{AllocationsSourceId}/query", body, cancellationToken);
+                using var response = await SendAsync(HttpMethod.Post, $"data_sources/{SourceId(NotionWorkspaceManifest.Allocations)}/query", body, cancellationToken);
                 var root = response.RootElement;
                 foreach (var allocation in root.GetProperty("results").EnumerateArray())
                 {
@@ -206,7 +208,7 @@ public sealed class NotionClient : INotionWorkspaceClient
         if (string.IsNullOrWhiteSpace(projectId)) return;
         try
         {
-            using var response = await SendAsync(HttpMethod.Get, $"data_sources/{ProjectsSourceId}", null, cancellationToken);
+            using var response = await SendAsync(HttpMethod.Get, $"data_sources/{SourceId(NotionWorkspaceManifest.Projects)}", null, cancellationToken);
         }
         catch (HttpRequestException error) when (error.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden)
         {
@@ -229,7 +231,7 @@ public sealed class NotionClient : INotionWorkspaceClient
             ["Planned Minutes"] = Number(goalMinutes),
             ["Time Zone"] = RichText("Asia/Tehran")
         };
-        using var response = await CreatePageAsync(SessionsSourceId, properties, cancellationToken);
+        using var response = await CreatePageAsync(SourceId(NotionWorkspaceManifest.Sessions), properties, cancellationToken);
         return response.RootElement.GetProperty("id").GetString()!;
     }
 
@@ -252,7 +254,7 @@ public sealed class NotionClient : INotionWorkspaceClient
             properties["Task Assignment"] = Relation(assignment.Id);
             if (!string.IsNullOrWhiteSpace(assignment.ProjectId)) properties["Project"] = Relation(assignment.ProjectId!);
         }
-        using var response = await CreatePageAsync(AllocationsSourceId, properties, cancellationToken);
+        using var response = await CreatePageAsync(SourceId(NotionWorkspaceManifest.Allocations), properties, cancellationToken);
         return response.RootElement.GetProperty("id").GetString()!;
     }
 
@@ -309,6 +311,7 @@ public sealed class NotionClient : INotionWorkspaceClient
     }
 
     private async Task<JsonDocument> GetPageAsync(string id, CancellationToken cancellationToken) => await SendAsync(HttpMethod.Get, $"pages/{id}", null, cancellationToken);
+    private string SourceId(string key) => _manifest.GetDataSourceId(key);
     private async Task<JsonDocument> CreatePageAsync(string sourceId, Dictionary<string, object?> properties, CancellationToken cancellationToken) =>
         await SendAsync(HttpMethod.Post, "pages", new { parent = new { type = "data_source_id", data_source_id = sourceId }, properties }, cancellationToken);
 

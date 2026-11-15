@@ -56,5 +56,17 @@ public interface INotionWorkspaceClient : IDisposable
 
 public interface INotionWorkspaceClientFactory
 {
-    INotionWorkspaceClient Create(string token, Func<CancellationToken, Task<string>>? refreshToken = null);
+    INotionWorkspaceClient Create(
+        string token,
+        NotionWorkspaceManifest manifest,
+        Func<CancellationToken, Task<string>>? refreshToken = null);
+}
+
+public interface INotionWorkspaceProvisioner
+{
+    Task ProvisionCoreAsync(
+        string token,
+        NotionWorkspaceManifest manifest,
+        Action<NotionWorkspaceManifest> saveCheckpoint,
+        CancellationToken cancellationToken = default);
 }

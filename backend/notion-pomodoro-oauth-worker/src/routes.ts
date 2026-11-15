@@ -13,6 +13,7 @@ import {
 import {
   NotionUpstreamError,
   exchangeAuthorizationCode,
+  preferredNotionOAuthClientId,
   refreshNotionCredentials,
   revokeNotionAccessToken,
 } from "./notion.js";
@@ -95,7 +96,7 @@ function attemptResponse(env: WorkerEnv, attempt: OAuthAttemptRow, created: bool
     status: "PENDING",
     authorization: {
       endpoint: "https://api.notion.com/v1/oauth/authorize",
-      clientId: env.NOTION_CLIENT_ID,
+      clientId: attempt.notion_client_id ?? env.NOTION_CLIENT_ID,
       redirectUri: env.NOTION_REDIRECT_URI,
     },
     expiresAt: new Date(attempt.attempt_expires_at).toISOString(),
@@ -212,14 +213,25 @@ export async function createOAuthAttempt(request: Request, env: WorkerEnv): Prom
   const insert = await run(env.OAUTH_DB.prepare(`
     INSERT OR IGNORE INTO oauth_attempts (
       attempt_id, google_sub, request_id, state_hash, verifier_hash, status,
-      attempt_expires_at, idempotency_expires_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?)
-  `).bind(attemptId, googleSub, requestId, stateHash, verifierHash, expiresAt, now + IDEMPOTENCY_TTL_MS, now, now));
+      attempt_expires_at, idempotency_expires_at, created_at, updated_at, notion_client_id
+    ) VALUES (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?)
+  `).bind(
+    attemptId,
+    googleSub,
+    requestId,
+    stateHash,
+    verifierHash,
+    expiresAt,
+    now + IDEMPOTENCY_TTL_MS,
+    now,
+    now,
+    preferredNotionOAuthClientId(env),
+  ));
 
   const attempt = await first<OAuthAttemptRow>(env.OAUTH_DB.prepare(`
     SELECT attempt_id, google_sub, request_id, state_hash, verifier_hash, status,
       failure_code, attempt_expires_at, idempotency_expires_at, exchange_lease_id, exchange_lease_until,
-      handoff_expires_at, encrypted_bundle, encryption_nonce
+      handoff_expires_at, encrypted_bundle, encryption_nonce, notion_client_id
     FROM oauth_attempts WHERE google_sub = ? AND request_id = ?
   `).bind(googleSub, requestId));
   if (!attempt) throw new ApiError(409, "IDEMPOTENCY_CONFLICT");
@@ -237,7 +249,7 @@ async function findAttemptByState(env: WorkerEnv, stateHash: string): Promise<OA
   return first<OAuthAttemptRow>(env.OAUTH_DB.prepare(`
     SELECT attempt_id, google_sub, request_id, state_hash, verifier_hash, status,
       failure_code, attempt_expires_at, idempotency_expires_at, exchange_lease_id, exchange_lease_until,
-      handoff_expires_at, encrypted_bundle, encryption_nonce
+      handoff_expires_at, encrypted_bundle, encryption_nonce, notion_client_id
     FROM oauth_attempts WHERE state_hash = ?
   `).bind(stateHash));
 }
@@ -315,7 +327,7 @@ async function callbackResult(
     const latest = await first<OAuthAttemptRow>(env.OAUTH_DB.prepare(`
       SELECT attempt_id, google_sub, request_id, state_hash, verifier_hash, status,
         failure_code, attempt_expires_at, idempotency_expires_at, exchange_lease_id, exchange_lease_until,
-        handoff_expires_at, encrypted_bundle, encryption_nonce
+        handoff_expires_at, encrypted_bundle, encryption_nonce, notion_client_id
       FROM oauth_attempts WHERE attempt_id = ?
     `).bind(attempt.attempt_id));
     if (latest?.status === "READY" || latest?.status === "ACKED") return callbackPage("success");
@@ -325,7 +337,11 @@ async function callbackResult(
 
   let credentials: NotionCredentials;
   try {
-    credentials = await exchangeAuthorizationCode(code, env);
+    credentials = await exchangeAuthorizationCode(
+      code,
+      env,
+      attempt.notion_client_id ?? env.NOTION_CLIENT_ID,
+    );
   } catch (error) {
     const outcome = error instanceof NotionUpstreamError ? error.outcome : "unknown";
     try {
@@ -396,7 +412,7 @@ async function ownedAttempt(
   const row = await first<OAuthAttemptRow>(env.OAUTH_DB.prepare(`
     SELECT attempt_id, google_sub, request_id, state_hash, verifier_hash, status,
       failure_code, attempt_expires_at, idempotency_expires_at, exchange_lease_id, exchange_lease_until,
-      handoff_expires_at, encrypted_bundle, encryption_nonce
+      handoff_expires_at, encrypted_bundle, encryption_nonce, notion_client_id
     FROM oauth_attempts WHERE attempt_id = ? AND google_sub = ?
   `).bind(attemptId, googleSub));
   if (!row) throw new ApiError(404, "ATTEMPT_NOT_AVAILABLE");
@@ -593,7 +609,7 @@ export async function refreshNotionToken(request: Request, env: WorkerEnv): Prom
 
   let nextCredentials: NotionCredentials;
   try {
-    nextCredentials = await refreshNotionCredentials(refreshToken, oldCredentials, env);
+    nextCredentials = await refreshNotionCredentials(refreshToken, oldCredentials, env, oldCredentials.oauthClientId);
   } catch (error) {
     const outcome = error instanceof NotionUpstreamError ? error.outcome : "unknown";
     const status = outcome === "rejected" ? "FAILED" : "REFRESH_OUTCOME_UNKNOWN";
@@ -675,9 +691,9 @@ export async function revokeNotionToken(request: Request, env: WorkerEnv): Promi
   const body = await readJson(request);
   const accessToken = requiredString(body.accessToken, 8192);
   const connectionHandle = requiredString(body.connectionHandle, 8192);
-  await verifyConnectionHandle(googleSub, accessToken, undefined, connectionHandle, env);
+  const connection = await verifyConnectionHandle(googleSub, accessToken, undefined, connectionHandle, env);
   try {
-    await revokeNotionAccessToken(accessToken, env);
+    await revokeNotionAccessToken(accessToken, env, connection.oauthClientId);
   } catch {
     throw new ApiError(502, "REVOKE_NOT_CONFIRMED");
   }

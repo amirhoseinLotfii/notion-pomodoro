@@ -154,6 +154,9 @@ public partial class SettingsWindow : Window
             updated.NotionWorkspaceId = pending.Credentials.WorkspaceId;
             updated.NotionWorkspaceName = pending.Credentials.WorkspaceName;
             updated.NotionBotId = pending.Credentials.BotId;
+            if (updated.NotionWorkspaceManifest is { } manifest &&
+                !manifest.BelongsTo(updated.GoogleSubject, updated.NotionWorkspaceId))
+                updated.NotionWorkspaceManifest = null;
             updated.PendingNotionRefreshRequestId = null;
             updated.PendingNotionRefreshAckIds.Clear();
             updated.NotionReconnectRequired = false;
@@ -379,6 +382,7 @@ public partial class SettingsWindow : Window
         settings.NotionWorkspaceId = null;
         settings.NotionWorkspaceName = null;
         settings.NotionBotId = null;
+        settings.NotionWorkspaceManifest = null;
         settings.PendingNotionRefreshRequestId = null;
         settings.PendingNotionRefreshAckIds.Clear();
         settings.NotionReconnectRequired = false;

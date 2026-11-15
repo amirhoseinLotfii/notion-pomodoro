@@ -48,6 +48,8 @@ public static class Localization
         ["shell.action.refresh"] = ("Refresh", "بارگذاری دوباره"),
         ["shell.data.connect.title"] = ("Connect Notion to view your workspace", "برای دیدن فضای کاری، نوشن را وصل کن"),
         ["shell.data.connect.description"] = ("Connect once in Settings. The saved connection is shared by Today, Tasks, Timer, and History.", "یک‌بار از تنظیمات وصل شو؛ Today، Tasks، Timer و History از همان اتصال ذخیره‌شده استفاده می‌کنند."),
+        ["shell.data.setup.pending.title"] = ("Preparing your Notion workspace", "در حال آماده‌سازی فضای کاری نوشن"),
+        ["shell.data.setup.pending.description"] = ("The app will create and verify its required databases in your connected workspace.", "برنامه پایگاه‌داده‌های لازم را در فضای کاری متصل‌شده می‌سازد و بررسی می‌کند."),
         ["shell.data.loading.title"] = ("Loading from Notion…", "در حال خواندن از نوشن..."),
         ["shell.data.loading.description"] = ("Using the saved workspace connection.", "از اتصال ذخیره‌شدهٔ فضای کاری استفاده می‌شود."),
         ["shell.data.error.title"] = ("Could not load workspace data", "خواندن اطلاعات فضای کاری ناموفق بود"),

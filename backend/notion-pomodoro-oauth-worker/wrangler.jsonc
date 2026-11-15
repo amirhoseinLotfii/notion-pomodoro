@@ -16,6 +16,7 @@
     "APP_SESSION_AUDIENCE": "notion-pomodoro-desktop",
     "GOOGLE_OAUTH_CLIENT_ID": "506871353131-t1tr2v0du0kl0bkol80r431ncf80i5dr.apps.googleusercontent.com",
     "NOTION_CLIENT_ID": "416d872b-594c-81c5-9cbb-0037f0726d63",
+    "NOTION_PUBLIC_CLIENT_ID": "419d872b-594c-8145-a136-00378996dd20",
     "NOTION_REDIRECT_URI": "https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev/v1/notion/oauth/callback",
     "NOTION_API_VERSION": "2026-03-11"
   },
@@ -25,6 +26,7 @@
       "CONNECTION_HANDLE_SIGNING_KEY",
       "HANDOFF_ENCRYPTION_KEY",
       "NOTION_CLIENT_SECRET",
+      "NOTION_PUBLIC_CLIENT_SECRET",
       "GOOGLE_OAUTH_CLIENT_SECRET"
     ]
   },

@@ -1,6 +1,8 @@
 using System.Windows;
+using NotionPomodoro.Application.UseCases.Workspace;
 using NotionPomodoro.Infrastructure.Notion;
 using NotionPomodoro.Infrastructure.Storage;
+using NotionPomodoro.Presentation.ViewModels;
 
 namespace NotionPomodoro;
 
@@ -14,9 +16,11 @@ public partial class App : global::System.Windows.Application
         var settingsStore = new SettingsStore(dataProtector);
         var timeProvider = TimeProvider.System;
         var notionClientFactory = new NotionWorkspaceClientFactory();
+        var workspaceProvisioner = new NotionWorkspaceProvisioner();
+        var workspacePageViewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
         try
         {
-            var mainWindow = new MainWindow(settingsStore, dataProtector, timeProvider, notionClientFactory);
+            var mainWindow = new MainWindow(settingsStore, dataProtector, timeProvider, notionClientFactory, workspaceProvisioner, workspacePageViewModel);
             MainWindow = mainWindow;
             mainWindow.Show();
         }

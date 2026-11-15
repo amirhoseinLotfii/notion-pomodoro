@@ -123,6 +123,7 @@ interface ConnectionHandleClaims extends JWTPayload {
   workspaceId: string;
   workspaceName: string;
   botId: string;
+  oauthClientId?: string;
 }
 
 export async function issueConnectionHandle(
@@ -137,6 +138,7 @@ export async function issueConnectionHandle(
     workspaceId: credentials.workspaceId,
     workspaceName: credentials.workspaceName,
     botId: credentials.botId,
+    oauthClientId: credentials.oauthClientId ?? env.NOTION_CLIENT_ID,
   };
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -154,7 +156,7 @@ export async function verifyConnectionHandle(
   refreshToken: string | undefined,
   connectionHandle: string,
   env: WorkerEnv,
-): Promise<Pick<NotionCredentials, "workspaceId" | "workspaceName" | "botId">> {
+): Promise<Pick<NotionCredentials, "workspaceId" | "workspaceName" | "botId"> & { oauthClientId: string }> {
   let payload: ConnectionHandleClaims;
   try {
     const result = await jwtVerify(connectionHandle, secretKey(env.CONNECTION_HANDLE_SIGNING_KEY), {
@@ -175,13 +177,19 @@ export async function verifyConnectionHandle(
     && typeof payload.workspaceId === "string"
     && typeof payload.workspaceName === "string"
     && typeof payload.botId === "string"
+    && (payload.oauthClientId === undefined || (typeof payload.oauthClientId === "string" && payload.oauthClientId.length > 0 && payload.oauthClientId.length <= 512))
     && typeof payload.accessTokenHash === "string"
     && typeof payload.refreshTokenHash === "string"
     && constantTimeEqual(payload.accessTokenHash, accessHash)
     && (refreshHash === undefined || constantTimeEqual(payload.refreshTokenHash, refreshHash));
   if (!valid) throw new ApiError(401, "CONNECTION_CREDENTIAL_MISMATCH");
 
-  return { workspaceId: payload.workspaceId, workspaceName: payload.workspaceName, botId: payload.botId };
+  return {
+    workspaceId: payload.workspaceId,
+    workspaceName: payload.workspaceName,
+    botId: payload.botId,
+    oauthClientId: payload.oauthClientId ?? env.NOTION_CLIENT_ID,
+  };
 }
 
 export async function createCredentialResponse(
@@ -189,7 +197,14 @@ export async function createCredentialResponse(
   credentials: NotionCredentials,
   env: WorkerEnv,
 ): Promise<CredentialResponse> {
-  return { ...credentials, connectionHandle: await issueConnectionHandle(googleSub, credentials, env) };
+  return {
+    accessToken: credentials.accessToken,
+    refreshToken: credentials.refreshToken,
+    workspaceId: credentials.workspaceId,
+    workspaceName: credentials.workspaceName,
+    botId: credentials.botId,
+    connectionHandle: await issueConnectionHandle(googleSub, credentials, env),
+  };
 }
 
 export async function encryptJson(

@@ -8,6 +8,8 @@ export interface WorkerEnv {
   CONNECTION_HANDLE_SIGNING_KEY: string;
   HANDOFF_ENCRYPTION_KEY: string;
   NOTION_CLIENT_SECRET: string;
+  NOTION_PUBLIC_CLIENT_ID?: string;
+  NOTION_PUBLIC_CLIENT_SECRET?: string;
   APP_SESSION_ISSUER: string;
   APP_SESSION_AUDIENCE: string;
   GOOGLE_OAUTH_CLIENT_ID: string;
@@ -23,6 +25,7 @@ export interface NotionCredentials {
   workspaceId: string;
   workspaceName: string;
   botId: string;
+  oauthClientId?: string;
 }
 
 export interface CredentialResponse extends NotionCredentials {
@@ -44,6 +47,7 @@ export interface OAuthAttemptRow {
   handoff_expires_at: number | null;
   encrypted_bundle: string | null;
   encryption_nonce: string | null;
+  notion_client_id?: string | null;
 }
 
 export interface RefreshOperationRow {
