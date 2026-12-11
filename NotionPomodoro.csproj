@@ -18,6 +18,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="tests\**\*.cs" />
+    <InternalsVisibleTo Include="NotionPomodoro.Tests" />
+    <InternalsVisibleTo Include="NotionPomodoro.UiTests" />
     <Resource Include="Assets\NotionPomodoro.png" />
     <Resource Include="Assets\TimerComplete.wav" />
   </ItemGroup>

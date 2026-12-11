@@ -21,10 +21,14 @@ public sealed class SettingsStore : ISettingsStore
     private string SettingsPath => Path.Combine(_directory, "settings.json");
 
     public SettingsStore(IDataProtector dataProtector)
+        : this(dataProtector, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NotionPomodoro")) { }
+
+    internal SettingsStore(IDataProtector dataProtector, string directory)
     {
         ArgumentNullException.ThrowIfNull(dataProtector);
+        ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         _dataProtector = dataProtector;
-        _directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NotionPomodoro");
+        _directory = directory;
     }
 
     public UserSettings Load() => LoadProtectedJson<UserSettings>(SettingsPath, "settings") ?? new UserSettings();
