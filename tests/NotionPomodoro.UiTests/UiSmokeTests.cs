@@ -48,6 +48,9 @@ public sealed class UiSmokeTests : IDisposable
         _window.FindFirstDescendant(_cf.ByAutomationId(automationId))
             ?? throw new InvalidOperationException($"Element with AutomationId '{automationId}' was not found.");
 
+    private AutomationElement? FindByIdOrNull(string automationId) =>
+        _window.FindFirstDescendant(_cf.ByAutomationId(automationId));
+
     // Navigate via stable AutomationIds: nav button runtime names change with selection state
     // (e.g. "Today, selected"), so lookup by name is unreliable.
     private void Navigate(string automationId)
@@ -107,23 +110,25 @@ public sealed class UiSmokeTests : IDisposable
     {
         // The toggle is driven by AutomationId; its runtime name is localized
         // ("Collapse sidebar" / "بستن نوار کنار") and must not be the selector.
-        var toggle = FindById("SidebarToggleButton").AsButton();
-        toggle.Invoke();
-        AssertLabelEventually(visible: false);
-        toggle.Invoke();
-        AssertLabelEventually(visible: true);
+        // TextBlock labels nested inside buttons do not surface in the UIA
+        // control view, so the observable is the nav button width: the sidebar
+        // is 228 DIP expanded and 76 DIP collapsed.
+        var initialWidth = FindById("TodayNavButton").BoundingRectangle.Width;
+        FindById("SidebarToggleButton").AsButton().Invoke();
+        WaitForNavWidth(width => width < initialWidth - 20, "collapse");
+        FindById("SidebarToggleButton").AsButton().Invoke();
+        WaitForNavWidth(width => width >= initialWidth - 5, "re-expand");
     }
 
-    private void AssertLabelEventually(bool visible)
+    private void WaitForNavWidth(Func<double, bool> condition, string state)
     {
         for (var attempt = 0; attempt < 10; attempt++)
         {
             Thread.Sleep(300);
-            var label = FindByIdOrNull("TodayNavLabel");
-            if (visible == (label is not null)) return;
+            if (condition(FindById("TodayNavButton").BoundingRectangle.Width)) return;
         }
 
-        Assert.Fail($"TodayNavLabel did not become {(visible ? "visible" : "hidden")} after toggling the sidebar.");
+        Assert.Fail($"The sidebar did not {state} after toggling.");
     }
 
     [Fact]
