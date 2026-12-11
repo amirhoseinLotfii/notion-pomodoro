@@ -10,9 +10,12 @@ using System.Windows.Documents;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Microsoft.Win32;
 using NotionPomodoro.Application.Abstractions;
+using NotionPomodoro.Application.UseCases.Sync;
 using NotionPomodoro.Domain.Timer;
 using NotionPomodoro.Infrastructure.OAuth;
+using NotionPomodoro.Infrastructure.Storage;
 using NotionPomodoro.Application.UseCases.Workspace;
 using NotionPomodoro.Presentation.Navigation;
 using NotionPomodoro.Presentation.ViewModels;
@@ -26,6 +29,8 @@ public partial class MainWindow : Window
     private readonly INotionWorkspaceClientFactory _notionClientFactory;
     private readonly INotionWorkspaceProvisioner _workspaceProvisioner;
     private readonly WorkspacePageViewModel _workspacePageViewModel;
+    private readonly ISyncQueue _syncQueue;
+    private readonly IAssignmentCache _assignmentCache;
     private readonly SemaphoreSlim _workspaceSetupLock = new(1, 1);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly MonotonicCountdown _countdown;
@@ -58,7 +63,9 @@ public partial class MainWindow : Window
         TimeProvider timeProvider,
         INotionWorkspaceClientFactory notionClientFactory,
         INotionWorkspaceProvisioner workspaceProvisioner,
-        WorkspacePageViewModel workspacePageViewModel)
+        WorkspacePageViewModel workspacePageViewModel,
+        ISyncQueue? syncQueue = null,
+        IAssignmentCache? assignmentCache = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(tokenProtector);
@@ -71,6 +78,12 @@ public partial class MainWindow : Window
         _notionClientFactory = notionClientFactory;
         _workspaceProvisioner = workspaceProvisioner;
         _workspacePageViewModel = workspacePageViewModel;
+        _syncQueue = syncQueue ?? new EncryptedSyncQueue(tokenProtector as IDataProtector
+            ?? throw new InvalidOperationException("The sync queue requires a data protector."),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + Path.DirectorySeparatorChar + "NotionPomodoro");
+        _assignmentCache = assignmentCache ?? new EncryptedAssignmentCache(tokenProtector as IDataProtector
+            ?? throw new InvalidOperationException("The assignment cache requires a data protector."),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + Path.DirectorySeparatorChar + "NotionPomodoro");
         _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
         _settings = _store.Load();
@@ -123,12 +136,50 @@ public partial class MainWindow : Window
             RefreshDurationSummary();
             RefreshConnectionBadge();
             UpdateSelectedDateLabel();
+            await FlushSyncQueueAsync();
             await PromptRecoveryDecisionAsync();
             await NavigateToAsync(_current is null ? ShellRoute.Today : ShellRoute.Timer);
         };
         Closing += OnClosing;
+        SystemEvents.PowerModeChanged += OnPowerModeChanged;
         RestoreState();
         UpdateDisplay();
+    }
+
+    private void OnPowerModeChanged(object? sender, PowerModeChangedEventArgs eventArgs)
+    {
+        if (eventArgs.Mode == PowerModes.Suspend)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (_current is null || _current.IsPaused) return;
+                try
+                {
+                    _remainingSeconds = _countdown.Pause();
+                    _current.RemainingSeconds = _remainingSeconds;
+                    _current.PausedSeconds += 0;
+                    _current.PausedAt = DateTimeOffset.Now;
+                    _current.IsPaused = true;
+                    _current.EndAt = null;
+                    _timer.Stop();
+                    SaveState();
+                    UpdateDisplay();
+                }
+                catch { }
+            });
+        }
+        else if (eventArgs.Mode == PowerModes.Resume)
+        {
+            Dispatcher.Invoke(async () =>
+            {
+                if (_current is not null && _remainingSeconds > 0)
+                {
+                    _needsRecoveryDecision = true;
+                    await PromptRecoveryDecisionAsync();
+                }
+                await FlushSyncQueueAsync();
+            });
+        }
     }
 
     private INotionWorkspaceClient GetClient()
@@ -439,6 +490,7 @@ public partial class MainWindow : Window
             _assignmentsLoaded = true;
             TaskPicker.ItemsSource = assignments;
             TaskPicker.SelectedIndex = assignments.Count > 0 ? 0 : -1;
+            SaveAssignmentCacheSnapshot(assignments);
             RefreshConnectionBadge();
             StatusText.Text = assignments.Count == 0
                 ? T("main.noassignments", SelectedDateLabel.Text, T(NotionClient.NormalizeDataMode(_settings.DataMode) == "Live" ? "main.mode.live" : "main.mode.test"))
@@ -449,9 +501,49 @@ public partial class MainWindow : Window
             _notionConnectionVerified = false;
             _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
             RefreshConnectionBadge();
-            ShowError(error);
+            if (TryShowCachedAssignments())
+            {
+                SetStatus(T("main.cachedassignments"), isError: true);
+            }
+            else
+            {
+                ShowError(error);
+            }
         }
         finally { SetBusy(false); }
+    }
+
+    private void SaveAssignmentCacheSnapshot(List<TaskAssignment> assignments)
+    {
+        if (_settings.NotionWorkspaceManifest is null) return;
+        try
+        {
+            _assignmentCache.Save(new AssignmentCacheSnapshot
+            {
+                WorkspaceId = _settings.NotionWorkspaceId ?? "",
+                GoogleSubject = _settings.GoogleSubject ?? "",
+                DataMode = NotionClient.NormalizeDataMode(_settings.DataMode),
+                CachedForDate = _selectedDate.Date,
+                CachedAt = DateTimeOffset.Now,
+                Assignments = assignments
+            });
+        }
+        catch { }
+    }
+
+    private bool TryShowCachedAssignments()
+    {
+        try
+        {
+            var snapshot = _assignmentCache.Load(_settings.GoogleSubject ?? "", _settings.NotionWorkspaceId ?? "");
+            if (snapshot is null || snapshot.Assignments.Count == 0) return false;
+            if (snapshot.CachedForDate != _selectedDate.Date) return false;
+            if (NotionClient.NormalizeDataMode(snapshot.DataMode) != NotionClient.NormalizeDataMode(_settings.DataMode)) return false;
+            TaskPicker.ItemsSource = snapshot.Assignments;
+            TaskPicker.SelectedIndex = snapshot.Assignments.Count > 0 ? 0 : -1;
+            return true;
+        }
+        catch { return false; }
     }
 
     private async Task StartPeriodAsync(string type)
@@ -582,6 +674,11 @@ public partial class MainWindow : Window
                 _notionConnectionVerified = false;
                 _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
                 RefreshConnectionBadge();
+            }
+            if (_current is not null && _current.SessionId is { Length: > 0 } && !error.Message.Contains("select a task", StringComparison.OrdinalIgnoreCase))
+            {
+                var pendingActiveMinutes = Math.Round(Math.Max(0, _current.GoalMinutes * 60 - Math.Max(0, _remainingSeconds)) / 60d, 2);
+                EnqueueReconciliationItem(SyncEntityType.SessionFinish, _current, pendingActiveMinutes, now);
             }
             if (_current is null) UpdateDisplay();
             ShowError(error);
@@ -791,9 +888,71 @@ public partial class MainWindow : Window
             MessageBoxImage.Question,
             MessageBoxResult.No);
         if (decision == MessageBoxResult.Yes)
+        {
             TogglePause();
+            return Task.CompletedTask;
+        }
 
+        SyncSessionInterruptedAfterDecline();
         return Task.CompletedTask;
+    }
+
+    private void SyncSessionInterruptedAfterDecline()
+    {
+        var state = _current;
+        if (state is null || string.IsNullOrWhiteSpace(state.SessionId) || state.SessionId.StartsWith("queued:", StringComparison.Ordinal)) return;
+        var activeSeconds = Math.Max(0, state.GoalMinutes * 60 - Math.Max(0, _remainingSeconds));
+        var activeMinutes = Math.Round(activeSeconds / 60d, 2);
+        var ended = DateTimeOffset.Now;
+        Dispatcher.Invoke(async () =>
+        {
+            try
+            {
+                if (!_settings.HasReadyNotionWorkspace) throw new InvalidOperationException("workspace-not-ready");
+                await GetClient().MarkSessionInterruptedAsync(state, activeMinutes, ended, CancellationToken.None);
+                SaveState();
+                SetStatus(T("main.interruptedsynced"));
+            }
+            catch (Exception)
+            {
+                EnqueueReconciliationItem(SyncEntityType.AssignmentInterrupted, state, activeMinutes, ended);
+                SetStatus(T("main.interruptedqueued"), isError: true);
+            }
+        });
+    }
+
+    private void EnqueueReconciliationItem(SyncEntityType entityType, TimerState state, double activeMinutes, DateTimeOffset ended)
+    {
+        try
+        {
+            _syncQueue.Enqueue(new SyncQueueItem
+            {
+                EntityType = entityType,
+                WorkspaceId = _settings.NotionWorkspaceId ?? "",
+                DataMode = NotionClient.NormalizeDataMode(state.DataMode),
+                EntityId = state.SessionId,
+                RelatedEntityId = state.AllocationId,
+                Voided = false,
+                ActiveMinutes = activeMinutes,
+                OccurredAt = ended,
+                CreatedAt = DateTimeOffset.Now
+            });
+        }
+        catch { }
+    }
+
+    private async Task FlushSyncQueueAsync()
+    {
+        if (!_settings.HasReadyNotionWorkspace || _syncQueue.Count == 0) return;
+        try
+        {
+            INotionWorkspaceClient client;
+            try { client = GetClient(); }
+            catch { return; }
+            var report = await new FlushSyncQueueUseCase().ExecuteAsync(client, _syncQueue, _settings.NotionWorkspaceId ?? "", CancellationToken.None);
+            if (report.Confirmed > 0) SetStatus(T("main.syncqueueflushed", report.Confirmed));
+        }
+        catch { }
     }
 
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs eventArgs)

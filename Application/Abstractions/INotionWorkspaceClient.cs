@@ -44,6 +44,14 @@ public interface INotionWorkspaceClient : IDisposable
         DateTimeOffset ended,
         CancellationToken cancellationToken = default);
 
+    Task UpdateAllocationMinutesAsync(string allocationId, double minutes, CancellationToken cancellationToken = default);
+
+    Task MarkSessionInterruptedAsync(
+        TimerState state,
+        double activeMinutes,
+        DateTimeOffset ended,
+        CancellationToken cancellationToken = default);
+
     Task<bool> FinishSessionAndVerifyAsync(
         TimerState state,
         bool voided,

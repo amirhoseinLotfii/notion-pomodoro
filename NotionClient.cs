@@ -274,6 +274,19 @@ public sealed class NotionClient : INotionWorkspaceClient
         using var response = await SendAsync(HttpMethod.Patch, $"pages/{state.SessionId}", new { properties }, cancellationToken);
     }
 
+    public async Task MarkSessionInterruptedAsync(TimerState state, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default)
+    {
+        var properties = new Dictionary<string, object?>
+        {
+            ["Status"] = Select("Interrupted"),
+            ["Ended At"] = Date(ended),
+            ["Active minutes"] = Number(activeMinutes)
+        };
+        using var response = await SendAsync(HttpMethod.Patch, $"pages/{state.SessionId}", new { properties }, cancellationToken);
+        if (GetSelect(response.RootElement.GetProperty("properties"), "Status") != "Interrupted")
+            throw new InvalidOperationException("Notion did not confirm the interrupted session status.");
+    }
+
     public async Task UpdateAllocationMinutesAsync(string allocationId, double minutes, CancellationToken cancellationToken = default)
     {
         using var response = await SendAsync(HttpMethod.Patch, $"pages/{allocationId}", new { properties = new Dictionary<string, object?> { ["Minutes"] = Number(minutes) } }, cancellationToken);

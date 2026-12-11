@@ -331,7 +331,7 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         NotionWorkspaceManifest.Sessions => new("Sessions", Properties(
             ("Name", Title()),
             ("Session Type", Select(("Pomodoro Focus", "blue"), ("Pomodoro Break", "green"))),
-            ("Status", Select(("Running", "yellow"), ("Completed", "green"), ("Voided", "red"))),
+            ("Status", Select(("Running", "yellow"), ("Completed", "green"), ("Voided", "red"), ("Interrupted", "orange"))),
             ("Data Mode", Select(("Test", "yellow"), ("Live", "green"))),
             ("isTest", Checkbox()),
             ("Started At", Date()),
