@@ -212,6 +212,30 @@ public sealed class NotionClientResiliencyTests
     }
 
     [Fact]
+    public async Task RateLimitOnReadQuery_WithoutRetryAfterHeader_StillRetriesOnce()
+    {
+        var handler = new FakeHttpHandler((_, _, _) => EmptyQuery());
+        handler.Enqueue(FakeHttp.Json("""{"message":"rate limited"}""", HttpStatusCode.TooManyRequests));
+        using var client = CreateClient(handler);
+        var sessions = await client.GetRecentSessionsAsync("Test", 10);
+        Assert.Empty(sessions);
+        Assert.Equal(2, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task NonJsonErrorBody_StillSurfacesStatusCode()
+    {
+        var handler = new FakeHttpHandler((_, _, _) => new HttpResponseMessage(HttpStatusCode.BadGateway)
+        {
+            Content = new StringContent("<html>bad gateway</html>", System.Text.Encoding.UTF8, "text/html")
+        });
+        using var client = CreateClient(handler);
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetRecentSessionsAsync("Test", 10));
+        Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
+        Assert.Contains("502", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ClientRequiresReadyManifest()
     {
         var http = new HttpClient(new FakeHttpHandler((_, _, _) => EmptyQuery()))
