@@ -40,10 +40,6 @@ public sealed class UiSmokeTests : IDisposable
         return path;
     }
 
-    private AutomationElement Find(string automationId) =>
-        _window.FindFirstDescendant(_cf.ByName(automationId))
-            ?? throw new InvalidOperationException($"Element '{automationId}' was not found.");
-
     private AutomationElement FindById(string automationId) =>
         _window.FindFirstDescendant(_cf.ByAutomationId(automationId))
             ?? throw new InvalidOperationException($"Element with AutomationId '{automationId}' was not found.");
@@ -151,7 +147,7 @@ public sealed class UiSmokeTests : IDisposable
     public void Timer_WithoutAssignments_StartFocusButtonIsDisabled()
     {
         Navigate("TimerNavButton");
-        var startFocus = _window.FindFirstDescendant(_cf.ByName("Start focus"));
+        var startFocus = FindByIdOrNull("StartFocus");
         if (startFocus is null) return;
         Assert.False(startFocus.AsButton().IsEnabled);
     }
