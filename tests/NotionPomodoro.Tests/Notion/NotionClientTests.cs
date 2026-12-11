@@ -340,6 +340,44 @@ public sealed class NotionClientResiliencyTests
     }
 
     [Fact]
+    public async Task LiveSessionWrite_KeepsDataModeAndIsTestInAgreement()
+    {
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json("""{"id":"session-live"}"""));
+        using var client = CreateClient(handler);
+        await client.CreateSessionAsync("Focus · live", "Pomodoro Focus", 25, DateTimeOffset.Now, "Live");
+        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        var properties = body.RootElement.GetProperty("properties");
+        Assert.Equal("Live", properties.GetProperty("Data Mode").GetProperty("select").GetProperty("name").GetString());
+        Assert.False(properties.GetProperty("isTest").GetProperty("checkbox").GetBoolean());
+    }
+
+    [Fact]
+    public async Task InterruptedSessionWrite_UsesInterruptedStatusAndReadbackConfirms()
+    {
+        var state = State();
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(
+            """{"properties":{"Status":{"select":{"name":"Interrupted"}}}}"""));
+        using var client = CreateClient(handler);
+        await client.MarkSessionInterruptedAsync(state, 12, new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero));
+        using var body = JsonDocument.Parse(handler.Requests[0].Body);
+        var properties = body.RootElement.GetProperty("properties");
+        Assert.Equal("Interrupted", properties.GetProperty("Status").GetProperty("select").GetProperty("name").GetString());
+        Assert.Equal(12, properties.GetProperty("Active minutes").GetProperty("number").GetDouble());
+        Assert.Equal(1, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task InterruptedSessionWrite_FailsWhenReadbackMismatches()
+    {
+        var state = State();
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(
+            """{"properties":{"Status":{"select":{"name":"Completed"}}}}"""));
+        using var client = CreateClient(handler);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            client.MarkSessionInterruptedAsync(state, 12, DateTimeOffset.Now));
+    }
+
+    [Fact]
     public async Task BreakAllocation_DoesNotInheritAssignmentOrProject()
     {
         var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json("""{"id":"alloc-1"}"""));
