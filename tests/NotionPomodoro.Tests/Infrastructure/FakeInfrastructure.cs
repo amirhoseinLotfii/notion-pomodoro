@@ -39,7 +39,7 @@ public sealed class FakeDataProtector : NotionPomodoro.Application.Abstractions.
     {
         ArgumentNullException.ThrowIfNull(plaintext);
         if (FailOnProtect) throw new System.ComponentModel.Win32Exception(13, "simulated DPAPI failure");
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes($"protected:{purpose}:{WrongUserPrefix}{plaintext}"));
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{WrongUserPrefix}protected:{purpose}:{plaintext}"));
     }
 
     public string Unprotect(string protectedData, string purpose)
@@ -47,23 +47,24 @@ public sealed class FakeDataProtector : NotionPomodoro.Application.Abstractions.
         ArgumentNullException.ThrowIfNull(protectedData);
         if (FailOnUnprotect) throw new System.ComponentModel.Win32Exception(13, "simulated DPAPI failure");
         var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(protectedData));
-        var prefix = $"protected:{purpose}:";
+        var prefix = $"{WrongUserPrefix}protected:{purpose}:";
         if (!decoded.StartsWith(prefix, StringComparison.Ordinal))
             throw new System.ComponentModel.Win32Exception(13, "simulated wrong-purpose decrypt");
         return decoded[prefix.Length..];
     }
 
     public string ProtectToken(string token) =>
-        Convert.ToBase64String(Encoding.UTF8.GetBytes($"token:{WrongUserPrefix}{token}"));
+        Convert.ToBase64String(Encoding.UTF8.GetBytes($"{WrongUserPrefix}token:{token}"));
 
     public string UnprotectToken(string? protectedToken)
     {
         if (string.IsNullOrWhiteSpace(protectedToken)) return "";
         if (FailOnUnprotect) throw new System.ComponentModel.Win32Exception(13, "simulated DPAPI failure");
         var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(protectedToken));
-        if (!decoded.StartsWith("token:", StringComparison.Ordinal))
+        var prefix = $"{WrongUserPrefix}token:";
+        if (!decoded.StartsWith(prefix, StringComparison.Ordinal))
             throw new System.ComponentModel.Win32Exception(13, "simulated wrong-user decrypt");
-        return decoded["token:".Length..];
+        return decoded[prefix.Length..];
     }
 }
 

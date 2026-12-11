@@ -33,7 +33,8 @@ public sealed class ProtectedListFile<T>
         try
         {
             var contents = File.ReadAllText(_path);
-            if (!LooksLikeEnvelope(contents)) return default;
+            if (!LooksLikeEnvelope(contents))
+                throw new InvalidDataException("The local data file is corrupt or has an unsupported format.");
             var envelope = JsonSerializer.Deserialize<ProtectedStorageEnvelope>(contents)
                 ?? throw new InvalidDataException("The protected storage envelope is empty.");
             ValidateEnvelope(envelope);
@@ -142,6 +143,7 @@ public sealed class ProtectedListFile<T>
 
     private static bool IsStorageFailure(Exception exception) =>
         exception is IOException
+        or InvalidDataException
         or UnauthorizedAccessException
         or SecurityException
         or JsonException

@@ -153,6 +153,7 @@ public sealed class SettingsStore : ISettingsStore
 
     private static bool IsStorageFailure(Exception exception) =>
         exception is IOException
+        or InvalidDataException
         or UnauthorizedAccessException
         or SecurityException
         or JsonException
