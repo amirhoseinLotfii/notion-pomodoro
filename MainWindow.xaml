@@ -30,7 +30,7 @@
                         <Image Source="pack://application:,,,/Assets/NotionPomodoro.png" Width="34" Height="34" Stretch="Uniform" />
                     </Border>
                     <StackPanel x:Name="ShellBrandCopy" Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Uid="shell.brand" Text="Notion Pomodoro" FontWeight="Bold" Foreground="#17243A" />
+                        <TextBlock Uid="shell.brand" Text="Notion Pomodoro" FontWeight="Bold" Foreground="#17243A" TextWrapping="Wrap" />
                         <TextBlock Uid="shell.tagline" Text="Focus at your pace" FontSize="11" Foreground="#718096" Margin="0,2,0,0" />
                     </StackPanel>
                     <Button x:Name="SidebarToggleButton" Grid.Column="2" Width="36" MinWidth="36" Height="42" Padding="7" Margin="5,0,0,0" Style="{StaticResource ShellNavigationButton}" ToolTip="Collapse sidebar" AutomationProperties.Name="Collapse sidebar">
