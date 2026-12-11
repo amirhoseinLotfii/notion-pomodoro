@@ -37,6 +37,25 @@ public sealed class TextClippingTests
             "and the shell.brand TextBlock has no TextWrapping/TextTrimming+ToolTip guard (observed as 'Notion Pomodc' clipping).");
     }
 
+    [Fact]
+    public void SettingsSubtitleText_DoesNotClipAt125PercentScaling()
+    {
+        var xaml = ReadXaml("SettingsWindow.xaml");
+        var subtitle = RequireElement(xaml, "settings.subtitle");
+
+        var availableDip = SettingsSubtitleAvailableWidthDip(xaml);
+        var textWidthDipAtScale = MeasureTextDipAtScale(
+            text: Literal(subtitle, "Text"),
+            fontSizeDip: OptionalNumber(subtitle, "FontSize") ?? 14,
+            bold: HasAttribute(subtitle, "FontWeight", "Bold"));
+
+        Assert.True(
+            textWidthDipAtScale <= availableDip || HasClippingGuard(subtitle, "settings.subtitle"),
+            $"Settings subtitle measures {textWidthDipAtScale:F1} DIP at 125% text scaling " +
+            $"but the header row grants only {availableDip:F1} DIP next to the Language picker, " +
+            "and the settings.subtitle TextBlock has no TextWrapping/TextTrimming+ToolTip guard.");
+    }
+
     // --- helpers ---------------------------------------------------------
 
     private static string ReadXaml(string fileName)

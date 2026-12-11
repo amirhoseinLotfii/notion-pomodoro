@@ -12,7 +12,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Uid="settings.heading" Text="Settings" FontSize="23" FontWeight="Bold" Foreground="#17243A" />
-                <TextBlock Uid="settings.subtitle" Text="Choose a language, set timer lengths, and manage Notion." Margin="0,5,0,0" Foreground="#718096" />
+                <TextBlock Uid="settings.subtitle" Text="Choose a language, set timer lengths, and manage Notion." Margin="0,5,0,0" Foreground="#718096" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,3,0,0">
                 <TextBlock Uid="settings.language" Text="Language" FontWeight="SemiBold" Foreground="#718096" VerticalAlignment="Center" Margin="0,0,8,0" />
