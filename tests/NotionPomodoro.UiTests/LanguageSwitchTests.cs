@@ -173,7 +173,7 @@ public sealed class LanguageSwitchTests : IDisposable
             Thread.Sleep(150);
         }
 
-        Assert.True(false, failureMessage);
+        Assert.Fail(failureMessage);
     }
 
     public void Dispose()
