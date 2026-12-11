@@ -2,18 +2,23 @@
   "schemaVersion": "notion-schema.v1",
   "status": "DRAFT",
   "requiresOwnerApproval": true,
-  "note": "بازسازی صریح از اسناد ۱۹ و ۲۲ پس از گم‌شدن Product Discovery/notion-schema-inventory.json. هیچ مقداری خارج از این اسناد به‌عنوان fact ثبت نشده است.",
-  "generatedFrom": [
-    "PROJECT_HANDOFF/19_NOTION_PROVISIONING_AND_SYNC.md",
-    "PROJECT_HANDOFF/22_SCHEMA_VIEW_CHECKLIST.md",
-    "PROJECT_HANDOFF/08_DATABASE_API_INTEGRATIONS.md"
+  "sourceTagLegend": [
+    "EXPORT",
+    "DOC19",
+    "DOC22",
+    "ADDITIVE",
+    "ASSUMPTION",
+    "PENDING_EXPORT"
   ],
+  "exportSnapshot": {
+    "path": "schema/source/notion-export-current.md",
+    "status": "PENDING",
+    "note": "فایل export در بازآوری سندباکس گم شد؛ محتوای EXPORT-tagged تا دریافت دوباره فایل تأیید نهایی نیست."
+  },
   "counts": {
     "dataSources": 29,
     "views": 82,
     "relations": 99,
-    "factRelations": 6,
-    "assumptionRelations": 93,
     "viewTypes": {
       "table": 62,
       "calendar": 4,
@@ -23,30 +28,86 @@
     },
     "viewsWithFilter": 44,
     "viewsWithSort": 17,
-    "autoIncrementIdProperties": 15
+    "autoIncrementIdProperties": 15,
+    "provisionedDataSources": 4,
+    "provisionedViews": 4,
+    "provisionedRelations": 4,
+    "pendingExportDataSources": 24,
+    "excludedDataSources": 1
+  },
+  "excludedSources": [
+    {
+      "name": "My meetings",
+      "source": "EXPORT",
+      "exportVerified": false,
+      "rule": "داده شخصی مالک؛ برنامه هرگز نمی‌خواند/نمی‌نویسد/نمی‌شمارد (تصمیم ۹)."
+    },
+    {
+      "name": "Math Scratchpad Staging QA — Synthetic Data",
+      "source": "EXPORT",
+      "exportVerified": false,
+      "rule": "دادهٔ آزمون اپ دیگر؛ خارج از هدف ۲۹؛ هرگز نوشته نمی‌شود (تصمیم ۹)."
+    }
+  ],
+  "sessionsStatusOptions": [
+    {
+      "name": "Running",
+      "source": "EXPORT",
+      "exportVerified": false
+    },
+    {
+      "name": "Completed",
+      "source": "EXPORT",
+      "exportVerified": false
+    },
+    {
+      "name": "Voided",
+      "source": "EXPORT",
+      "exportVerified": false
+    },
+    {
+      "name": "Interrupted",
+      "color": "orange",
+      "source": "ADDITIVE",
+      "rule": "R-10 همگام‌سازی جلسهٔ قطع‌شده؛ رنگ تا تطبیق با legend export موقت است (ASSUMPTION)."
+    }
+  ],
+  "dataModeCanonical": {
+    "canonical": "Data Mode (Test/Live)",
+    "derived": "isTest = (Data Mode == Test)",
+    "source": "ADDITIVE",
+    "rule": "تصمیم ۳ — Data Mode مرجع است؛ isTest برای سازگاری مشتق و همیشه همراه نوشته می‌شود."
   },
   "autoIncrementId": {
-    "displayName": "Record ID",
     "count": 15,
-    "status": "ASSUMPTION",
-    "reason": "سند ۱۹ وجود ۱۵ property با نوع نمایشی auto_increment_id و نام Record ID را تأیید می‌کند، اما توزیع آن‌ها بین منابع، مقدار prefix هر کدام و نوع رسمی نهایی (unique_id) در inventory ازدست‌رفته بود."
+    "displayName": "Record ID",
+    "source": "PENDING_EXPORT",
+    "status": "not provisioned",
+    "note": "نگاشت به unique_id و prefix هر کدام در export نیست."
   },
   "sources": [
     {
       "name": "⏱️ Sessions",
-      "propertyCount": 25,
-      "relationCount": 2,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 25,
+        "relationCount": 2,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 25,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -55,29 +116,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "✍️ Math Attempts",
-      "propertyCount": 19,
-      "relationCount": 2,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 19,
+        "relationCount": 2,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 19,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -86,29 +157,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "📝 Assessments",
-      "propertyCount": 13,
-      "relationCount": 2,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 13,
+        "relationCount": 2,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 13,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -117,29 +198,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "🧠 Skills",
-      "propertyCount": 19,
-      "relationCount": 2,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 19,
+        "relationCount": 2,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 19,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -148,29 +239,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Assessments",
-      "propertyCount": 31,
-      "relationCount": 6,
-      "viewCount": 9,
+      "doc19Target": {
+        "propertyCount": 31,
+        "relationCount": 6,
+        "viewCount": 9,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 31,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 6,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -179,10 +280,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -190,10 +294,13 @@
           "reportedType": "calendar",
           "filterCount": 2,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -201,10 +308,13 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -212,10 +322,13 @@
           "reportedType": "table",
           "filterCount": 3,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -223,10 +336,13 @@
           "reportedType": "table",
           "filterCount": 3,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -234,10 +350,13 @@
           "reportedType": "table",
           "filterCount": 5,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -245,10 +364,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -256,10 +378,13 @@
           "reportedType": "table",
           "filterCount": 3,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -267,29 +392,39 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Concepts",
-      "propertyCount": 18,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 18,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 18,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -298,29 +433,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Daily Reports",
-      "propertyCount": 19,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 19,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 19,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -329,29 +474,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Events",
-      "propertyCount": 26,
-      "relationCount": 8,
-      "viewCount": 2,
+      "doc19Target": {
+        "propertyCount": 26,
+        "relationCount": 8,
+        "viewCount": 2,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 26,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 8,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -360,10 +515,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -371,29 +529,39 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Goals",
-      "propertyCount": 16,
-      "relationCount": 5,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 16,
+        "relationCount": 5,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 16,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 5,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -402,29 +570,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Habit Log",
-      "propertyCount": 9,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 9,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 9,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -433,29 +611,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Habits",
-      "propertyCount": 9,
-      "relationCount": 2,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 9,
+        "relationCount": 2,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 9,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -464,29 +652,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Key Results",
-      "propertyCount": 8,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 8,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 8,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -495,29 +693,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Math Attempts",
-      "propertyCount": 64,
-      "relationCount": 5,
-      "viewCount": 5,
+      "doc19Target": {
+        "propertyCount": 64,
+        "relationCount": 5,
+        "viewCount": 5,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 64,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 5,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -526,10 +734,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -537,15 +748,17 @@
           "reportedType": "form_editor",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           },
           "officialTypeMapping": {
-            "status": "ASSUMPTION",
-            "targetOfficialType": "form",
-            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+            "source": "PENDING_EXPORT",
+            "targetOfficialType": "form"
           }
         },
         {
@@ -553,10 +766,13 @@
           "reportedType": "table",
           "filterCount": 3,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -564,10 +780,13 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -575,29 +794,39 @@
           "reportedType": "chart",
           "filterCount": 3,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Math Exercises",
-      "propertyCount": 17,
-      "relationCount": 4,
-      "viewCount": 3,
+      "doc19Target": {
+        "propertyCount": 17,
+        "relationCount": 4,
+        "viewCount": 3,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 17,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 4,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -606,10 +835,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -617,15 +849,17 @@
           "reportedType": "form_editor",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           },
           "officialTypeMapping": {
-            "status": "ASSUMPTION",
-            "targetOfficialType": "form",
-            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+            "source": "PENDING_EXPORT",
+            "targetOfficialType": "form"
           }
         },
         {
@@ -633,29 +867,39 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Mistake Types",
-      "propertyCount": 5,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 5,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 5,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -664,29 +908,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Mistakes",
-      "propertyCount": 17,
-      "relationCount": 2,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 17,
+        "relationCount": 2,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 17,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -695,54 +949,80 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "My meetings",
-      "propertyCount": 3,
-      "relationCount": 0,
-      "viewCount": 1,
-      "properties": {
-        "status": "ASSUMPTION",
-        "count": 3,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      "doc19Target": {
+        "propertyCount": 3,
+        "relationCount": 0,
+        "viewCount": 1,
+        "source": "DOC19"
       },
-      "relations": [],
+      "exportCurrent": null,
+      "status": "EXCLUDED",
+      "provision": false,
+      "properties": {
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
+      },
+      "relations": [
+        {
+          "count": 0,
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
+        }
+      ],
       "views": [
         {
           "name": "Table",
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Plans",
-      "propertyCount": 9,
-      "relationCount": 3,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 9,
+        "relationCount": 3,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 9,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 3,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -751,29 +1031,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Projects",
-      "propertyCount": 31,
-      "relationCount": 8,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 31,
+        "relationCount": 8,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 31,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 8,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -782,29 +1072,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Resources",
-      "propertyCount": 18,
-      "relationCount": 4,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 18,
+        "relationCount": 4,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 18,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 4,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -813,50 +1113,62 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Session Allocations",
-      "propertyCount": 15,
-      "relationCount": 4,
-      "viewCount": 4,
+      "doc19Target": {
+        "propertyCount": 15,
+        "relationCount": 4,
+        "viewCount": 4,
+        "source": "DOC19"
+      },
+      "exportCurrent": {
+        "propertyCount": 9,
+        "source": "EXPORT",
+        "exportVerified": false,
+        "note": "شمار فعلی property از پیام مالک؛ فایل export در سندباکس بازآوری نشده."
+      },
+      "status": "PROVISIONED",
+      "provision": true,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 15,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "awaiting-export-reconciliation",
+        "note": "نام/نوع/گزینه‌های دقیق از export گرفته می‌شود؛ تفاوت با هدف سند ۱۹ به‌صورت افزایشی (ADDITIVE) تصمیم‌گیری می‌شود."
       },
       "relations": [
         {
           "property": "Session",
           "target": "Sessions",
           "syncedProperty": "Allocations",
-          "status": "FACT",
-          "evidence": "doc 08 + existing app-core-v1 provisioner"
+          "targetStatus": "EXPORT",
+          "source": "PENDING_EXPORT",
+          "note": "نام دقیق property و دوطرفه‌بودن از export تأیید می‌شود؛ فعلاً مطابق پیاده‌سازی app-core-v1 (سند ۰۸)."
         },
         {
           "property": "Task Assignment",
           "target": "Task Assignments",
           "syncedProperty": "Pomodoro Allocations",
-          "status": "FACT",
-          "evidence": "doc 08 + existing app-core-v1 provisioner"
+          "targetStatus": "EXPORT",
+          "source": "PENDING_EXPORT",
+          "note": "نام دقیق property و دوطرفه‌بودن از export تأیید می‌شود؛ فعلاً مطابق پیاده‌سازی app-core-v1 (سند ۰۸)."
         },
         {
           "property": "Project",
           "target": "Projects",
           "syncedProperty": "Pomodoro Allocations",
-          "status": "FACT",
-          "evidence": "doc 08 + existing app-core-v1 provisioner"
-        },
-        {
-          "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "targetStatus": "PENDING_EXPORT",
+          "source": "PENDING_EXPORT",
+          "note": "نام دقیق property و دوطرفه‌بودن از export تأیید می‌شود؛ فعلاً مطابق پیاده‌سازی app-core-v1 (سند ۰۸)."
         }
       ],
       "views": [
@@ -865,10 +1177,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": true,
           "mapsToDefaultView": true,
+          "status": "PROVISIONED",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -876,10 +1191,13 @@
           "reportedType": "chart",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -887,10 +1205,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -898,343 +1219,37 @@
           "reportedType": "table",
           "filterCount": 3,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Sessions",
-      "propertyCount": 65,
-      "relationCount": 7,
-      "viewCount": 19,
-      "properties": {
-        "status": "ASSUMPTION",
-        "count": 65,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      "doc19Target": {
+        "propertyCount": 65,
+        "relationCount": 7,
+        "viewCount": 19,
+        "source": "DOC19"
       },
-      "relations": [
-        {
-          "count": 7,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
-        }
-      ],
-      "views": [
-        {
-          "name": "Default view",
-          "reportedType": "table",
-          "filterCount": 0,
-          "sortCount": 0,
-          "mapsToDefaultView": true,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Quick Capture · Session",
-          "reportedType": "form_editor",
-          "filterCount": 0,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          },
-          "officialTypeMapping": {
-            "status": "ASSUMPTION",
-            "targetOfficialType": "form",
-            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
-          }
-        },
-        {
-          "name": "TEST · Expected 90-75-15",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Session Planner · Calendar",
-          "reportedType": "calendar",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Test Baseline Sessions",
-          "reportedType": "table",
-          "filterCount": 1,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Test Validation OK",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Test Actual 90",
-          "reportedType": "table",
-          "filterCount": 1,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "QA 90-75-15 PASS",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "QA 90-75-15 FAIL",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "QA · Invalid Time",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "QA · Missing End",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "QA · Missing Start",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "QA · Overallocated",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "By Week",
-          "reportedType": "table",
-          "filterCount": 0,
-          "sortCount": 1,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "❌ Needs fix",
-          "reportedType": "table",
-          "filterCount": 3,
-          "sortCount": 1,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Live only",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 1,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "📊 Daily minutes",
-          "reportedType": "chart",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "📈 Anxiety trend",
-          "reportedType": "chart",
-          "filterCount": 3,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Today · Tehran",
-          "reportedType": "table",
-          "filterCount": 3,
-          "sortCount": 1,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Skills",
-      "propertyCount": 27,
-      "relationCount": 8,
-      "viewCount": 6,
-      "properties": {
-        "status": "ASSUMPTION",
-        "count": 27,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      "exportCurrent": {
+        "propertyCount": 14,
+        "source": "EXPORT",
+        "exportVerified": false,
+        "note": "شمار فعلی property از پیام مالک؛ فایل export در سندباکس بازآوری نشده."
       },
-      "relations": [
-        {
-          "count": 8,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
-        }
-      ],
-      "views": [
-        {
-          "name": "Default view",
-          "reportedType": "table",
-          "filterCount": 0,
-          "sortCount": 0,
-          "mapsToDefaultView": true,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Reviews Today",
-          "reportedType": "table",
-          "filterCount": 0,
-          "sortCount": 1,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Math Progress by State",
-          "reportedType": "chart",
-          "filterCount": 1,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "Math Skills Board (State)",
-          "reportedType": "board",
-          "filterCount": 1,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "🧠 Mastery board",
-          "reportedType": "board",
-          "filterCount": 2,
-          "sortCount": 0,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        },
-        {
-          "name": "⏰ Reviews due today",
-          "reportedType": "table",
-          "filterCount": 2,
-          "sortCount": 1,
-          "mapsToDefaultView": false,
-          "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
-          }
-        }
-      ]
-    },
-    {
-      "name": "Stats",
-      "propertyCount": 10,
-      "relationCount": 0,
-      "viewCount": 1,
+      "status": "PROVISIONED",
+      "provision": true,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 10,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "awaiting-export-reconciliation",
+        "note": "نام/نوع/گزینه‌های دقیق از export گرفته می‌شود؛ تفاوت با هدف سند ۱۹ به‌صورت افزایشی (ADDITIVE) تصمیم‌گیری می‌شود."
       },
       "relations": [],
       "views": [
@@ -1243,29 +1258,447 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": true,
           "mapsToDefaultView": true,
+          "status": "PROVISIONED",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Quick Capture · Session",
+          "reportedType": "form_editor",
+          "filterCount": 0,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          },
+          "officialTypeMapping": {
+            "source": "PENDING_EXPORT",
+            "targetOfficialType": "form"
+          }
+        },
+        {
+          "name": "TEST · Expected 90-75-15",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Session Planner · Calendar",
+          "reportedType": "calendar",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Test Baseline Sessions",
+          "reportedType": "table",
+          "filterCount": 1,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Test Validation OK",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Test Actual 90",
+          "reportedType": "table",
+          "filterCount": 1,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "QA 90-75-15 PASS",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "QA 90-75-15 FAIL",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "QA · Invalid Time",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "QA · Missing End",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "QA · Missing Start",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "QA · Overallocated",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "By Week",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "❌ Needs fix",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Live only",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "📊 Daily minutes",
+          "reportedType": "chart",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "📈 Anxiety trend",
+          "reportedType": "chart",
+          "filterCount": 3,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Today · Tehran",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Skills",
+      "doc19Target": {
+        "propertyCount": 27,
+        "relationCount": 8,
+        "viewCount": 6,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
+      "properties": {
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
+      },
+      "relations": [
+        {
+          "count": 8,
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Reviews Today",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Math Progress by State",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "Math Skills Board (State)",
+          "reportedType": "board",
+          "filterCount": 1,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "🧠 Mastery board",
+          "reportedType": "board",
+          "filterCount": 2,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        },
+        {
+          "name": "⏰ Reviews due today",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "doc19Target": {
+        "propertyCount": 10,
+        "relationCount": 0,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
+      "properties": {
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
+      },
+      "relations": [
+        {
+          "count": 0,
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
+          "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
+          "config": {
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Status Log",
-      "propertyCount": 7,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 7,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 7,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -1274,29 +1707,39 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Strategies",
-      "propertyCount": 7,
-      "relationCount": 1,
-      "viewCount": 1,
+      "doc19Target": {
+        "propertyCount": 7,
+        "relationCount": 1,
+        "viewCount": 1,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 7,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 1,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -1305,43 +1748,54 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Task Assignments",
-      "propertyCount": 34,
-      "relationCount": 8,
-      "viewCount": 7,
+      "doc19Target": {
+        "propertyCount": 34,
+        "relationCount": 8,
+        "viewCount": 7,
+        "source": "DOC19"
+      },
+      "exportCurrent": {
+        "propertyCount": 9,
+        "source": "EXPORT",
+        "exportVerified": false,
+        "note": "شمار فعلی property از پیام مالک؛ فایل export در سندباکس بازآوری نشده."
+      },
+      "status": "PROVISIONED",
+      "provision": true,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 34,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "awaiting-export-reconciliation",
+        "note": "نام/نوع/گزینه‌های دقیق از export گرفته می‌شود؛ تفاوت با هدف سند ۱۹ به‌صورت افزایشی (ADDITIVE) تصمیم‌گیری می‌شود."
       },
       "relations": [
         {
           "property": "Task",
           "target": "Tasks",
           "syncedProperty": "Task Assignments",
-          "status": "FACT",
-          "evidence": "doc 08 + existing app-core-v1 provisioner"
+          "targetStatus": "EXPORT",
+          "source": "PENDING_EXPORT",
+          "note": "نام دقیق property و دوطرفه‌بودن از export تأیید می‌شود؛ فعلاً مطابق پیاده‌سازی app-core-v1 (سند ۰۸)."
         },
         {
           "property": "Project",
           "target": "Projects",
           "syncedProperty": "Task Assignments",
-          "status": "FACT",
-          "evidence": "doc 08 + existing app-core-v1 provisioner"
-        },
-        {
-          "count": 6,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "targetStatus": "PENDING_EXPORT",
+          "source": "PENDING_EXPORT",
+          "note": "نام دقیق property و دوطرفه‌بودن از export تأیید می‌شود؛ فعلاً مطابق پیاده‌سازی app-core-v1 (سند ۰۸)."
         }
       ],
       "views": [
@@ -1350,10 +1804,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": true,
           "mapsToDefaultView": true,
+          "status": "PROVISIONED",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1361,10 +1818,13 @@
           "reportedType": "calendar",
           "filterCount": 2,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1372,10 +1832,13 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1383,10 +1846,13 @@
           "reportedType": "calendar",
           "filterCount": 2,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1394,10 +1860,13 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1405,10 +1874,13 @@
           "reportedType": "table",
           "filterCount": 2,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1416,36 +1888,46 @@
           "reportedType": "table",
           "filterCount": 4,
           "sortCount": 1,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
     },
     {
       "name": "Tasks",
-      "propertyCount": 29,
-      "relationCount": 8,
-      "viewCount": 2,
+      "doc19Target": {
+        "propertyCount": 29,
+        "relationCount": 8,
+        "viewCount": 2,
+        "source": "DOC19"
+      },
+      "exportCurrent": {
+        "propertyCount": 5,
+        "source": "EXPORT",
+        "exportVerified": false,
+        "note": "شمار فعلی property از پیام مالک؛ فایل export در سندباکس بازآوری نشده."
+      },
+      "status": "PROVISIONED",
+      "provision": true,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 29,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "awaiting-export-reconciliation",
+        "note": "نام/نوع/گزینه‌های دقیق از export گرفته می‌شود؛ تفاوت با هدف سند ۱۹ به‌صورت افزایشی (ADDITIVE) تصمیم‌گیری می‌شود."
       },
       "relations": [
         {
           "property": "Subtasks",
           "target": "Tasks",
           "syncedProperty": "Parent Task",
-          "status": "FACT",
-          "evidence": "doc 08 main chain + existing app-core-v1 provisioner"
-        },
-        {
-          "count": 7,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "targetStatus": "EXPORT",
+          "source": "PENDING_EXPORT",
+          "note": "نام دقیق property و دوطرفه‌بودن از export تأیید می‌شود؛ فعلاً مطابق پیاده‌سازی app-core-v1 (سند ۰۸)."
         }
       ],
       "views": [
@@ -1454,10 +1936,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": true,
           "mapsToDefaultView": true,
+          "status": "PROVISIONED",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1465,34 +1950,43 @@
           "reportedType": "form_editor",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           },
           "officialTypeMapping": {
-            "status": "ASSUMPTION",
-            "targetOfficialType": "form",
-            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+            "source": "PENDING_EXPORT",
+            "targetOfficialType": "form"
           }
         }
       ]
     },
     {
       "name": "Weekly Reviews",
-      "propertyCount": 21,
-      "relationCount": 2,
-      "viewCount": 6,
+      "doc19Target": {
+        "propertyCount": 21,
+        "relationCount": 2,
+        "viewCount": 6,
+        "source": "DOC19"
+      },
+      "exportCurrent": null,
+      "status": "PENDING_EXPORT",
+      "provision": false,
       "properties": {
-        "status": "ASSUMPTION",
-        "count": 21,
-        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+        "source": "PENDING_EXPORT",
+        "status": "not provisioned",
+        "note": "خارج از شش منبع export؛ تا دریافت export کامل provisioning نمی‌شود."
       },
       "relations": [
         {
           "count": 2,
-          "status": "ASSUMPTION",
-          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+          "source": "PENDING_EXPORT",
+          "status": "not provisioned",
+          "note": "جز ۲۳+۱ منبع خارج از export"
         }
       ],
       "views": [
@@ -1501,10 +1995,13 @@
           "reportedType": "table",
           "filterCount": 0,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": true,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1512,10 +2009,13 @@
           "reportedType": "chart",
           "filterCount": 1,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1523,10 +2023,13 @@
           "reportedType": "chart",
           "filterCount": 1,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1534,10 +2037,13 @@
           "reportedType": "chart",
           "filterCount": 1,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1545,10 +2051,13 @@
           "reportedType": "chart",
           "filterCount": 1,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         },
         {
@@ -1556,10 +2065,13 @@
           "reportedType": "chart",
           "filterCount": 1,
           "sortCount": 0,
+          "source": "DOC22",
+          "provision": false,
           "mapsToDefaultView": false,
+          "status": "PENDING_EXPORT",
           "config": {
-            "status": "ASSUMPTION",
-            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+            "source": "PENDING_EXPORT",
+            "note": "filter/sort/layout در دسترس نیست؛ ساخته نمی‌شود."
           }
         }
       ]
@@ -1567,29 +2079,14 @@
   ],
   "globalAssumptions": [
     {
-      "id": "view-api-endpoint",
-      "status": "ASSUMPTION",
-      "reason": "نقطهٔ پایان و بدنهٔ دقیق Create a view (سند ۱۹) در برابر API واقعی آزمایش نشده است."
+      "id": "view-create-endpoint-body",
+      "source": "ASSUMPTION",
+      "reason": "بدنه endpoint ساخت view فقط با fake API آزمون شده؛ با API واقعی تأیید نشده."
     },
     {
-      "id": "formula-bodies",
-      "status": "ASSUMPTION",
-      "reason": "متن فرمول‌ها در inventory نبود؛ به‌جز دو فرمول هستهٔ موجود در app-core-v1 هیچ فرمولی تعریف نشده."
-    },
-    {
-      "id": "rollup-configs",
-      "status": "ASSUMPTION",
-      "reason": "هیچ پیکربندی rollup در اسناد باقی‌مانده ثبت نشده است."
-    },
-    {
-      "id": "select-options",
-      "status": "ASSUMPTION",
-      "reason": "گزینه‌های select/multi-select فقط برای هستهٔ app-core-v1 شناخته‌شده‌اند."
-    },
-    {
-      "id": "dual-property-names",
-      "status": "ASSUMPTION",
-      "reason": "نام property مقابل (synced) برای روابط غیر از ۶ رابطهٔ fact نامشخص است."
+      "id": "interrupted-color",
+      "source": "ASSUMPTION",
+      "reason": "رنگ نارنجی برای Interrupted تا زمان تطبیق با legend رنگ export موقت است."
     }
   ]
 }
