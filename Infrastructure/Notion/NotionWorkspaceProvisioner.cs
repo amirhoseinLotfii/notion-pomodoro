@@ -379,6 +379,332 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
 
     public void Dispose() => _http.Dispose();
 
+    public async Task ProvisionFromSchemaAsync(
+        string token,
+        NotionSchemaDefinition schema,
+        NotionSchemaManifest manifest,
+        Action<NotionSchemaManifest> saveCheckpoint,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(token);
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentNullException.ThrowIfNull(saveCheckpoint);
+        ValidateSchema(schema);
+        ValidateSchemaManifest(manifest);
+        if (manifest.IsReady)
+        {
+            await VerifyFromSchemaAsync(token, schema, manifest, cancellationToken);
+            return;
+        }
+        if (manifest.SchemaVersion.Length > 0 &&
+            !string.Equals(manifest.SchemaVersion, schema.SchemaVersion, StringComparison.Ordinal))
+            throw new InvalidOperationException("The saved workspace manifest was built from a different schema draft version.");
+
+        if (string.IsNullOrWhiteSpace(manifest.ProvisioningId))
+        {
+            manifest.ProvisioningId = Guid.NewGuid().ToString("N");
+            manifest.SchemaVersion = schema.SchemaVersion;
+            saveCheckpoint(manifest.Copy());
+        }
+
+        if (!string.IsNullOrWhiteSpace(manifest.PendingSourceName))
+        {
+            var recoveredSource = await FindPendingSchemaSourceAsync(token, schema, manifest, manifest.PendingSourceName, cancellationToken);
+            if (recoveredSource is null)
+                throw new InvalidOperationException($"A database creation for '{manifest.PendingSourceName}' may have completed in Notion, but it could not be confirmed. Setup paused to avoid creating a duplicate.");
+            RecordSource(manifest, manifest.PendingSourceName, recoveredSource.Value.DatabaseId, recoveredSource.Value.DataSourceId);
+            manifest.PendingSourceName = null;
+            saveCheckpoint(manifest.Copy());
+        }
+
+        foreach (var source in schema.Sources)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (manifest.SourceIds.ContainsKey(source.Name)) continue;
+            manifest.PendingSourceName = source.Name;
+            saveCheckpoint(manifest.Copy());
+            var created = await CreateSchemaSourceAsync(token, schema, manifest, source.Name, cancellationToken);
+            RecordSource(manifest, source.Name, created.DatabaseId, created.DataSourceId);
+            manifest.PendingSourceName = null;
+            saveCheckpoint(manifest.Copy());
+        }
+
+        foreach (var (source, relation) in schema.Sources.SelectMany(s =>
+            s.Relations.Where(relation => relation.IsFact).Select(relation => (s, relation))))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await EnsureSchemaRelationAsync(token, schema, manifest, source.Name, relation, saveCheckpoint, cancellationToken);
+        }
+
+        foreach (var source in schema.Sources)
+        {
+            foreach (var view in source.Views)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await EnsureSchemaViewAsync(token, schema, manifest, source.Name, view, saveCheckpoint, cancellationToken);
+            }
+        }
+
+        await VerifyFromSchemaAsync(token, schema, manifest, cancellationToken);
+        manifest.IsReady = true;
+        saveCheckpoint(manifest.Copy());
+    }
+
+    private static void RecordSource(NotionSchemaManifest manifest, string name, string databaseId, string dataSourceId)
+    {
+        manifest.DatabaseIds[name] = databaseId;
+        manifest.SourceIds[name] = dataSourceId;
+    }
+
+    private static void ValidateSchema(NotionSchemaDefinition schema)
+    {
+        if (schema.DataSourceCount != 29 || schema.ViewCount != 82 || schema.RelationCount != 99)
+            throw new InvalidOperationException("The schema draft must define 29 data sources, 82 views and 99 relations; the target may never shrink.");
+        if (schema.Sources.Sum(source => source.Views.Count) != schema.ViewCount ||
+            schema.Sources.Sum(source => source.RelationCount) != schema.RelationCount)
+            throw new InvalidOperationException("The schema draft counts do not match its per-source entries.");
+    }
+
+    private static void ValidateSchemaManifest(NotionSchemaManifest manifest)
+    {
+        if (string.IsNullOrWhiteSpace(manifest.GoogleSubject) || string.IsNullOrWhiteSpace(manifest.WorkspaceId))
+            throw new InvalidOperationException("Google account and Notion workspace identity are required before workspace setup.");
+    }
+
+    private async Task<(string DatabaseId, string DataSourceId)> CreateSchemaSourceAsync(
+        string token,
+        NotionSchemaDefinition schema,
+        NotionSchemaManifest manifest,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var body = new Dictionary<string, object?>
+        {
+            ["parent"] = new { type = "workspace", workspace = true },
+            ["title"] = new[] { new { type = "text", text = new { content = name } } },
+            ["description"] = new[] { new { type = "text", text = new { content = SchemaMarkerFor(schema, manifest, name) } } },
+            ["is_inline"] = false,
+            ["initial_data_source"] = new { properties = Properties(("Name", Title())) }
+        };
+
+        using var response = await SendAsync(token, HttpMethod.Post, "databases", body, cancellationToken);
+        var root = response.RootElement;
+        var databaseId = RequiredId(root, "id");
+        var dataSources = root.GetProperty("data_sources");
+        if (dataSources.ValueKind != JsonValueKind.Array || dataSources.GetArrayLength() == 0)
+            throw new InvalidOperationException("Notion created a database without returning its data source ID.");
+        return (databaseId, RequiredId(dataSources[0], "id"));
+    }
+
+    private async Task<(string DatabaseId, string DataSourceId)?> FindPendingSchemaSourceAsync(
+        string token,
+        NotionSchemaDefinition schema,
+        NotionSchemaManifest manifest,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var marker = SchemaMarkerFor(schema, manifest, name);
+        JsonElement? match = null;
+        string? cursor = null;
+        while (true)
+        {
+            var body = new Dictionary<string, object?>
+            {
+                ["query"] = name,
+                ["filter"] = new { property = "object", value = "data_source" },
+                ["page_size"] = 100
+            };
+            if (cursor is not null) body["start_cursor"] = cursor;
+            using var search = await SendAsync(token, HttpMethod.Post, "search", body, cancellationToken);
+            foreach (var item in search.RootElement.GetProperty("results").EnumerateArray())
+            {
+                if (item.TryGetProperty("object", out var objectType) && objectType.GetString() == "data_source" &&
+                    string.Equals(ReadRichText(item, "title"), name, StringComparison.Ordinal) &&
+                    ReadRichText(item, "description").Contains(marker, StringComparison.Ordinal))
+                {
+                    if (match is not null) throw new InvalidOperationException("More than one Notion data source has this setup marker. Setup paused to prevent choosing the wrong database.");
+                    match = item.Clone();
+                }
+            }
+            if (!search.RootElement.TryGetProperty("has_more", out var hasMore) || hasMore.ValueKind != JsonValueKind.True) break;
+            if (!search.RootElement.TryGetProperty("next_cursor", out var nextCursor) || nextCursor.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(nextCursor.GetString()))
+                throw new InvalidOperationException("Notion returned an incomplete recovery search. Setup paused to avoid creating a duplicate.");
+            cursor = nextCursor.GetString();
+        }
+        if (match is null) return null;
+
+        var dataSourceId = RequiredId(match.Value, "id");
+        if (!match.Value.TryGetProperty("parent", out var parent) ||
+            !parent.TryGetProperty("database_id", out var parentDatabaseId) || parentDatabaseId.ValueKind != JsonValueKind.String)
+            throw new InvalidOperationException("Notion did not return the parent database for the recovered data source.");
+        return (parentDatabaseId.GetString()!, dataSourceId);
+    }
+
+    private async Task EnsureSchemaRelationAsync(
+        string token,
+        NotionSchemaDefinition schema,
+        NotionSchemaManifest manifest,
+        string sourceName,
+        SchemaRelation relation,
+        Action<NotionSchemaManifest> saveCheckpoint,
+        CancellationToken cancellationToken)
+    {
+        var relationKey = $"{sourceName}.{relation.Property}->{relation.Target}";
+        var sourceId = manifest.SourceIds[sourceName];
+        var targetId = manifest.SourceIds[relation.Target];
+        using var current = await SendAsync(token, HttpMethod.Get, $"data_sources/{sourceId}", null, cancellationToken);
+        var properties = current.RootElement.GetProperty("properties");
+        if (properties.TryGetProperty(relation.Property, out var existing))
+        {
+            if (!RelationTargets(existing, targetId))
+                throw new InvalidOperationException($"The Notion property '{relation.Property}' already exists with a different type or target. Setup stopped without overwriting it.");
+            if (string.Equals(manifest.PendingRelationKey, relationKey, StringComparison.Ordinal))
+            {
+                manifest.PendingRelationKey = null;
+                saveCheckpoint(manifest.Copy());
+            }
+            return;
+        }
+
+        manifest.PendingRelationKey = relationKey;
+        saveCheckpoint(manifest.Copy());
+        var relationProperty = new Dictionary<string, object?>
+        {
+            ["relation"] = new
+            {
+                data_source_id = targetId,
+                type = "dual_property",
+                dual_property = new { synced_property_name = relation.SyncedProperty }
+            }
+        };
+        var update = new { properties = new Dictionary<string, object?> { [relation.Property] = relationProperty } };
+        using (await SendAsync(token, HttpMethod.Patch, $"data_sources/{sourceId}", update, cancellationToken)) { }
+
+        using var confirmed = await SendAsync(token, HttpMethod.Get, $"data_sources/{sourceId}", null, cancellationToken);
+        if (!confirmed.RootElement.GetProperty("properties").TryGetProperty(relation.Property, out var saved) ||
+            !RelationTargets(saved, targetId))
+            throw new InvalidOperationException($"Notion did not confirm the '{relation.Property}' relation target.");
+        manifest.PendingRelationKey = null;
+        saveCheckpoint(manifest.Copy());
+    }
+
+    private async Task EnsureSchemaViewAsync(
+        string token,
+        NotionSchemaDefinition schema,
+        NotionSchemaManifest manifest,
+        string sourceName,
+        SchemaView view,
+        Action<NotionSchemaManifest> saveCheckpoint,
+        CancellationToken cancellationToken)
+    {
+        var viewKey = NotionSchemaManifest.ViewKey(sourceName, view.Name);
+        var sourceId = manifest.SourceIds[sourceName];
+        if (manifest.ViewIds.ContainsKey(viewKey)) return;
+
+        if (view.MapsToDefaultView)
+        {
+            var views = await ListViewsAsync(token, sourceId, cancellationToken);
+            var defaultView = views.Cast<JsonElement?>().FirstOrDefault(item => TypeOf(item!.Value) == "table");
+            if (defaultView is null)
+                throw new InvalidOperationException($"Notion did not return a default table view for '{sourceName}' to map '{view.Name}' onto.");
+            manifest.ViewIds[viewKey] = RequiredId(defaultView.Value, "id");
+            saveCheckpoint(manifest.Copy());
+            return;
+        }
+
+        if (string.Equals(manifest.PendingViewKey, viewKey, StringComparison.Ordinal))
+        {
+            var pending = (await ListViewsAsync(token, sourceId, cancellationToken))
+                .Where(item => string.Equals(ReadRichText(item, "name"), view.Name, StringComparison.Ordinal))
+                .Cast<JsonElement?>()
+                .ToList();
+            if (pending.Count > 1)
+                throw new InvalidOperationException($"More than one Notion view named '{view.Name}' exists on '{sourceName}'. Setup paused to avoid a duplicate view.");
+            if (pending.Count == 1)
+            {
+                manifest.ViewIds[viewKey] = RequiredId(pending[0]!.Value, "id");
+                manifest.PendingViewKey = null;
+                saveCheckpoint(manifest.Copy());
+                return;
+            }
+            manifest.PendingViewKey = null;
+            saveCheckpoint(manifest.Copy());
+        }
+
+        var expectedType = view.OfficialType ?? view.ReportedType;
+        manifest.PendingViewKey = viewKey;
+        saveCheckpoint(manifest.Copy());
+        var createBody = new Dictionary<string, object?> { ["name"] = view.Name, ["type"] = expectedType };
+        using (await SendAsync(token, HttpMethod.Post, $"data_sources/{sourceId}/views", createBody, cancellationToken)) { }
+
+        var confirmedViews = (await ListViewsAsync(token, sourceId, cancellationToken))
+            .Where(item => string.Equals(ReadRichText(item, "name"), view.Name, StringComparison.Ordinal) &&
+                string.Equals(TypeOf(item), expectedType, StringComparison.Ordinal))
+            .ToList();
+        if (confirmedViews.Count != 1)
+            throw new InvalidOperationException($"Notion did not confirm the '{view.Name}' view on '{sourceName}'.");
+        manifest.ViewIds[viewKey] = RequiredId(confirmedViews[0], "id");
+        manifest.PendingViewKey = null;
+        saveCheckpoint(manifest.Copy());
+    }
+
+    private async Task<List<JsonElement>> ListViewsAsync(string token, string sourceId, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(token, HttpMethod.Get, $"data_sources/{sourceId}/views", null, cancellationToken);
+        var results = response.RootElement.GetProperty("results");
+        if (results.ValueKind != JsonValueKind.Array) return [];
+        return results.EnumerateArray().Select(item => item.Clone()).ToList();
+    }
+
+    private static string? TypeOf(JsonElement view) =>
+        view.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;
+
+    private async Task VerifyFromSchemaAsync(
+        string token,
+        NotionSchemaDefinition schema,
+        NotionSchemaManifest manifest,
+        CancellationToken cancellationToken)
+    {
+        if (manifest.SourceIds.Count != schema.DataSourceCount || manifest.ViewIds.Count != schema.ViewCount)
+            throw new InvalidOperationException("The workspace manifest does not yet record every schema data source and view.");
+
+        foreach (var source in schema.Sources)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!manifest.SourceIds.TryGetValue(source.Name, out var sourceId) || string.IsNullOrWhiteSpace(sourceId))
+                throw new InvalidOperationException($"The Notion workspace is missing the '{source.Name}' data source.");
+            using var current = await SendAsync(token, HttpMethod.Get, $"data_sources/{sourceId}", null, cancellationToken);
+            var properties = current.RootElement.GetProperty("properties");
+            foreach (var relation in source.Relations.Where(item => item.IsFact))
+            {
+                if (!properties.TryGetProperty(relation.Property, out var actual) ||
+                    !RelationTargets(actual, manifest.SourceIds[relation.Target]))
+                    throw new InvalidOperationException($"Notion did not confirm the '{relation.Property}' relation on '{source.Name}'.");
+            }
+
+            var views = await ListViewsAsync(token, sourceId, cancellationToken);
+            foreach (var view in source.Views)
+            {
+                var viewKey = NotionSchemaManifest.ViewKey(source.Name, view.Name);
+                if (!manifest.ViewIds.TryGetValue(viewKey, out var viewId) || string.IsNullOrWhiteSpace(viewId))
+                    throw new InvalidOperationException($"The workspace manifest is missing the '{view.Name}' view on '{source.Name}'.");
+                var recorded = views.Where(item =>
+                    string.Equals(RequiredId(item, "id"), viewId, StringComparison.Ordinal))
+                    .Cast<JsonElement?>()
+                    .FirstOrDefault();
+                if (recorded is null)
+                    throw new InvalidOperationException($"Notion did not confirm the '{view.Name}' view on '{source.Name}'.");
+                var expectedType = view.OfficialType ?? view.ReportedType;
+                if (!string.Equals(TypeOf(recorded.Value), expectedType, StringComparison.Ordinal))
+                    throw new InvalidOperationException($"The '{view.Name}' view on '{source.Name}' has an unexpected type.");
+            }
+        }
+    }
+
+    private static string SchemaMarkerFor(NotionSchemaDefinition schema, NotionSchemaManifest manifest, string name) =>
+        $"{SchemaMarker}; schema={schema.SchemaVersion}; setup={manifest.ProvisioningId}; source={name}";
+
     internal sealed record DatabaseSpec(
         string Title,
         Dictionary<string, object?> Properties,

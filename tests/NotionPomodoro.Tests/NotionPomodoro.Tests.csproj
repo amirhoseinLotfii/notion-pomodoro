@@ -15,4 +15,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\NotionPomodoro.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\schema\notion-schema.v1.json" CopyToOutputDirectory="PreserveNewest" Link="schema\notion-schema.v1.json" />
+  </ItemGroup>
 </Project>

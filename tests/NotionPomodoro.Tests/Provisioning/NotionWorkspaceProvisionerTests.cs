@@ -277,23 +277,35 @@ public sealed class FakeNotionApi : HttpMessageHandler
     private string _owner;
     private int _nextId;
     private bool _droppedCreateResponse;
+    private bool _droppedViewCreateResponse;
     private readonly Dictionary<string, string> _databases = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _databaseParent = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _descriptions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<string, (string Name, string Type)>> _views = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _defaultViewIds = new(StringComparer.Ordinal);
 
     public FakeNotionApi(string owner) => _owner = owner;
 
     public string Owner => _owner;
     public bool DropFirstCreateResponse { get; set; }
+    public bool DropFirstViewResponse { get; set; }
     public bool DuplicateMarkerMatch { get; set; }
     public int DatabaseCreates { get; private set; }
     public int RelationUpdates { get; private set; }
+    public int ViewCreates { get; private set; }
+    public IReadOnlyDictionary<string, string> DefaultViewIds => _defaultViewIds;
     public List<(HttpMethod Method, string Path, string Body)> Requests { get; } = [];
     public List<System.Text.Json.JsonElement> DatabaseCreateBodies { get; } = [];
     public List<System.Text.Json.JsonElement> SearchBodies { get; } = [];
     public Dictionary<string, Dictionary<string, object?>> Schemas { get; } = new(StringComparer.Ordinal);
 
     public void SwitchOwner(string owner) => _owner = owner;
+
+    public void SimulateExtraView(string sourceId, string name, string type)
+    {
+        if (!_views.TryGetValue(sourceId, out var views)) return;
+        views[$"view-{_owner}-{++_nextId}-extra"] = (name, type);
+    }
 
     public static object Property(string name, string type) => new Dictionary<string, object?>
     {
@@ -326,6 +338,10 @@ public sealed class FakeNotionApi : HttpMessageHandler
             return CreateDatabase(body);
         if (request.Method == HttpMethod.Get && path.Contains("/databases/", StringComparison.Ordinal))
             return RetrieveDatabase(path);
+        if (path.Contains("/data_sources/", StringComparison.Ordinal) && path.EndsWith("/views", StringComparison.Ordinal) && request.Method == HttpMethod.Post)
+            return CreateView(path, body);
+        if (path.Contains("/data_sources/", StringComparison.Ordinal) && path.EndsWith("/views", StringComparison.Ordinal) && request.Method == HttpMethod.Get)
+            return ListViews(path);
         if (path.Contains("/data_sources/", StringComparison.Ordinal) && request.Method == HttpMethod.Get)
             return RetrieveDataSource(path);
         if (path.Contains("/data_sources/", StringComparison.Ordinal) && request.Method == HttpMethod.Patch)
@@ -363,6 +379,10 @@ public sealed class FakeNotionApi : HttpMessageHandler
         _databases[dataSourceId] = title;
         _databaseParent[dataSourceId] = databaseId;
         _descriptions[dataSourceId] = description;
+        var defaultViewId = $"view-{_owner}-{_nextId}-default";
+        _views[dataSourceId] = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+            { [defaultViewId] = ("Default view", "table") };
+        _defaultViewIds[dataSourceId] = defaultViewId;
         DatabaseCreates++;
         if (DropFirstCreateResponse && !_droppedCreateResponse)
         {
@@ -379,6 +399,33 @@ public sealed class FakeNotionApi : HttpMessageHandler
         var dataSource = _databaseParent.FirstOrDefault(pair => pair.Value == databaseId);
         if (dataSource.Key is null) return Json("{}", HttpStatusCode.NotFound);
         return Json($$"""{"id":"{{databaseId}}","data_sources":[{"id":"{{dataSource.Key}}"}]}""");
+    }
+
+    private HttpResponseMessage CreateView(string path, string body)
+    {
+        var sourceId = path["/data_sources/".Length..^"/views".Length];
+        if (!_views.TryGetValue(sourceId, out var views)) return Json("{}", HttpStatusCode.NotFound);
+        using var parsed = System.Text.Json.JsonDocument.Parse(body);
+        var name = parsed.RootElement.GetProperty("name").GetString()!;
+        var type = parsed.RootElement.GetProperty("type").GetString()!;
+        var viewId = $"view-{_owner}-{++_nextId}";
+        views[viewId] = (name, type);
+        ViewCreates++;
+        if (DropFirstViewResponse && !_droppedViewCreateResponse)
+        {
+            _droppedViewCreateResponse = true;
+            return Json("""{"message":"simulated lost view create response"}""", HttpStatusCode.ServiceUnavailable);
+        }
+
+        return Json($$"""{"id":"{{viewId}}","name":"{{name}}","type":"{{type}}"}""");
+    }
+
+    private HttpResponseMessage ListViews(string path)
+    {
+        var sourceId = path["/data_sources/".Length..^"/views".Length];
+        if (!_views.TryGetValue(sourceId, out var views)) return Json("{}", HttpStatusCode.NotFound);
+        var results = views.Select(pair => new { id = pair.Key, name = pair.Value.Name, type = pair.Value.Type }).ToList();
+        return Json(System.Text.Json.JsonSerializer.Serialize(new { results, has_more = false }));
     }
 
     private HttpResponseMessage RetrieveDataSource(string path)
