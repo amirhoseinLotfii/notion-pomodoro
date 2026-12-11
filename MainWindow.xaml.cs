@@ -396,13 +396,13 @@ public partial class MainWindow : Window
     private void SetNavigationButtonState(Button button, bool selected, string localizationKey)
     {
         button.Background = selected
-            ? new SolidColorBrush(Color.FromRgb(231, 237, 255))
+            ? ResourceBrush("NavSelectedBackgroundBrush", Color.FromRgb(231, 237, 255))
             : Brushes.Transparent;
         button.Foreground = selected
-            ? new SolidColorBrush(Color.FromRgb(48, 78, 180))
-            : new SolidColorBrush(Color.FromRgb(52, 68, 94));
+            ? ResourceBrush("NavSelectedForegroundBrush", Color.FromRgb(48, 78, 180))
+            : ResourceBrush("NavForegroundBrush", Color.FromRgb(52, 68, 94));
         button.BorderBrush = selected
-            ? new SolidColorBrush(Color.FromRgb(66, 99, 235))
+            ? ResourceBrush("Blue", Color.FromRgb(66, 99, 235))
             : Brushes.Transparent;
         button.BorderThickness = new Thickness(selected ? 1 : 0);
         var accessibleName = T(localizationKey);
@@ -1282,19 +1282,22 @@ public partial class MainWindow : Window
         _settings.Language == "fa" ? ToPersianDigits(_settings.FocusMinutes.ToString()) : _settings.FocusMinutes,
         _settings.Language == "fa" ? ToPersianDigits(_settings.BreakMinutes.ToString()) : _settings.BreakMinutes);
 
+    private static SolidColorBrush ResourceBrush(string key, Color fallback) =>
+        System.Windows.Application.Current?.TryFindResource(key) as SolidColorBrush ?? new SolidColorBrush(fallback);
+
     private void RefreshConnectionBadge()
     {
         var hasToken = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
-        var color = !hasToken
-            ? (Background: Color.FromRgb(255, 244, 219), Foreground: Color.FromRgb(138, 90, 0), Dot: Color.FromRgb(217, 145, 24))
+        var (background, foreground, dot) = !hasToken
+            ? ("BadgeWarningBackgroundBrush", "BadgeWarningForegroundBrush", "BadgeWarningDotBrush")
             : _notionConnectionVerified
-                ? (Background: Color.FromRgb(231, 247, 241), Foreground: Color.FromRgb(38, 123, 100), Dot: Color.FromRgb(53, 168, 137))
+                ? ("BadgeOkBackgroundBrush", "BadgeOkForegroundBrush", "BadgeOkDotBrush")
                 : _notionConnectionFailed
-                    ? (Background: Color.FromRgb(252, 235, 237), Foreground: Color.FromRgb(164, 61, 69), Dot: Color.FromRgb(198, 78, 78))
-                    : (Background: Color.FromRgb(255, 244, 219), Foreground: Color.FromRgb(138, 90, 0), Dot: Color.FromRgb(217, 145, 24));
-        ConnectionBadge.Background = new SolidColorBrush(color.Background);
-        ConnectionDot.Fill = new SolidColorBrush(color.Dot);
-        ConnectionLabel.Foreground = new SolidColorBrush(color.Foreground);
+                    ? ("BadgeErrorBackgroundBrush", "BadgeErrorForegroundBrush", "BadgeErrorDotBrush")
+                    : ("BadgeWarningBackgroundBrush", "BadgeWarningForegroundBrush", "BadgeWarningDotBrush");
+        ConnectionBadge.Background = ResourceBrush(background, Color.FromRgb(255, 244, 219));
+        ConnectionDot.Fill = ResourceBrush(dot, Color.FromRgb(217, 145, 24));
+        ConnectionLabel.Foreground = ResourceBrush(foreground, Color.FromRgb(138, 90, 0));
         ConnectionLabel.Text = !hasToken
             ? T("main.needsconnection")
             : _notionConnectionVerified
@@ -1394,8 +1397,12 @@ public partial class MainWindow : Window
     {
         StatusText.Inlines.Clear();
         StatusText.Text = message;
-        StatusText.Foreground = isError ? new SolidColorBrush(Color.FromRgb(181, 71, 71)) : new SolidColorBrush(Color.FromRgb(113, 128, 150));
-        StatusDot.Fill = isError ? new SolidColorBrush(Color.FromRgb(198, 78, 78)) : new SolidColorBrush(Color.FromRgb(53, 168, 137));
+        StatusText.Foreground = isError
+            ? ResourceBrush("StatusErrorForegroundBrush", Color.FromRgb(181, 71, 71))
+            : ResourceBrush("StatusMutedForegroundBrush", Color.FromRgb(113, 128, 150));
+        StatusDot.Fill = isError
+            ? ResourceBrush("StatusErrorDotBrush", Color.FromRgb(198, 78, 78))
+            : ResourceBrush("StatusOkDotBrush", Color.FromRgb(53, 168, 137));
     }
 
     private void ShowError(Exception error)

@@ -6,13 +6,67 @@
         <SolidColorBrush x:Key="Muted" Color="#718096" />
         <SolidColorBrush x:Key="Line" Color="#E3EAF3" />
         <SolidColorBrush x:Key="Blue" Color="#4263EB" />
+
+        <Color x:Key="NavForeground">#34445E</Color>
+        <SolidColorBrush x:Key="NavForegroundBrush" Color="{StaticResource NavForeground}" />
+        <Color x:Key="NavSurfaceHover">#EEF3FF</Color>
+        <SolidColorBrush x:Key="NavSurfaceHoverBrush" Color="{StaticResource NavSurfaceHover}" />
+        <Color x:Key="NavSelectedBackground">#E7EDFF</Color>
+        <SolidColorBrush x:Key="NavSelectedBackgroundBrush" Color="{StaticResource NavSelectedBackground}" />
+        <Color x:Key="NavSelectedForeground">#304EB4</Color>
+        <SolidColorBrush x:Key="NavSelectedForegroundBrush" Color="{StaticResource NavSelectedForeground}" />
+
+        <Color x:Key="ButtonBackground">#F1F5FA</Color>
+        <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="{StaticResource ButtonBackground}" />
+        <Color x:Key="QuietForeground">#596A82</Color>
+        <SolidColorBrush x:Key="QuietForegroundBrush" Color="{StaticResource QuietForeground}" />
+        <Color x:Key="FieldBackground">#F8FAFD</Color>
+        <SolidColorBrush x:Key="FieldBackgroundBrush" Color="{StaticResource FieldBackground}" />
+        <Color x:Key="ItemTitleForeground">#24344E</Color>
+        <SolidColorBrush x:Key="ItemTitleForegroundBrush" Color="{StaticResource ItemTitleForeground}" />
+        <Color x:Key="ChevronForeground">#687892</Color>
+        <SolidColorBrush x:Key="ChevronForegroundBrush" Color="{StaticResource ChevronForeground}" />
+
+        <Color x:Key="StatusErrorForeground">#B54747</Color>
+        <SolidColorBrush x:Key="StatusErrorForegroundBrush" Color="{StaticResource StatusErrorForeground}" />
+        <Color x:Key="StatusMutedForeground">#718096</Color>
+        <SolidColorBrush x:Key="StatusMutedForegroundBrush" Color="{StaticResource StatusMutedForeground}" />
+        <Color x:Key="StatusOkDot">#35A889</Color>
+        <SolidColorBrush x:Key="StatusOkDotBrush" Color="{StaticResource StatusOkDot}" />
+        <Color x:Key="StatusErrorDot">#C64E4E</Color>
+        <SolidColorBrush x:Key="StatusErrorDotBrush" Color="{StaticResource StatusErrorDot}" />
+
+        <Color x:Key="BadgeWarningBackground">#FFF4DB</Color>
+        <SolidColorBrush x:Key="BadgeWarningBackgroundBrush" Color="{StaticResource BadgeWarningBackground}" />
+        <Color x:Key="BadgeWarningForeground">#8A5A00</Color>
+        <SolidColorBrush x:Key="BadgeWarningForegroundBrush" Color="{StaticResource BadgeWarningForeground}" />
+        <Color x:Key="BadgeWarningDot">#D99118</Color>
+        <SolidColorBrush x:Key="BadgeWarningDotBrush" Color="{StaticResource BadgeWarningDot}" />
+
+        <Color x:Key="BadgeOkBackground">#E7F7F1</Color>
+        <SolidColorBrush x:Key="BadgeOkBackgroundBrush" Color="{StaticResource BadgeOkBackground}" />
+        <Color x:Key="BadgeOkForeground">#267B64</Color>
+        <SolidColorBrush x:Key="BadgeOkForegroundBrush" Color="{StaticResource BadgeOkForeground}" />
+        <Color x:Key="BadgeOkDot">#35A889</Color>
+        <SolidColorBrush x:Key="BadgeOkDotBrush" Color="{StaticResource BadgeOkDot}" />
+
+        <Color x:Key="BadgeErrorBackground">#FCEBED</Color>
+        <SolidColorBrush x:Key="BadgeErrorBackgroundBrush" Color="{StaticResource BadgeErrorBackground}" />
+        <Color x:Key="BadgeErrorForeground">#A43D45</Color>
+        <SolidColorBrush x:Key="BadgeErrorForegroundBrush" Color="{StaticResource BadgeErrorForeground}" />
+        <Color x:Key="BadgeErrorDot">#C64E4E</Color>
+        <SolidColorBrush x:Key="BadgeErrorDotBrush" Color="{StaticResource BadgeErrorDot}" />
+
+        <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="SidebarWidthExpanded">228</system:Double>
+        <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="SidebarWidthCollapsed">76</system:Double>
+
         <Style TargetType="Button">
             <Setter Property="Padding" Value="16,10" />
             <Setter Property="Margin" Value="4" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#34445E" />
-            <Setter Property="Background" Value="#F1F5FA" />
+            <Setter Property="Foreground" Value="{StaticResource NavForegroundBrush}" />
+            <Setter Property="Background" Value="{StaticResource ButtonBackgroundBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
@@ -36,7 +90,7 @@
         </Style>
         <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="#596A82" />
+            <Setter Property="Foreground" Value="{StaticResource QuietForegroundBrush}" />
             <Setter Property="Padding" Value="12,9" />
         </Style>
         <Style x:Key="ShellNavigationButton" TargetType="Button">
@@ -45,7 +99,7 @@
             <Setter Property="MinHeight" Value="42" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#34445E" />
+            <Setter Property="Foreground" Value="{StaticResource NavForegroundBrush}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
@@ -58,7 +112,7 @@
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#EEF3FF" /></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="{StaticResource NavSurfaceHoverBrush}" /></Trigger>
                             <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Opacity" Value="0.78" /></Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
                                 <Setter TargetName="Surface" Property="BorderBrush" Value="{StaticResource Blue}" />
@@ -74,7 +128,7 @@
             <Setter Property="Padding" Value="12,9" />
             <Setter Property="FontSize" Value="15" />
             <Setter Property="Foreground" Value="{StaticResource Ink}" />
-            <Setter Property="Background" Value="#F8FAFD" />
+            <Setter Property="Background" Value="{StaticResource FieldBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -96,7 +150,7 @@
             <Setter Property="Padding" Value="12,9" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{StaticResource Ink}" />
-            <Setter Property="Background" Value="#F8FAFD" />
+            <Setter Property="Background" Value="{StaticResource FieldBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Template">
@@ -122,7 +176,7 @@
             <Setter Property="Padding" Value="12,9" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{StaticResource Ink}" />
-            <Setter Property="Background" Value="#F8FAFD" />
+            <Setter Property="Background" Value="{StaticResource FieldBackgroundBrush}" />
             <Setter Property="BorderBrush" Value="{StaticResource Line}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="MaxDropDownHeight" Value="360" />
@@ -139,8 +193,8 @@
                                         <ContentPresenter />
                                     </Border>
                                     <ControlTemplate.Triggers>
-                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="#EEF3FF" /></Trigger>
-                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="#E7EDFF" /></Trigger>
+                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="{StaticResource NavSurfaceHoverBrush}" /></Trigger>
+                                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemSurface" Property="Background" Value="{StaticResource NavSelectedBackgroundBrush}" /></Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Setter.Value>
@@ -163,7 +217,7 @@
                                         </ToggleButton.Template>
                                     </ToggleButton>
                                     <ContentPresenter Grid.Column="0" Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False" Panel.ZIndex="1" />
-                                    <TextBlock Grid.Column="1" Text="⌄" FontSize="17" Foreground="#687892" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Panel.ZIndex="1" />
+                                    <TextBlock Grid.Column="1" Text="⌄" FontSize="17" Foreground="{StaticResource ChevronForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Panel.ZIndex="1" />
                                 </Grid>
                             </Border>
                             <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" AllowsTransparency="True" Focusable="False" IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" PopupAnimation="Fade">
