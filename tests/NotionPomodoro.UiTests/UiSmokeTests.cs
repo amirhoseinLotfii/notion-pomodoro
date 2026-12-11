@@ -29,7 +29,7 @@ public sealed class UiSmokeTests : IDisposable
 
     private static string ResolveExePath()
     {
-        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", ".."));
         var candidates = new[]
         {
             Path.Combine(repoRoot, "dist", "publish", "NotionPomodoro.exe"),
@@ -44,9 +44,15 @@ public sealed class UiSmokeTests : IDisposable
         _window.FindFirstDescendant(_cf.ByName(automationId))
             ?? throw new InvalidOperationException($"Element '{automationId}' was not found.");
 
+    private AutomationElement FindById(string automationId) =>
+        _window.FindFirstDescendant(_cf.ByAutomationId(automationId))
+            ?? throw new InvalidOperationException($"Element with AutomationId '{automationId}' was not found.");
+
+    // Navigate via stable AutomationIds: nav button runtime names change with selection state
+    // (e.g. "Today, selected"), so lookup by name is unreliable.
     private void Navigate(string automationId)
     {
-        Find(automationId).AsButton().Invoke();
+        FindById(automationId).AsButton().Invoke();
         Thread.Sleep(400);
     }
 
@@ -55,14 +61,16 @@ public sealed class UiSmokeTests : IDisposable
     {
         Assert.NotNull(_window);
         Assert.Contains("Pomodoro", _window.Properties.Name.Value ?? "", StringComparison.OrdinalIgnoreCase);
-        var clock = _window.FindFirstDescendant(_cf.ByName("Clock"));
+        // The clock lives on the Timer route, which starts collapsed (initial route is Today).
+        Navigate("TimerNavButton");
+        var clock = FindById("Clock");
         Assert.NotNull(clock);
     }
 
     [Fact]
     public void Navigation_TodayRoute_ShowsConnectOrDataState()
     {
-        Navigate("Today");
+        Navigate("TodayNavButton");
         var content = _window.FindAllDescendants(_cf.ByControlType(ControlType.Text));
         Assert.NotEmpty(content);
     }
@@ -70,21 +78,21 @@ public sealed class UiSmokeTests : IDisposable
     [Fact]
     public void Navigation_TasksRoute_ShowsConnectOrDataState()
     {
-        Navigate("Tasks");
+        Navigate("TasksNavButton");
         Assert.NotNull(_window.FindFirstDescendant(_cf.ByControlType(ControlType.Button)));
     }
 
     [Fact]
     public void Navigation_HistoryRoute_ShowsState()
     {
-        Navigate("History");
+        Navigate("HistoryNavButton");
         Assert.NotNull(_window.FindFirstDescendant(_cf.ByControlType(ControlType.Text)));
     }
 
     [Fact]
     public void Navigation_SetupRoute_OpensSettingsAction()
     {
-        Navigate("Workspace setup");
+        Navigate("SetupNavButton");
         var actionButton = _window.FindFirstDescendant(_cf.ByControlType(ControlType.Button));
         Assert.NotNull(actionButton);
     }
@@ -92,32 +100,47 @@ public sealed class UiSmokeTests : IDisposable
     [Fact]
     public void Sidebar_CollapseAndExpand_TogglesLabels()
     {
-        var toggle = Find("Collapse sidebar").AsButton();
+        // The toggle is driven by AutomationId; its runtime name is localized
+        // ("Collapse sidebar" / "بستن نوار کنار") and must not be the selector.
+        var toggle = FindById("SidebarToggleButton").AsButton();
         toggle.Invoke();
-        Thread.Sleep(300);
-        var expandToggle = _window.FindFirstDescendant(_cf.ByName("Expand sidebar"));
-        Assert.NotNull(expandToggle);
-        expandToggle.AsButton().Invoke();
-        Thread.Sleep(300);
-        Assert.NotNull(_window.FindFirstDescendant(_cf.ByName("Collapse sidebar")));
+        AssertLabelEventually(visible: false);
+        toggle.Invoke();
+        AssertLabelEventually(visible: true);
+    }
+
+    private void AssertLabelEventually(bool visible)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            Thread.Sleep(300);
+            var label = FindByIdOrNull("TodayNavLabel");
+            if (visible == (label is not null)) return;
+        }
+
+        Assert.Fail($"TodayNavLabel did not become {(visible ? "visible" : "hidden")} after toggling the sidebar.");
     }
 
     [Fact]
     public void Settings_LiveModeToggle_ShowsWarningDialogAndCancelKeepsTestMode()
     {
-        Navigate("Settings");
+        Navigate("ShellSettingsButton");
+        // The shell's Settings entry is a route; the actual settings dialog opens via its action button.
+        FindById("RouteActionButton").AsButton().Invoke();
+        Thread.Sleep(600);
         var settingsWindow = _app.GetAllTopLevelWindows(_automation)
             .FirstOrDefault(w => (w.Properties.Name.Value ?? "").Contains("Settings", StringComparison.OrdinalIgnoreCase))
             ?? _window;
-        var saveButton = settingsWindow.FindAllDescendants(_cf.ByControlType(ControlType.Button))
-            .FirstOrDefault(button => button.Name.Contains("Save", StringComparison.OrdinalIgnoreCase));
+        var saveButton = settingsWindow.FindFirstDescendant(_cf.ByAutomationId("SaveButton"))
+            ?? settingsWindow.FindAllDescendants(_cf.ByControlType(ControlType.Button))
+                .FirstOrDefault(button => button.Name.Contains("Save", StringComparison.OrdinalIgnoreCase));
         Assert.NotNull(saveButton);
     }
 
     [Fact]
     public void Timer_WithoutAssignments_StartFocusButtonIsDisabled()
     {
-        Navigate("Timer");
+        Navigate("TimerNavButton");
         var startFocus = _window.FindFirstDescendant(_cf.ByName("Start focus"));
         if (startFocus is null) return;
         Assert.False(startFocus.AsButton().IsEnabled);
