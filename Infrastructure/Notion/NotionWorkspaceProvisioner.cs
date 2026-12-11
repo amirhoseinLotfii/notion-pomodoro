@@ -317,7 +317,10 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         new(NotionWorkspaceManifest.Allocations, "Project", NotionWorkspaceManifest.Projects, "Pomodoro Allocations")
     ];
 
-    private static DatabaseSpec GetDatabaseSpec(string name) => name switch
+    internal static IReadOnlyList<DatabaseSpec> CoreDatabaseSpecs =>
+        CoreNames.Select(GetDatabaseSpec).ToList();
+
+    internal static DatabaseSpec GetDatabaseSpec(string name) => name switch
     {
         NotionWorkspaceManifest.Projects => new("Projects", Properties(("Name", Title()), ("Archived", Checkbox())), Types(("Name", "title"), ("Archived", "checkbox"))),
         NotionWorkspaceManifest.Tasks => new("Tasks", Properties(("Name", Title()), ("Status", Select(("Not Started", "gray"), ("In Progress", "blue"), ("Done", "green"), ("Cancelled", "red")))), Types(("Name", "title"), ("Status", "select"), ("Subtasks", "relation"))),
@@ -376,7 +379,15 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
 
     public void Dispose() => _http.Dispose();
 
-    private sealed record DatabaseSpec(string Title, Dictionary<string, object?> Properties, Dictionary<string, string> PropertyTypes);
+    internal sealed record DatabaseSpec(
+        string Title,
+        Dictionary<string, object?> Properties,
+        Dictionary<string, string> PropertyTypes,
+        IReadOnlyList<ViewSpec>? views = null)
+    {
+        public IReadOnlyList<ViewSpec> Views { get; } = views ?? [];
+    }
+    internal sealed record ViewSpec(string Name, string Type);
     private sealed record RelationSpec(string Source, string Name, string Target, string SyncedName)
     {
         public string Key => $"{Source}.{Name}->{Target}";
