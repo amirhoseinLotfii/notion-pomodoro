@@ -697,7 +697,8 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
                 throw new InvalidOperationException($"The Notion workspace is missing the '{source.Name}' data source.");
             using var current = await SendAsync(token, HttpMethod.Get, $"data_sources/{sourceId}", null, cancellationToken);
             var properties = current.RootElement.GetProperty("properties");
-            foreach (var relation in source.Relations.Where(item => item.IsFact))
+            foreach (var relation in source.Relations.Where(item => item.IsFact &&
+                schema.Sources.Any(target => target.Name == item.Target && target.Provision)))
             {
                 if (!properties.TryGetProperty(relation.Property, out var actual) ||
                     !RelationTargets(actual, manifest.SourceIds[relation.Target]))
@@ -705,7 +706,7 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
             }
 
             var views = await ListViewsAsync(token, sourceId, cancellationToken);
-            foreach (var view in source.Views)
+            foreach (var view in source.Views.Where(item => item.Provision))
             {
                 var viewKey = NotionSchemaManifest.ViewKey(source.Name, view.Name);
                 if (!manifest.ViewIds.TryGetValue(viewKey, out var viewId) || string.IsNullOrWhiteSpace(viewId))

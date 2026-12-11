@@ -253,7 +253,7 @@ public sealed class NotionWorkspaceProvisionerTests : IDisposable
         await provisioner.ProvisionCoreAsync("token", manifest, _ => { });
         Assert.All(_api.DatabaseCreateBodies, body =>
         {
-            var description = string.Concat(body.GetProperty("description")[0].EnumerateArray().Select(part =>
+            var description = string.Concat(body.GetProperty("description").EnumerateArray().Select(part =>
                 part.GetProperty("text").GetProperty("content").GetString()));
             Assert.Contains("app-core-v1", description, StringComparison.Ordinal);
             Assert.Contains(manifest.ProvisioningId, description, StringComparison.Ordinal);
@@ -358,7 +358,7 @@ public sealed class FakeNotionApi : HttpMessageHandler
         var root = parsed.RootElement;
         DatabaseCreateBodies.Add(root.Clone());
         var title = root.GetProperty("title")[0].GetProperty("text").GetProperty("content").GetString()!;
-        var description = string.Concat(root.GetProperty("description")[0].EnumerateArray().Select(part =>
+        var description = string.Concat(root.GetProperty("description").EnumerateArray().Select(part =>
             part.GetProperty("text").GetProperty("content").GetString()));
         var databaseId = $"database-{_owner}-{++_nextId}";
         var dataSourceId = $"source-{_owner}-{_nextId}";
@@ -401,9 +401,16 @@ public sealed class FakeNotionApi : HttpMessageHandler
         return Json($$"""{"id":"{{databaseId}}","data_sources":[{"id":"{{dataSource.Key}}"}]}""");
     }
 
+    private static string SourceIdFromViewsPath(string path)
+    {
+        var marker = "/data_sources/";
+        var start = path.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
+        return path[start..^"/views".Length];
+    }
+
     private HttpResponseMessage CreateView(string path, string body)
     {
-        var sourceId = path["/data_sources/".Length..^"/views".Length];
+        var sourceId = SourceIdFromViewsPath(path);
         if (!_views.TryGetValue(sourceId, out var views)) return Json("{}", HttpStatusCode.NotFound);
         using var parsed = System.Text.Json.JsonDocument.Parse(body);
         var name = parsed.RootElement.GetProperty("name").GetString()!;
@@ -422,9 +429,14 @@ public sealed class FakeNotionApi : HttpMessageHandler
 
     private HttpResponseMessage ListViews(string path)
     {
-        var sourceId = path["/data_sources/".Length..^"/views".Length];
+        var sourceId = SourceIdFromViewsPath(path);
         if (!_views.TryGetValue(sourceId, out var views)) return Json("{}", HttpStatusCode.NotFound);
-        var results = views.Select(pair => new { id = pair.Key, name = pair.Value.Name, type = pair.Value.Type }).ToList();
+        var results = views.Select(pair => new
+        {
+            id = pair.Key,
+            name = new[] { new { plain_text = pair.Value.Name } },
+            type = pair.Value.Type
+        }).ToList();
         return Json(System.Text.Json.JsonSerializer.Serialize(new { results, has_more = false }));
     }
 
