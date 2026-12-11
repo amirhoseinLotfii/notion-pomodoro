@@ -1,0 +1,1595 @@
+{
+  "schemaVersion": "notion-schema.v1",
+  "status": "DRAFT",
+  "requiresOwnerApproval": true,
+  "note": "بازسازی صریح از اسناد ۱۹ و ۲۲ پس از گم‌شدن Product Discovery/notion-schema-inventory.json. هیچ مقداری خارج از این اسناد به‌عنوان fact ثبت نشده است.",
+  "generatedFrom": [
+    "PROJECT_HANDOFF/19_NOTION_PROVISIONING_AND_SYNC.md",
+    "PROJECT_HANDOFF/22_SCHEMA_VIEW_CHECKLIST.md",
+    "PROJECT_HANDOFF/08_DATABASE_API_INTEGRATIONS.md"
+  ],
+  "counts": {
+    "dataSources": 29,
+    "views": 82,
+    "relations": 99,
+    "factRelations": 6,
+    "assumptionRelations": 93,
+    "viewTypes": {
+      "table": 62,
+      "calendar": 4,
+      "form_editor": 4,
+      "chart": 10,
+      "board": 2
+    },
+    "viewsWithFilter": 44,
+    "viewsWithSort": 17,
+    "autoIncrementIdProperties": 15
+  },
+  "autoIncrementId": {
+    "displayName": "Record ID",
+    "count": 15,
+    "status": "ASSUMPTION",
+    "reason": "سند ۱۹ وجود ۱۵ property با نوع نمایشی auto_increment_id و نام Record ID را تأیید می‌کند، اما توزیع آن‌ها بین منابع، مقدار prefix هر کدام و نوع رسمی نهایی (unique_id) در inventory ازدست‌رفته بود."
+  },
+  "sources": [
+    {
+      "name": "⏱️ Sessions",
+      "propertyCount": 25,
+      "relationCount": 2,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 25,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "✍️ Math Attempts",
+      "propertyCount": 19,
+      "relationCount": 2,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 19,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "📝 Assessments",
+      "propertyCount": 13,
+      "relationCount": 2,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 13,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "🧠 Skills",
+      "propertyCount": 19,
+      "relationCount": 2,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 19,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assessments",
+      "propertyCount": 31,
+      "relationCount": 6,
+      "viewCount": 9,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 31,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 6,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Skill Reviews · Calendar",
+          "reportedType": "calendar",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Invalid Assessment Score",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Verified Assessments",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Rejected Assessments",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Dated Verified Mastery Evidence",
+          "reportedType": "table",
+          "filterCount": 5,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Reviews Today",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "❌ Needs fix",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Live only",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Concepts",
+      "propertyCount": 18,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 18,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Daily Reports",
+      "propertyCount": 19,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 19,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "propertyCount": 26,
+      "relationCount": 8,
+      "viewCount": 2,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 26,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 8,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Invalid Event Target",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Goals",
+      "propertyCount": 16,
+      "relationCount": 5,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 16,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 5,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Habit Log",
+      "propertyCount": 9,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 9,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Habits",
+      "propertyCount": 9,
+      "relationCount": 2,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 9,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Key Results",
+      "propertyCount": 8,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 8,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Math Attempts",
+      "propertyCount": 64,
+      "relationCount": 5,
+      "viewCount": 5,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 64,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 5,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Quick Capture · Math Attempt",
+          "reportedType": "form_editor",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          },
+          "officialTypeMapping": {
+            "status": "ASSUMPTION",
+            "targetOfficialType": "form",
+            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+          }
+        },
+        {
+          "name": "❌ Needs fix",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Live only",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "📊 Frequent mistakes",
+          "reportedType": "chart",
+          "filterCount": 3,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Math Exercises",
+      "propertyCount": 17,
+      "relationCount": 4,
+      "viewCount": 3,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 17,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 4,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Quick Capture · Math Exercise",
+          "reportedType": "form_editor",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          },
+          "officialTypeMapping": {
+            "status": "ASSUMPTION",
+            "targetOfficialType": "form",
+            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+          }
+        },
+        {
+          "name": "Live only",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mistake Types",
+      "propertyCount": 5,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 5,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mistakes",
+      "propertyCount": 17,
+      "relationCount": 2,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 17,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "My meetings",
+      "propertyCount": 3,
+      "relationCount": 0,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 3,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [],
+      "views": [
+        {
+          "name": "Table",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 1,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Plans",
+      "propertyCount": 9,
+      "relationCount": 3,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 9,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 3,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "propertyCount": 31,
+      "relationCount": 8,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 31,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 8,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resources",
+      "propertyCount": 18,
+      "relationCount": 4,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 18,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 4,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Session Allocations",
+      "propertyCount": 15,
+      "relationCount": 4,
+      "viewCount": 4,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 15,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "property": "Session",
+          "target": "Sessions",
+          "syncedProperty": "Allocations",
+          "status": "FACT",
+          "evidence": "doc 08 + existing app-core-v1 provisioner"
+        },
+        {
+          "property": "Task Assignment",
+          "target": "Task Assignments",
+          "syncedProperty": "Pomodoro Allocations",
+          "status": "FACT",
+          "evidence": "doc 08 + existing app-core-v1 provisioner"
+        },
+        {
+          "property": "Project",
+          "target": "Projects",
+          "syncedProperty": "Pomodoro Allocations",
+          "status": "FACT",
+          "evidence": "doc 08 + existing app-core-v1 provisioner"
+        },
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Minutes by Project",
+          "reportedType": "chart",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Minutes by Kind",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Today · Tehran",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sessions",
+      "propertyCount": 65,
+      "relationCount": 7,
+      "viewCount": 19,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 65,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 7,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Quick Capture · Session",
+          "reportedType": "form_editor",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          },
+          "officialTypeMapping": {
+            "status": "ASSUMPTION",
+            "targetOfficialType": "form",
+            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+          }
+        },
+        {
+          "name": "TEST · Expected 90-75-15",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Session Planner · Calendar",
+          "reportedType": "calendar",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Test Baseline Sessions",
+          "reportedType": "table",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Test Validation OK",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Test Actual 90",
+          "reportedType": "table",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA 90-75-15 PASS",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA 90-75-15 FAIL",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Invalid Time",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Missing End",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Missing Start",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Overallocated",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "By Week",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "❌ Needs fix",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Live only",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "📊 Daily minutes",
+          "reportedType": "chart",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "📈 Anxiety trend",
+          "reportedType": "chart",
+          "filterCount": 3,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Today · Tehran",
+          "reportedType": "table",
+          "filterCount": 3,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Skills",
+      "propertyCount": 27,
+      "relationCount": 8,
+      "viewCount": 6,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 27,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 8,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Reviews Today",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math Progress by State",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math Skills Board (State)",
+          "reportedType": "board",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "🧠 Mastery board",
+          "reportedType": "board",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "⏰ Reviews due today",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "propertyCount": 10,
+      "relationCount": 0,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 10,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Status Log",
+      "propertyCount": 7,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 7,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Strategies",
+      "propertyCount": 7,
+      "relationCount": 1,
+      "viewCount": 1,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 7,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 1,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Task Assignments",
+      "propertyCount": 34,
+      "relationCount": 8,
+      "viewCount": 7,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 34,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "property": "Task",
+          "target": "Tasks",
+          "syncedProperty": "Task Assignments",
+          "status": "FACT",
+          "evidence": "doc 08 + existing app-core-v1 provisioner"
+        },
+        {
+          "property": "Project",
+          "target": "Projects",
+          "syncedProperty": "Task Assignments",
+          "status": "FACT",
+          "evidence": "doc 08 + existing app-core-v1 provisioner"
+        },
+        {
+          "count": 6,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Task Deadlines · Calendar",
+          "reportedType": "calendar",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Missing Assignment Relation",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "QA · Notion Due Date Calendar (Test)",
+          "reportedType": "calendar",
+          "filterCount": 2,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Due Today",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Overdue",
+          "reportedType": "table",
+          "filterCount": 2,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Today · Tehran",
+          "reportedType": "table",
+          "filterCount": 4,
+          "sortCount": 1,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "propertyCount": 29,
+      "relationCount": 8,
+      "viewCount": 2,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 29,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "property": "Subtasks",
+          "target": "Tasks",
+          "syncedProperty": "Parent Task",
+          "status": "FACT",
+          "evidence": "doc 08 main chain + existing app-core-v1 provisioner"
+        },
+        {
+          "count": 7,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Quick Capture · Task",
+          "reportedType": "form_editor",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          },
+          "officialTypeMapping": {
+            "status": "ASSUMPTION",
+            "targetOfficialType": "form",
+            "reason": "هم‌ارزی form_editor connector با نوع رسمی form توسط API اثبات نشده است (سند ۱۹)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Weekly Reviews",
+      "propertyCount": 21,
+      "relationCount": 2,
+      "viewCount": 6,
+      "properties": {
+        "status": "ASSUMPTION",
+        "count": 21,
+        "reason": "نام، نوع و گزینه‌های دقیق property در inventory ازدست‌رفته ثبت شده بود؛ فقط شمار کل در سند ۱۹ باقی است."
+      },
+      "relations": [
+        {
+          "count": 2,
+          "status": "ASSUMPTION",
+          "reason": "به‌جز روابط زنجیرهٔ اصلی مستند در سند ۰۸، نام property و target بقیه روابط در inventory ازدست‌رفته بود."
+        }
+      ],
+      "views": [
+        {
+          "name": "Default view",
+          "reportedType": "table",
+          "filterCount": 0,
+          "sortCount": 0,
+          "mapsToDefaultView": true,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math · Weekly Strong Skills",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math · Weekly Provisional Skills",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math · Weekly Fragile Skills",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math · Weekly Weak Skills",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        },
+        {
+          "name": "Math · Weekly Unknown Skills",
+          "reportedType": "chart",
+          "filterCount": 1,
+          "sortCount": 0,
+          "mapsToDefaultView": false,
+          "config": {
+            "status": "ASSUMPTION",
+            "reason": "مقادیر واقعی filter، sort، layout و پیکربندی chart/board/form هرگز به payload مهاجرت منتقل نشده‌اند (سند ۲۲)."
+          }
+        }
+      ]
+    }
+  ],
+  "globalAssumptions": [
+    {
+      "id": "view-api-endpoint",
+      "status": "ASSUMPTION",
+      "reason": "نقطهٔ پایان و بدنهٔ دقیق Create a view (سند ۱۹) در برابر API واقعی آزمایش نشده است."
+    },
+    {
+      "id": "formula-bodies",
+      "status": "ASSUMPTION",
+      "reason": "متن فرمول‌ها در inventory نبود؛ به‌جز دو فرمول هستهٔ موجود در app-core-v1 هیچ فرمولی تعریف نشده."
+    },
+    {
+      "id": "rollup-configs",
+      "status": "ASSUMPTION",
+      "reason": "هیچ پیکربندی rollup در اسناد باقی‌مانده ثبت نشده است."
+    },
+    {
+      "id": "select-options",
+      "status": "ASSUMPTION",
+      "reason": "گزینه‌های select/multi-select فقط برای هستهٔ app-core-v1 شناخته‌شده‌اند."
+    },
+    {
+      "id": "dual-property-names",
+      "status": "ASSUMPTION",
+      "reason": "نام property مقابل (synced) برای روابط غیر از ۶ رابطهٔ fact نامشخص است."
+    }
+  ]
+}
