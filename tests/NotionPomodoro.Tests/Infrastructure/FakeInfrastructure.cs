@@ -81,6 +81,9 @@ public sealed class FakeHttpHandler : HttpMessageHandler
     public FakeHttpHandler(Func<HttpRequestMessage, string, HttpResponseMessage> respond)
         : this((request, body, _) => Task.FromResult(respond(request, body))) { }
 
+    public FakeHttpHandler(Func<HttpRequestMessage, string, CancellationToken, HttpResponseMessage> respond)
+        : this((request, body, ct) => Task.FromResult(respond(request, body, ct))) { }
+
     public IReadOnlyList<RecordedRequest> Requests => _requests;
 
     public void Enqueue(HttpResponseMessage response) => _scripted.Enqueue((_, _, _) => Task.FromResult(response));

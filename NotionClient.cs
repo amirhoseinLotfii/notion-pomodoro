@@ -9,10 +9,13 @@ namespace NotionPomodoro;
 public sealed class NotionClient : INotionWorkspaceClient
 {
     private const string Version = "2026-03-11";
+    private const int RateLimitMaxAttempts = 3;
+    private const int ServerErrorMaxAttempts = 3;
     private readonly HttpClient _http;
     private readonly NotionWorkspaceManifest _manifest;
     private readonly Func<CancellationToken, Task<string>>? _refreshToken;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private readonly TimeProvider _timeProvider;
     private string _token;
     private int _tokenVersion;
 
@@ -23,7 +26,8 @@ public sealed class NotionClient : INotionWorkspaceClient
         string token,
         HttpClient http,
         NotionWorkspaceManifest manifest,
-        Func<CancellationToken, Task<string>>? refreshToken = null)
+        Func<CancellationToken, Task<string>>? refreshToken = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
         ArgumentNullException.ThrowIfNull(http);
@@ -34,6 +38,7 @@ public sealed class NotionClient : INotionWorkspaceClient
         _refreshToken = refreshToken;
         _http = http;
         _manifest = manifest.Copy();
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _http.BaseAddress ??= new Uri("https://api.notion.com/v1/");
         if (!_http.DefaultRequestHeaders.Contains("Notion-Version"))
             _http.DefaultRequestHeaders.Add("Notion-Version", Version);
@@ -317,40 +322,100 @@ public sealed class NotionClient : INotionWorkspaceClient
 
     private async Task<JsonDocument> SendAsync(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
     {
-        var tokenUsed = _token;
-        var tokenVersionUsed = Volatile.Read(ref _tokenVersion);
-        var response = await SendRequestAsync(method, path, body, tokenUsed, cancellationToken);
-        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized && _refreshToken is not null)
+        var isReadQuery = method == HttpMethod.Get || path.EndsWith("/query", StringComparison.Ordinal);
+        var attempt = 0;
+        while (true)
         {
-            response.Dispose();
-            await _refreshLock.WaitAsync(cancellationToken);
+            attempt++;
+            var tokenUsed = _token;
+            var tokenVersionUsed = Volatile.Read(ref _tokenVersion);
+            HttpResponseMessage response;
             try
             {
-                if (Volatile.Read(ref _tokenVersion) == tokenVersionUsed)
-                {
-                    _token = await _refreshToken(cancellationToken);
-                    Volatile.Write(ref _tokenVersion, tokenVersionUsed + 1);
-                }
+                response = await SendRequestAsync(method, path, body, tokenUsed, cancellationToken);
             }
-            finally
+            catch (TaskCanceledException cancellation) when (!cancellationToken.IsCancellationRequested)
             {
-                _refreshLock.Release();
+                throw new NotionRequestTimeoutException(path, cancellation);
             }
-            response = await SendRequestAsync(method, path, body, _token, cancellationToken);
-        }
 
-        using (response)
-        {
-            var content = await response.Content.ReadAsStringAsync(cancellationToken);
-            if (!response.IsSuccessStatusCode)
+            if ((int)response.StatusCode == 429)
             {
-                string message;
-                try { message = JsonDocument.Parse(content).RootElement.TryGetProperty("message", out var value) ? value.GetString() ?? content : content; }
-                catch { message = content; }
-                throw new HttpRequestException($"Notion ({(int)response.StatusCode}): {message}", null, response.StatusCode);
+                var retryAfter = ReadRetryAfter(response);
+                response.Dispose();
+                if (!isReadQuery || attempt >= RateLimitMaxAttempts)
+                    throw new NotionRateLimitException($"Notion rate limit exceeded on {method} {path}.", retryAfter);
+                await DelayAsync(retryAfter ?? TimeSpan.FromSeconds(1), cancellationToken);
+                continue;
             }
-            return JsonDocument.Parse(content);
+
+            if ((int)response.StatusCode >= 500)
+            {
+                var status = response.StatusCode;
+                response.Dispose();
+                if (!isReadQuery || attempt >= ServerErrorMaxAttempts)
+                    throw new HttpRequestException($"Notion ({(int)status}): server error on {method} {path}.", null, status);
+                await DelayAsync(TimeSpan.FromSeconds(attempt), cancellationToken);
+                continue;
+            }
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized && _refreshToken is not null)
+            {
+                response.Dispose();
+                await _refreshLock.WaitAsync(cancellationToken);
+                try
+                {
+                    if (Volatile.Read(ref _tokenVersion) == tokenVersionUsed)
+                    {
+                        _token = await _refreshToken(cancellationToken);
+                        Volatile.Write(ref _tokenVersion, tokenVersionUsed + 1);
+                    }
+                }
+                finally
+                {
+                    _refreshLock.Release();
+                }
+                response = await SendRequestAsync(method, path, body, _token, cancellationToken);
+            }
+
+            using (response)
+            {
+                var content = await response.Content.ReadAsStringAsync(cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    string message;
+                    try { message = JsonDocument.Parse(content).RootElement.TryGetProperty("message", out var value) ? value.GetString() ?? content : content; }
+                    catch { message = content; }
+                    throw new HttpRequestException($"Notion ({(int)response.StatusCode}): {message}", null, response.StatusCode);
+                }
+                return JsonDocument.Parse(content);
+            }
         }
+    }
+
+    private async Task DelayAsync(TimeSpan delay, CancellationToken cancellationToken)
+    {
+        if (delay <= TimeSpan.Zero) return;
+        try { await Task.Delay(delay, _timeProvider, cancellationToken); }
+        catch (TaskCanceledException cancellation) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new NotionRequestTimeoutException("retry-delay", cancellation);
+        }
+    }
+
+    private static TimeSpan? ReadRetryAfter(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Retry-After", out var values)) return null;
+        var raw = values.FirstOrDefault();
+        if (raw is null) return null;
+        if (double.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds >= 0)
+            return TimeSpan.FromSeconds(Math.Min(seconds, 60));
+        if (DateTimeOffset.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var retryAt))
+        {
+            var delta = retryAt - DateTimeOffset.UtcNow;
+            return delta > TimeSpan.Zero ? delta : TimeSpan.Zero;
+        }
+        return null;
     }
 
     private async Task<HttpResponseMessage> SendRequestAsync(HttpMethod method, string path, object? body, string token, CancellationToken cancellationToken)
@@ -454,4 +519,26 @@ public sealed class NotionClient : INotionWorkspaceClient
         return DateTimeOffset.TryParse(start.GetString(), out var parsed) ? parsed : null;
     }
     public void Dispose() => _http.Dispose();
+}
+
+public sealed class NotionRateLimitException : HttpRequestException
+{
+    public NotionRateLimitException(string message, TimeSpan? retryAfter)
+        : base(message, null, System.Net.HttpStatusCode.TooManyRequests)
+    {
+        RetryAfter = retryAfter;
+    }
+
+    public TimeSpan? RetryAfter { get; }
+}
+
+public sealed class NotionRequestTimeoutException : TimeoutException
+{
+    public NotionRequestTimeoutException(string path, Exception? innerException = null)
+        : base($"The Notion request timed out before a response was confirmed ({path}). Treat the operation as unconfirmed.", innerException)
+    {
+        Path = path;
+    }
+
+    public string Path { get; }
 }
