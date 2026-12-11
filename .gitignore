@@ -9,3 +9,6 @@ backend/notion-pomodoro-oauth-worker/node_modules/
 backend/notion-pomodoro-oauth-worker/.wrangler/
 backend/notion-pomodoro-oauth-worker/.dev.vars
 backend/notion-pomodoro-oauth-worker/worker-configuration.d.ts
+
+# Local test runner output
+TestResults/
