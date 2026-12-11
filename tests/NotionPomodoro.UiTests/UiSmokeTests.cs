@@ -60,7 +60,12 @@ public sealed class UiSmokeTests : IDisposable
     public void MainWindow_LaunchesAndShowsClock()
     {
         Assert.NotNull(_window);
-        Assert.Contains("Pomodoro", _window.Properties.Name.Value ?? "", StringComparison.OrdinalIgnoreCase);
+        // The title is the localized app name; the persisted language decides
+        // whether it is English or Persian ("تایمر پومودورو نوشن").
+        var title = _window.Properties.Name.Value ?? "";
+        Assert.True(
+            title.Contains("Pomodoro", StringComparison.OrdinalIgnoreCase) || title.Contains("پومودورو", StringComparison.Ordinal),
+            $"Window title '{title}' is neither the English nor the Persian app name.");
         // The clock lives on the Timer route, which starts collapsed (initial route is Today).
         Navigate("TimerNavButton");
         var clock = FindById("Clock");
