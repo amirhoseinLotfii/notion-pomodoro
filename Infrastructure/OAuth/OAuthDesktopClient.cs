@@ -14,18 +14,33 @@ public sealed class OAuthDesktopClient : IDisposable
     private const string GoogleAuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
     private const string NotionAuthorizationEndpoint = "https://api.notion.com/v1/oauth/authorize";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly HttpClient _http = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
+    private readonly HttpClient _http;
     private readonly string _workerBaseUrl;
     private readonly string _googleClientId;
 
     public string ConfigurationPath { get; }
+
+    internal TimeSpan RefreshPollingDeadline { get; set; } = TimeSpan.FromMinutes(2);
+    internal TimeSpan ClaimPollingDeadline { get; set; } = TimeSpan.FromMinutes(15);
 
     private OAuthDesktopClient(string configurationPath, string workerBaseUrl, string googleClientId)
     {
         ConfigurationPath = configurationPath;
         _workerBaseUrl = workerBaseUrl.TrimEnd('/') + "/";
         _googleClientId = googleClientId;
+        _http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
     }
+
+    internal OAuthDesktopClient(string configurationPath, string workerBaseUrl, string googleClientId, HttpClient? http = null, bool requireHttpsConfiguration = true)
+    {
+        ConfigurationPath = configurationPath;
+        _workerBaseUrl = workerBaseUrl.TrimEnd('/') + "/";
+        _googleClientId = googleClientId;
+        _http = http ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(30) };
+        _requireHttpsConfiguration = requireHttpsConfiguration;
+    }
+
+    private bool _requireHttpsConfiguration = true;
 
     public static OAuthDesktopClient LoadForCurrentUser()
     {
@@ -140,7 +155,7 @@ public sealed class OAuthDesktopClient : IDisposable
     {
         EnsureConfigured();
         var requestBody = new { requestId, accessToken, refreshToken, connectionHandle };
-        var deadline = DateTimeOffset.UtcNow.AddMinutes(2);
+        var deadline = DateTimeOffset.UtcNow.Add(RefreshPollingDeadline);
         while (DateTimeOffset.UtcNow < deadline)
         {
             using var response = await SendWorkerAsync(
@@ -217,10 +232,7 @@ public sealed class OAuthDesktopClient : IDisposable
         var redirectUri = $"http://127.0.0.1:{port}";
         var state = CreateRandomValue();
         var verifier = CreateRandomValue();
-        var challenge = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
+        var challenge = ComputeCodeChallenge(verifier);
         var authorizationUrl = BuildUrl(new Uri(GoogleAuthorizationEndpoint), new Dictionary<string, string>
         {
             ["client_id"] = _googleClientId,
@@ -259,13 +271,24 @@ public sealed class OAuthDesktopClient : IDisposable
         return new OAuthSession(token, expiresAt, subject);
     }
 
+    internal static string ComputeCodeChallenge(string verifier)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(verifier);
+        return Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+    }
+
+    internal static string CreateRandomValueForTests() => CreateRandomValue();
+
     private async Task<OAuthCredentials> WaitForNotionCredentialsAsync(
         string attemptId,
         string verifier,
         string sessionToken,
         CancellationToken cancellationToken)
     {
-        var deadline = DateTimeOffset.UtcNow.AddMinutes(15);
+        var deadline = DateTimeOffset.UtcNow.Add(ClaimPollingDeadline);
         while (DateTimeOffset.UtcNow < deadline)
         {
             using var response = await SendWorkerAsync(
@@ -319,17 +342,21 @@ public sealed class OAuthDesktopClient : IDisposable
         if (!response.IsSuccessStatusCode)
         {
             var code = "OAUTH_REQUEST_FAILED";
+            var detail = "";
             try
             {
-                using var errorDocument = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+                var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                using var errorDocument = JsonDocument.Parse(errorBody);
                 if (errorDocument.RootElement.TryGetProperty("code", out var codeValue) && codeValue.ValueKind == JsonValueKind.String)
                     code = codeValue.GetString() ?? code;
+                detail = OAuthLogRedactor.RedactResponse(errorBody);
             }
             catch (JsonException) { }
             response.Dispose();
-            throw new OAuthApiException((int)response.StatusCode, code);
+            var failure = new OAuthApiException((int)response.StatusCode, code);
+            if (detail.Length > 0) failure.Data["detail"] = detail;
+            throw failure;
         }
-
         try
         {
             var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
@@ -342,7 +369,7 @@ public sealed class OAuthDesktopClient : IDisposable
         }
     }
 
-    private async Task<string> WaitForGoogleCodeAsync(TcpListener listener, int port, string state, CancellationToken cancellationToken)
+    internal async Task<string> WaitForGoogleCodeAsync(TcpListener listener, int port, string state, CancellationToken cancellationToken)
     {
         string? authorizationCode = null;
         while (true)
@@ -516,10 +543,11 @@ public sealed class OAuthDesktopClient : IDisposable
 
     private void EnsureConfigured()
     {
-        if (string.IsNullOrWhiteSpace(_googleClientId) ||
-            !Uri.TryCreate(_workerBaseUrl, UriKind.Absolute, out var workerUri) ||
-            workerUri.Scheme != Uri.UriSchemeHttps || workerUri.AbsolutePath != "/" ||
-            !string.IsNullOrEmpty(workerUri.Query) || !string.IsNullOrEmpty(workerUri.Fragment))
+        if (_requireHttpsConfiguration &&
+            (string.IsNullOrWhiteSpace(_googleClientId) ||
+             !Uri.TryCreate(_workerBaseUrl, UriKind.Absolute, out var workerUri) ||
+             workerUri.Scheme != Uri.UriSchemeHttps || workerUri.AbsolutePath != "/" ||
+             !string.IsNullOrEmpty(workerUri.Query) || !string.IsNullOrEmpty(workerUri.Fragment)))
             throw new OAuthConfigurationException(ConfigurationPath);
     }
 
@@ -580,4 +608,62 @@ public sealed class OAuthFlowException(string code)
     : Exception($"OAuth flow error: {code}")
 {
     public string Code { get; } = code;
+}
+
+internal static class OAuthLogRedactor
+{
+    private static readonly string[] SecretPropertyNames =
+    [
+        "accessToken", "refreshToken", "sessionToken", "connectionHandle",
+        "code", "codeVerifier", "verifier", "googleRefreshToken"
+    ];
+
+    public static string RedactResponse(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return body ?? "";
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return RedactElement(document.RootElement.Clone());
+        }
+        catch (JsonException)
+        {
+            return body;
+        }
+    }
+
+    public static string Redact(string input, params string?[] secrets)
+    {
+        var result = input;
+        foreach (var secret in secrets)
+        {
+            if (string.IsNullOrEmpty(secret)) continue;
+            result = result.Replace(secret, "***", StringComparison.Ordinal);
+        }
+        return result;
+    }
+
+    private static string RedactElement(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var parts = element.EnumerateObject().Select(property =>
+            {
+                var value = property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array
+                    ? RedactElement(property.Value)
+                    : SecretPropertyNames.Contains(property.Name, StringComparer.Ordinal)
+                        ? "***"
+                        : property.Value.ToString();
+                return $"\"{property.Name}\":{value}";
+            });
+            return "{" + string.Join(",", parts) + "}";
+        }
+
+        if (element.ValueKind == JsonValueKind.Array)
+            return "[" + string.Join(",", element.EnumerateArray().Select(RedactElement)) + "]";
+
+        return element.ValueKind == JsonValueKind.String
+            ? $"\"{element.GetString()}\""
+            : element.ToString();
+    }
 }
