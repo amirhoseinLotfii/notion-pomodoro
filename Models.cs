@@ -29,7 +29,7 @@ public sealed record SessionHistoryEntry(
 public sealed class TimerState
 {
     public string Type { get; set; } = "Pomodoro Focus";
-    public string DataMode { get; set; } = "Live";
+    public string DataMode { get; set; } = "Test";
     public string? AssignmentId { get; set; }
     public string? AssignmentName { get; set; }
     public string? ProjectId { get; set; }
