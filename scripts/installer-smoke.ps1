@@ -43,7 +43,7 @@ Check "Installed EXE exists in $installDir" (Test-Path "$installDir\NotionPomodo
 
 # 2. Launch the installed app.
 $launched = Start-Process -FilePath "$installDir\NotionPomodoro.exe" -PassThru
-Start-Sleep -Seconds 8
+Start-Sleep -Seconds 12
 Check "App process is running after launch" (-not $launched.HasExited)
 if (-not $launched.HasExited) { $launched.Kill(); $launched.WaitForExit() }
 
