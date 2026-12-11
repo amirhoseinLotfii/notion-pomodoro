@@ -16,6 +16,7 @@ public sealed class NotionSchemaManifest
     public Dictionary<string, string> SourceIds { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> DatabaseIds { get; set; } = new(StringComparer.Ordinal);
     public Dictionary<string, string> ViewIds { get; set; } = new(StringComparer.Ordinal);
+    public Dictionary<string, string> SkippedItems { get; set; } = new(StringComparer.Ordinal);
 
     public static string ViewKey(string sourceName, string viewName) => $"{sourceName}{ViewKeySeparator}{viewName}";
 
@@ -31,6 +32,7 @@ public sealed class NotionSchemaManifest
         PendingRelationKey = PendingRelationKey,
         SourceIds = new Dictionary<string, string>(SourceIds, StringComparer.Ordinal),
         DatabaseIds = new Dictionary<string, string>(DatabaseIds, StringComparer.Ordinal),
-        ViewIds = new Dictionary<string, string>(ViewIds, StringComparer.Ordinal)
+        ViewIds = new Dictionary<string, string>(ViewIds, StringComparer.Ordinal),
+        SkippedItems = new Dictionary<string, string>(SkippedItems, StringComparer.Ordinal)
     };
 }

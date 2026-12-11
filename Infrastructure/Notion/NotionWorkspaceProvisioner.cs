@@ -421,6 +421,11 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         foreach (var source in schema.Sources)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!source.Provision)
+            {
+                RecordSkip(manifest, $"source:{source.Name}", $"Status '{source.Status}': not provisioned by default until the missing export part is approved.");
+                continue;
+            }
             if (manifest.SourceIds.ContainsKey(source.Name)) continue;
             manifest.PendingSourceName = source.Name;
             saveCheckpoint(manifest.Copy());
@@ -434,14 +439,27 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
             s.Relations.Where(relation => relation.IsFact).Select(relation => (s, relation))))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!source.Provision || !schema.Sources.Any(item => item.Name == relation.Target && item.Provision))
+            {
+                RecordSkip(manifest, $"relation:{source.Name}.{relation.Property}->{relation.Target}",
+                    "Fail-closed: the relation target is PENDING_EXPORT and does not exist yet; no relation is created.");
+                continue;
+            }
             await EnsureSchemaRelationAsync(token, schema, manifest, source.Name, relation, saveCheckpoint, cancellationToken);
         }
 
         foreach (var source in schema.Sources)
         {
+            if (!source.Provision) continue;
             foreach (var view in source.Views)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (!view.Provision)
+                {
+                    RecordSkip(manifest, $"view:{source.Name}/{view.Name}",
+                        "Status 'PENDING_EXPORT': view filters/sorts are unknown; only default views are provisioned by default.");
+                    continue;
+                }
                 await EnsureSchemaViewAsync(token, schema, manifest, source.Name, view, saveCheckpoint, cancellationToken);
             }
         }
@@ -457,12 +475,15 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         manifest.SourceIds[name] = dataSourceId;
     }
 
+    private static void RecordSkip(NotionSchemaManifest manifest, string key, string reason) =>
+        manifest.SkippedItems[key] = reason;
+
     private static void ValidateSchema(NotionSchemaDefinition schema)
     {
         if (schema.DataSourceCount != 29 || schema.ViewCount != 82 || schema.RelationCount != 99)
             throw new InvalidOperationException("The schema draft must define 29 data sources, 82 views and 99 relations; the target may never shrink.");
         if (schema.Sources.Sum(source => source.Views.Count) != schema.ViewCount ||
-            schema.Sources.Sum(source => source.RelationCount) != schema.RelationCount)
+            schema.Sources.Sum(source => source.TargetRelationCount) != schema.RelationCount)
             throw new InvalidOperationException("The schema draft counts do not match its per-source entries.");
     }
 
@@ -666,10 +687,10 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         NotionSchemaManifest manifest,
         CancellationToken cancellationToken)
     {
-        if (manifest.SourceIds.Count != schema.DataSourceCount || manifest.ViewIds.Count != schema.ViewCount)
-            throw new InvalidOperationException("The workspace manifest does not yet record every schema data source and view.");
+        if (manifest.SourceIds.Count != schema.ProvisionedSourceCount || manifest.ViewIds.Count != schema.ProvisionedViewCount)
+            throw new InvalidOperationException("The workspace manifest does not yet record every provisioned data source and view.");
 
-        foreach (var source in schema.Sources)
+        foreach (var source in schema.Sources.Where(item => item.Provision))
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!manifest.SourceIds.TryGetValue(source.Name, out var sourceId) || string.IsNullOrWhiteSpace(sourceId))
