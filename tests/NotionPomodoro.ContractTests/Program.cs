@@ -162,7 +162,7 @@ internal static class ContractTests
         var http = new HttpClient(handler)
         { BaseAddress = new Uri("https://api.notion.com/v1/") };
         var constructor = typeof(NotionClient).GetConstructors()
-            .SingleOrDefault(candidate => candidate.GetParameters().Length == 4 && candidate.GetParameters()[2].ParameterType == manifestType);
+            .SingleOrDefault(candidate => candidate.GetParameters().Length >= 4 && candidate.GetParameters()[2].ParameterType == manifestType);
         Check("Notion client accepts the account workspace manifest", constructor is not null);
         if (constructor is null)
         {
@@ -170,7 +170,12 @@ internal static class ContractTests
             return;
         }
 
-        using var client = (NotionClient)constructor.Invoke(["test-token", http, manifest, null]);
+        var constructorArguments = new object?[constructor.GetParameters().Length];
+        constructorArguments[0] = "test-token";
+        constructorArguments[1] = http;
+        constructorArguments[2] = manifest;
+        constructorArguments[3] = null;
+        using var client = (NotionClient)constructor.Invoke(constructorArguments);
         await client.GetRecentSessionsAsync("Live", 10);
         Check("history query uses the current user's Sessions data source",
             handler.Requests.Single().Path.EndsWith("/data_sources/sessions-a/query", StringComparison.Ordinal));

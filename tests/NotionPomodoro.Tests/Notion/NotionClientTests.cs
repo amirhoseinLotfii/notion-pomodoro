@@ -31,10 +31,10 @@ public sealed class NotionClientResiliencyTests
         }
     };
 
-    private static NotionPomodoro.NotionClient CreateClient(FakeHttpHandler handler, Func<CancellationToken, Task<string>>? refresh = null)
+    private static NotionPomodoro.NotionClient CreateClient(FakeHttpHandler handler, Func<CancellationToken, Task<string>>? refresh = null, string? token = null)
     {
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://api.notion.com/v1/"), Timeout = TimeSpan.FromSeconds(10) };
-        return new NotionPomodoro.NotionClient("token", http, Manifest(), refresh);
+        return new NotionPomodoro.NotionClient(token ?? "token", http, Manifest(), refresh);
     }
 
     private static HttpResponseMessage EmptyQuery() => FakeHttp.Json("""{"results":[],"has_more":false}""");
@@ -150,7 +150,11 @@ public sealed class NotionClientResiliencyTests
     [Fact]
     public async Task UserCancellation_IsNotConvertedToTimeout()
     {
-        var handler = new FakeHttpHandler((_, _, _) => Task.Delay(50).ContinueWith(_ => EmptyQuery()));
+        var handler = new FakeHttpHandler((_, _, cancellationToken) =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.Delay(50).ContinueWith(_ => EmptyQuery());
+        });
         using var client = CreateClient(handler);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -169,7 +173,7 @@ public sealed class NotionClientResiliencyTests
                 ? FakeHttp.Json("""{"message":"unauthorized"}""", HttpStatusCode.Unauthorized)
                 : EmptyQuery();
         });
-        using var client = CreateClient(handler, _ => Task.FromResult("fresh-token"));
+        using var client = CreateClient(handler, _ => Task.FromResult("fresh-token"), "stale-token");
         await client.GetRecentSessionsAsync("Test", 10);
         Assert.Equal(["stale-token", "fresh-token"], tokens);
     }

@@ -170,7 +170,7 @@ public sealed class WorkspacePageViewModelTests
         var viewModel = await LoadAsync(kind: WorkspacePageKind.History, client: client);
         var item = Assert.Single(viewModel.Items);
         Assert.Contains("Focus", item.Details, StringComparison.Ordinal);
-        Assert.Contains("Completed", item.Details, StringComparison.Ordinal);
+        Assert.Contains("Completed", item.Status, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class WorkspacePageViewModelTests
         };
         var viewModel = await LoadAsync(kind: WorkspacePageKind.History, client: client);
         var item = Assert.Single(viewModel.Items);
-        Assert.Contains("Interrupted", item.Details, StringComparison.Ordinal);
+        Assert.Contains("Interrupted", item.Status, StringComparison.Ordinal);
     }
 
     [Fact]

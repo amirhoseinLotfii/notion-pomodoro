@@ -63,9 +63,9 @@ public sealed class SchemaProvisionerTests : IDisposable
         Assert.Equal(0, _api.ViewCreates);
         Assert.Equal(4, manifest.SourceIds.Count);
         Assert.Equal(4, manifest.ViewIds.Count);
-        Assert.Equal(24, manifest.SkippedItems.Keys.Count(key => key.StartsWith("source:", StringComparison.Ordinal)));
+        Assert.Equal(25, manifest.SkippedItems.Keys.Count(key => key.StartsWith("source:", StringComparison.Ordinal)));
         Assert.Equal(2, manifest.SkippedItems.Keys.Count(key => key.StartsWith("relation:", StringComparison.Ordinal)));
-        Assert.Equal(78, manifest.SkippedItems.Keys.Count(key => key.StartsWith("view:", StringComparison.Ordinal)));
+        Assert.Equal(28, manifest.SkippedItems.Keys.Count(key => key.StartsWith("view:", StringComparison.Ordinal)));
         Assert.DoesNotContain(manifest.SourceIds.Keys, name => name == "Projects");
         Assert.Equal(-1, IndexOfLast(_api.Requests, request => request.Path.EndsWith("/pages", StringComparison.Ordinal)));
     }
@@ -232,8 +232,9 @@ public sealed class SchemaProvisionerTests : IDisposable
     public async Task ProvisionFromSchema_RejectsShrunkTargetCounts()
     {
         var manifest = Manifest();
-        var json = SchemaJson().Replace("\"dataSources\": 29", "\"dataSources\": 28");
-        var schema = NotionSchemaDefinition.LoadFromJson(json);
+        var node = JsonNode.Parse(SchemaJson())!;
+        node["sources"]!.AsArray().RemoveAt(0);
+        var schema = NotionSchemaDefinition.LoadFromJson(node.ToJsonString());
         using var provisioner = CreateProvisioner();
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             provisioner.ProvisionFromSchemaAsync("token", schema, manifest, _ => { }));

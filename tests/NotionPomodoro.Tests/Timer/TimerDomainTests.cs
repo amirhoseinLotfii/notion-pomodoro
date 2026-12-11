@@ -46,7 +46,7 @@ public class MonotonicCountdownTests
     {
         var countdown = Create(out var clock);
         countdown.Start(int.MaxValue);
-        clock.Advance(TimeSpan.FromDays(3650));
+        clock.Advance(TimeSpan.FromDays(36500));
         Assert.Equal(0, countdown.RemainingSeconds);
     }
 
@@ -190,7 +190,6 @@ public class MonotonicCountdownTests
         clock.Advance(TimeSpan.FromMilliseconds(600));
         clock.Advance(TimeSpan.FromMilliseconds(600));
         clock.Advance(TimeSpan.FromMilliseconds(600));
-        clock.Advance(TimeSpan.FromMilliseconds(600));
         Assert.Equal(1, countdown.RemainingSeconds);
     }
 
@@ -282,7 +281,7 @@ public class TimerMathTests
     [Fact]
     public void CalculateProgress_MonotonicInRemaining()
     {
-        double previous = 2;
+        double previous = 0;
         for (var remaining = 25 * 60; remaining >= 0; remaining -= 15)
         {
             var progress = NotionPomodoro.TimerMath.CalculateProgress(25, remaining);

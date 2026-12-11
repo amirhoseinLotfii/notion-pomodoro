@@ -103,6 +103,7 @@ public sealed class OAuthLoopbackTests : IAsyncLifetime
         var listenerTask = _client.WaitForGoogleCodeAsync(_listener, _port, "state-abc", cancellation.Token);
         var response = await SendLoopbackRequestAsync("GET", state: "state-abc", code: "auth-code-1");
         Assert.Contains("303", response);
+        await SendLoopbackRequestAsync("GET", path: "/complete");
         Assert.Equal("auth-code-1", await listenerTask.WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
@@ -284,7 +285,7 @@ public sealed class OAuthWorkerContractTests
     [Fact]
     public async Task RefreshNotionToken_SendsRequestIdAndTokens()
     {
-        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(CredentialsJson()));
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(CredentialsJson("request-9")));
         using var client = CreateClient(handler);
         await client.RefreshNotionTokenAsync(Session(), "request-9", "access-old", "refresh-old", "handle-old", CancellationToken.None);
         var body = handler.Requests[0].Body;
@@ -366,9 +367,9 @@ public sealed class OAuthWorkerContractTests
         Assert.Equal("cfg-path", exception.ConfigurationPath);
     }
 
-    private static string CredentialsJson() => """
+    private static string CredentialsJson(string requestId = "request-1") => """
         {"requestId":"request-1","credentials":{"accessToken":"access-new","refreshToken":"refresh-new","workspaceId":"ws-1","workspaceName":"WS","botId":"bot-1","connectionHandle":"handle-new"}}
-        """;
+        """.Replace("request-1", requestId, StringComparison.Ordinal);
 }
 
 public sealed class OAuthLogRedactorTests
