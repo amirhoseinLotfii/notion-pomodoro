@@ -1,0 +1,15 @@
+#!/bin/sh
+# Blocks staged secret files and secret-like strings. CI repeats this check because --no-verify skips local hooks.
+set -e
+
+if git diff --cached --name-only | grep -E '(^|/)(\.env|\.dev\.vars)$|(^|/)\.auth/|(^|/)auth\.tsxt$' >/dev/null; then
+  echo "BLOCKED: a secret or auth-state file is staged."
+  exit 1
+fi
+
+if git diff --cached -U0 | grep -E 'GOCS[P]X-|secret_[A-Za-z0-9]{20,}|ntn_[A-Za-z0-9]{20,}' >/dev/null; then
+  echo "BLOCKED: a secret-like string is in the staged diff. Use Worker secrets or .dev.vars."
+  exit 1
+fi
+
+exit 0
