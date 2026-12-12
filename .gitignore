@@ -15,3 +15,10 @@ TestResults/
 
 # Local agent configuration (Vibe)
 .vibe/
+
+# Agent layer
+.dev.vars
+.env
+artifacts/
+*.trx
+auth.tsxt

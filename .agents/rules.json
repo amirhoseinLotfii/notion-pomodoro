@@ -1,0 +1,13 @@
+{
+  "rules": [
+    "AGENTS.md",
+    ".agents/rules/wpf-ui.md",
+    ".agents/rules/design-system.md",
+    ".agents/rules/domain-storage.md",
+    ".agents/rules/notion-schema.md",
+    ".agents/rules/worker.md",
+    ".agents/rules/tests.md",
+    ".agents/rules/docs.md",
+    ".agents/rules/release.md"
+  ]
+}
