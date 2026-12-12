@@ -1,0 +1,31 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- History session row. Interrupted state uses the Warning surface (R-10). -->
+    <Style x:Key="Style.SessionRow" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface.Default}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius12}" />
+        <Setter Property="Padding" Value="16,13" />
+        <Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
+    <Style x:Key="Style.SessionRow.Error" TargetType="Border" BasedOn="{StaticResource Style.SessionRow}">
+        <Setter Property="Background" Value="{StaticResource Brush.Error.Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Error}" />
+    </Style>
+    <Style x:Key="Style.SessionRow.Pending" TargetType="Border" BasedOn="{StaticResource Style.SessionRow}">
+        <Setter Property="Background" Value="{StaticResource Brush.Warning.Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning}" />
+    </Style>
+    <Style x:Key="Style.SessionRow.Title" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource Brush.Text.Primary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style x:Key="Style.SessionRow.Details" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource Brush.Text.Secondary}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+</ResourceDictionary>

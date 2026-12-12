@@ -7,5 +7,19 @@
         <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Spacing.xaml" />
         <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Radius.xaml" />
         <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Motion.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/Buttons.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/Inputs.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/Cards.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/Badges.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/Alerts.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/NavItem.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/SearchBox.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/FilterChip.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/EmptyState.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/SessionRow.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/TaskRow.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/ProgressRing.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/Dialog.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Components/ConnectionStatus.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

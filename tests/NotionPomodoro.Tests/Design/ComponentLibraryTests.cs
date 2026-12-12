@@ -58,6 +58,33 @@ public sealed class ComponentLibraryTests
     {
         "Style.Alert.Info", "Style.Alert.Success", "Style.Alert.Warning", "Style.Alert.Error"
     })]
+    [InlineData("NavItem.xaml", new[] { "Style.NavItem" })]
+    [InlineData("SearchBox.xaml", new[] { "Style.SearchBox" })]
+    [InlineData("FilterChip.xaml", new[] { "Style.FilterChip" })]
+    [InlineData("EmptyState.xaml", new[]
+    {
+        "Style.EmptyState", "Style.EmptyState.Title", "Style.EmptyState.Description"
+    })]
+    [InlineData("SessionRow.xaml", new[]
+    {
+        "Style.SessionRow", "Style.SessionRow.Error", "Style.SessionRow.Pending",
+        "Style.SessionRow.Title", "Style.SessionRow.Details"
+    })]
+    [InlineData("TaskRow.xaml", new[]
+    {
+        "Style.TaskRow", "Style.TaskRow.Title", "Style.TaskRow.Details"
+    })]
+    [InlineData("ProgressRing.xaml", new[] { "Style.ProgressRing" })]
+    [InlineData("Dialog.xaml", new[]
+    {
+        "Style.Dialog.Overlay", "Style.Dialog.Surface", "Style.Dialog.Title",
+        "Style.Dialog.Title.Error", "Style.Dialog.Message"
+    })]
+    [InlineData("ConnectionStatus.xaml", new[]
+    {
+        "Style.ConnectionStatus", "Style.ConnectionStatus.Warning", "Style.ConnectionStatus.Error",
+        "Style.ConnectionStatus.Dot", "Style.ConnectionStatus.Label"
+    })]
     public void ComponentStyles_Exist(string fileName, string[] expectedKeys)
     {
         var keys = StyleKeys(ReadComponentsFile(fileName));
@@ -68,7 +95,7 @@ public sealed class ComponentLibraryTests
     [Fact]
     public void InteractiveStyles_NeverRemoveTheFocusVisual()
     {
-        foreach (var fileName in new[] { "Buttons.xaml", "Inputs.xaml" })
+        foreach (var fileName in new[] { "Buttons.xaml", "Inputs.xaml", "NavItem.xaml", "FilterChip.xaml", "SearchBox.xaml" })
         {
             var xaml = ReadComponentsFile(fileName);
             Assert.DoesNotContain("FocusVisualStyle=\"{x:Null}\"", xaml);
@@ -78,7 +105,7 @@ public sealed class ComponentLibraryTests
     [Fact]
     public void InteractiveStyles_UseThe36PxMinimumTargetHeight()
     {
-        foreach (var fileName in new[] { "Buttons.xaml", "Inputs.xaml" })
+        foreach (var fileName in new[] { "Buttons.xaml", "Inputs.xaml", "NavItem.xaml", "FilterChip.xaml", "SearchBox.xaml" })
         {
             var xaml = ReadComponentsFile(fileName);
             Assert.Contains("Space.Target.MinHeight", xaml);
