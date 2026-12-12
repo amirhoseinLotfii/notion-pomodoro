@@ -12,3 +12,6 @@ backend/notion-pomodoro-oauth-worker/worker-configuration.d.ts
 
 # Local test runner output
 TestResults/
+
+# Local agent configuration (Vibe)
+.vibe/

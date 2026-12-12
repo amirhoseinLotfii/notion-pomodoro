@@ -19,7 +19,7 @@ public sealed class TextClippingTests
     private const double TextScaleFactor = 1.25;
 
     [Fact]
-    public void SidebarBrandText_DoesNotClipAt125PercentScaling()
+    public void Simulated_SidebarBrandText_DoesNotClipAt125PercentScaling()
     {
         var xaml = ReadXaml("MainWindow.xaml");
         var brand = RequireElement(xaml, "shell.brand");
@@ -38,7 +38,7 @@ public sealed class TextClippingTests
     }
 
     [Fact]
-    public void SettingsSubtitleText_DoesNotClipAt125PercentScaling()
+    public void Simulated_SettingsSubtitleText_DoesNotClipAt125PercentScaling()
     {
         var xaml = ReadXaml("SettingsWindow.xaml");
         var subtitle = RequireElement(xaml, "settings.subtitle");
