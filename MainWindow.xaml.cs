@@ -975,7 +975,11 @@ public partial class MainWindow : Window
             INotionWorkspaceClient client;
             try { client = GetClient(); }
             catch { return; }
-            var report = await new FlushSyncQueueUseCase().ExecuteAsync(client, _syncQueue, _settings.NotionWorkspaceId ?? "", CancellationToken.None);
+            var report = await new FlushSyncQueueUseCase(new EncryptedSyncEvidenceLog(
+                    _tokenProtector as IDataProtector
+                        ?? throw new InvalidOperationException("The sync evidence log requires a data protector."),
+                    AppDataLocations.DataRoot()))
+                .ExecuteAsync(client, _syncQueue, _settings.NotionWorkspaceId ?? "", CancellationToken.None);
             if (report.Confirmed > 0) SetStatus(T("main.syncqueueflushed", report.Confirmed));
         }
         catch { }

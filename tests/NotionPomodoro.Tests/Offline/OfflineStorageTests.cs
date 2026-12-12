@@ -388,6 +388,136 @@ public sealed class FlushSyncQueueUseCaseTests
         Assert.Equal(0, queue.Count);
     }
 
+    [Fact]
+    public async Task VerificationMismatchWithoutVoid_KeepsItemForReconciliation()
+    {
+        var queue = new QueueStub();
+        queue.Enqueue(Item());
+        var client = new UnverifyingClient();
+        var report = await new FlushSyncQueueUseCase().ExecuteAsync(client, queue, "ws-1");
+        Assert.Equal(1, report.ReconciliationRequired);
+        Assert.Equal(0, report.Confirmed);
+        Assert.Equal(SyncQueueItemState.ReconciliationRequired, queue.Items["op-1"].State);
+        Assert.Equal("VERIFY_MISMATCH", queue.Items["op-1"].LastErrorClass);
+        Assert.Equal(1, queue.Count);
+    }
+
+    [Fact]
+    public async Task VoidedFinish_IsConfirmedWithoutVerification()
+    {
+        var queue = new QueueStub();
+        var item = Item();
+        item.Voided = true;
+        queue.Enqueue(item);
+        var client = new UnverifyingClient();
+        var report = await new FlushSyncQueueUseCase().ExecuteAsync(client, queue, "ws-1");
+        Assert.Equal(1, report.Confirmed);
+        Assert.Equal(0, queue.Count);
+    }
+
+    [Fact]
+    public async Task ConfirmedFinish_RecordsReadbackEvidence()
+    {
+        var queue = new QueueStub();
+        queue.Enqueue(Item());
+        var evidence = new RecordingEvidenceLog();
+        var report = await new FlushSyncQueueUseCase(evidence).ExecuteAsync(new RecordingClient(), queue, "ws-1");
+        Assert.Equal(1, report.Confirmed);
+        var entry = Assert.Single(evidence.Entries);
+        Assert.Equal("op-1", entry.OperationId);
+        Assert.Equal("SessionFinish", entry.EntityType);
+        Assert.Equal("Confirmed", entry.Outcome);
+        Assert.Equal("session-1", entry.PageId);
+    }
+
+    [Fact]
+    public async Task VerificationMismatch_RecordsReconciliationEvidence()
+    {
+        var queue = new QueueStub();
+        queue.Enqueue(Item());
+        var evidence = new RecordingEvidenceLog();
+        await new FlushSyncQueueUseCase(evidence).ExecuteAsync(new UnverifyingClient(), queue, "ws-1");
+        var entry = Assert.Single(evidence.Entries);
+        Assert.Equal("ReconciliationRequired", entry.Outcome);
+        Assert.Equal("VERIFY_MISMATCH", entry.LastErrorClass);
+    }
+
+    [Fact]
+    public async Task Cloudflare529_MovesItemToReconciliationRequired()
+    {
+        var queue = new QueueStub();
+        queue.Enqueue(Item());
+        var failing = new ThrowingClient(_ => throw new HttpRequestException("origin", null, (HttpStatusCode)529));
+        var report = await new FlushSyncQueueUseCase().ExecuteAsync(failing, queue, "ws-1");
+        Assert.Equal(1, report.ReconciliationRequired);
+        Assert.Equal("529", queue.Items["op-1"].LastErrorClass);
+    }
+
+    [Fact]
+    public async Task ReconnectAfterTokenExpiry_ConfirmsOnNextFlush()
+    {
+        var queue = new QueueStub();
+        queue.Enqueue(Item());
+        var failing = new ThrowingClient(_ => throw new HttpRequestException("unauthorized", null, HttpStatusCode.Unauthorized));
+        await new FlushSyncQueueUseCase().ExecuteAsync(failing, queue, "ws-1");
+        Assert.Equal(SyncQueueItemState.Queued, queue.Items["op-1"].State);
+
+        var report = await new FlushSyncQueueUseCase().ExecuteAsync(new RecordingClient(), queue, "ws-1");
+        Assert.Equal(1, report.Confirmed);
+        Assert.Equal(0, queue.Count);
+    }
+
+    [Fact]
+    public async Task CancelledFlush_StopsBeforeSendingAndKeepsItemQueued()
+    {
+        var queue = new QueueStub();
+        queue.Enqueue(Item());
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new FlushSyncQueueUseCase().ExecuteAsync(new RecordingClient(), queue, "ws-1", cancellation.Token));
+        Assert.Equal(SyncQueueItemState.Queued, queue.Items["op-1"].State);
+    }
+
+    [Fact]
+    public async Task ReplayedReconciliationItem_ConfirmsExactlyOnce()
+    {
+        var queue = new QueueStub();
+        var item = Item();
+        item.State = SyncQueueItemState.ReconciliationRequired;
+        queue.Enqueue(item);
+        var client = new RecordingClient();
+        var report = await new FlushSyncQueueUseCase().ExecuteAsync(client, queue, "ws-1");
+        Assert.Equal(1, report.Confirmed);
+        Assert.Equal(0, queue.Count);
+
+        var replay = await new FlushSyncQueueUseCase().ExecuteAsync(client, queue, "ws-1");
+        Assert.Equal(0, replay.Confirmed);
+        Assert.Equal(0, replay.StillPending);
+    }
+
+    private sealed class UnverifyingClient : INotionWorkspaceClient
+    {
+        public Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime? selectedDate, string dataMode = "Test", CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<List<SessionHistoryEntry>> GetRecentSessionsAsync(string dataMode = "Test", int limit = 50, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<int> GetCompletedFocusCountForTaskAsync(string taskId, string currentAssignmentId, string dataMode = "Test", CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task EnsureProjectAccessAsync(string? projectId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<string> CreateSessionAsync(string name, string type, int goalMinutes, DateTimeOffset started, string dataMode = "Test", CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string> CreateAllocationAsync(string name, string kind, int minutes, string sessionId, TaskAssignment? assignment, string dataMode = "Test", CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task UpdateSessionAsync(TimerState state, bool voided, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task UpdateAllocationMinutesAsync(string allocationId, double minutes, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task MarkSessionInterruptedAsync(TimerState state, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<bool> FinishSessionAndVerifyAsync(TimerState state, bool voided, double activeMinutes, DateTimeOffset ended, CancellationToken cancellationToken = default) => Task.FromResult(false);
+        public Task UpdateAssignmentInProgressAsync(TaskAssignment assignment, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public void Dispose() { }
+    }
+
+    private sealed class RecordingEvidenceLog : ISyncEvidenceLog
+    {
+        public List<SyncEvidenceEntry> Entries { get; } = [];
+        public void Record(SyncEvidenceEntry entry) => Entries.Add(entry);
+    }
+
     private sealed class ThrowingClient(Action<CancellationToken> throwAction) : INotionWorkspaceClient
     {
         public Task<List<TaskAssignment>> GetActiveAssignmentsAsync(DateTime? selectedDate, string dataMode = "Test", CancellationToken cancellationToken = default) => throw new NotSupportedException();
