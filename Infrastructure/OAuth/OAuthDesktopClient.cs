@@ -44,7 +44,7 @@ public sealed class OAuthDesktopClient : IDisposable
 
     public static OAuthDesktopClient LoadForCurrentUser()
     {
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NotionPomodoro");
+        var directory = AppDataLocations.DataRoot();
         var path = Path.Combine(directory, "oauth-settings.json");
         Directory.CreateDirectory(directory);
         if (!File.Exists(path))

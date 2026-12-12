@@ -17,27 +17,14 @@ public sealed class UiSmokeTests : IDisposable
     private readonly UIA3Automation _automation;
     private readonly AutomationElement _window;
     private readonly ConditionFactory _cf;
+    private readonly string _dataDirectory;
 
     public UiSmokeTests()
     {
-        var exePath = ResolveExePath();
-        _app = FlaUI.Core.Application.Launch(exePath);
+        (_app, _dataDirectory) = IsolatedAppLauncher.Launch();
         _automation = new UIA3Automation();
         _window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(30));
         _cf = _automation.ConditionFactory;
-    }
-
-    private static string ResolveExePath()
-    {
-        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", ".."));
-        var candidates = new[]
-        {
-            Path.Combine(repoRoot, "dist", "publish", "NotionPomodoro.exe"),
-            Path.Combine(repoRoot, "bin", "Release", "net10.0-windows", "win-x64", "publish", "NotionPomodoro.exe")
-        };
-        var path = candidates.FirstOrDefault(File.Exists)
-            ?? throw new InvalidOperationException("Build the EXE first (scripts\\build-release.ps1 or dotnet publish).");
-        return path;
     }
 
     private AutomationElement FindById(string automationId) =>
@@ -154,8 +141,7 @@ public sealed class UiSmokeTests : IDisposable
 
     public void Dispose()
     {
-        try { _app.Close(); } catch { }
-        try { _app.Dispose(); } catch { }
+        IsolatedAppLauncher.Cleanup(_app, _dataDirectory);
         _automation.Dispose();
     }
 }

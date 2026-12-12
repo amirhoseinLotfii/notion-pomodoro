@@ -80,10 +80,10 @@ public partial class MainWindow : Window
         _workspacePageViewModel = workspacePageViewModel;
         _syncQueue = syncQueue ?? new EncryptedSyncQueue(tokenProtector as IDataProtector
             ?? throw new InvalidOperationException("The sync queue requires a data protector."),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + Path.DirectorySeparatorChar + "NotionPomodoro");
+            AppDataLocations.DataRoot());
         _assignmentCache = assignmentCache ?? new EncryptedAssignmentCache(tokenProtector as IDataProtector
             ?? throw new InvalidOperationException("The assignment cache requires a data protector."),
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + Path.DirectorySeparatorChar + "NotionPomodoro");
+            AppDataLocations.DataRoot());
         _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
         _settings = _store.Load();

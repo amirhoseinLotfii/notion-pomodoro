@@ -27,21 +27,14 @@ public sealed class LanguageSwitchTests : IDisposable
     private readonly UIA3Automation _automation;
     private readonly AutomationElement _window;
     private readonly ConditionFactory _cf;
+    private readonly string _dataDirectory;
 
     public LanguageSwitchTests()
     {
-        _app = FlaUI.Core.Application.Launch(ResolveExePath());
+        (_app, _dataDirectory) = IsolatedAppLauncher.Launch();
         _automation = new UIA3Automation();
         _window = _app.GetMainWindow(_automation, TimeSpan.FromSeconds(30));
         _cf = _automation.ConditionFactory;
-    }
-
-    private static string ResolveExePath()
-    {
-        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", ".."));
-        var path = Path.Combine(repoRoot, "dist", "publish", "NotionPomodoro.exe");
-        Assert.True(File.Exists(path), $"Published EXE not found at {path}. Run: dotnet publish NotionPomodoro.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist\\publish");
-        return path;
     }
 
     private AutomationElement FindById(string automationId) =>
@@ -178,22 +171,7 @@ public sealed class LanguageSwitchTests : IDisposable
 
     public void Dispose()
     {
-        try { _app.Close(); } catch { }
-        try { _app.Kill(); } catch { }
-        try { _app.Dispose(); } catch { }
+        IsolatedAppLauncher.Cleanup(_app, _dataDirectory);
         _automation.Dispose();
-        KillLeftoverProcess();
-    }
-
-    private static void KillLeftoverProcess()
-    {
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = "taskkill",
-            Arguments = "/F /IM NotionPomodoro.exe /T",
-            CreateNoWindow = true,
-            UseShellExecute = false
-        });
-        process?.WaitForExit(10_000);
     }
 }

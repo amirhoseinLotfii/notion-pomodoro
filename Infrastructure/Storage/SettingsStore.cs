@@ -21,7 +21,7 @@ public sealed class SettingsStore : ISettingsStore
     private string SettingsPath => Path.Combine(_directory, "settings.json");
 
     public SettingsStore(IDataProtector dataProtector)
-        : this(dataProtector, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NotionPomodoro")) { }
+        : this(dataProtector, AppDataLocations.DataRoot()) { }
 
     internal SettingsStore(IDataProtector dataProtector, string directory)
     {
