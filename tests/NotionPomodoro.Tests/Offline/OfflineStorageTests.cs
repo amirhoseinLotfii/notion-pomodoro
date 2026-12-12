@@ -42,6 +42,50 @@ public sealed class EncryptedSyncQueueTests : IDisposable
     }
 
     [Fact]
+    public void Enqueue_SameOperationIdRepeatedly_KeepsSingleEntryWithLatestProgress()
+    {
+        var queue = CreateQueue();
+        queue.Enqueue(Item(operationId: "op-1"));
+        var retry = Item(operationId: "op-1");
+        retry.AttemptCount = 3;
+        retry.State = SyncQueueItemState.ReconciliationRequired;
+        queue.Enqueue(retry);
+
+        var pending = queue.Pending();
+        var single = Assert.Single(pending);
+        Assert.Equal("op-1", single.OperationId);
+        Assert.Equal(3, single.AttemptCount);
+        Assert.Equal(SyncQueueItemState.ReconciliationRequired, single.State);
+    }
+
+    [Fact]
+    public void Pending_PreservesEnqueueOrder_AcrossInstances()
+    {
+        var queue = CreateQueue();
+        queue.Enqueue(Item(operationId: "op-1"));
+        queue.Enqueue(Item(operationId: "op-2"));
+        queue.Enqueue(Item(operationId: "op-3"));
+
+        var restarted = CreateQueue();
+        Assert.Equal(
+            new[] { "op-1", "op-2", "op-3" },
+            restarted.Pending().Select(item => item.OperationId).ToArray());
+    }
+
+    [Fact]
+    public void ConcurrentEnqueue_FromMultipleThreads_PreservesEveryItem()
+    {
+        var queue = CreateQueue();
+
+        Parallel.For(0, 32, index =>
+        {
+            queue.Enqueue(Item(operationId: $"op-{index:00}"));
+        });
+
+        Assert.Equal(32, queue.Pending().Count);
+    }
+
+    [Fact]
     public void Enqueue_ThenPending_ReturnsItemCopy()
     {
         var queue = CreateQueue();

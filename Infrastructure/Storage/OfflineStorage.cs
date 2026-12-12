@@ -208,7 +208,12 @@ public sealed class EncryptedSyncQueue : ISyncQueue
         lock (_gate)
         {
             var items = ReadAll();
-            items.Add(item.Copy());
+            // ADR-005: the stable OperationId makes enqueue idempotent — a
+            // repeated enqueue (retry path, crash between create and ack)
+            // updates progress instead of duplicating the event.
+            var index = items.FindIndex(existing => string.Equals(existing.OperationId, item.OperationId, StringComparison.Ordinal));
+            if (index >= 0) items[index] = item.Copy();
+            else items.Add(item.Copy());
             WriteAll(items);
             return item.Copy();
         }
