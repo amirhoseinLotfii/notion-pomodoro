@@ -247,7 +247,8 @@ internal static class ContractTests
     private static void ConnectionStatusCopyIsExplicit()
     {
         Check("empty task guidance names date and mode", Localization.Get("en", "main.noassignments", "Today", "Live").Contains("Today", StringComparison.Ordinal) && Localization.Get("en", "main.noassignments", "Today", "Live").Contains("Live", StringComparison.Ordinal));
-        Check("saved token guidance explains blank means keep", Localization.Get("en", "settings.tokenhint.saved").Contains("Leave this field blank to keep it", StringComparison.Ordinal));
+        Check("manual internal-token guidance is removed together with the token UI",
+            Localization.Get("en", "settings.tokenhint.saved") == "settings.tokenhint.saved");
         Check("verified save guidance names data mode", Localization.Get("en", "main.savedhint.connected", "Live").Contains("Live mode", StringComparison.Ordinal));
     }
 
