@@ -51,6 +51,7 @@ public sealed class UserSettings
     public int BreakMinutes { get; set; } = 5;
     public string DataMode { get; set; } = "Test";
     public string Language { get; set; } = "en";
+    public string Theme { get; set; } = "System";
     public string? ProtectedToken { get; set; }
     public string? ProtectedGoogleRefreshToken { get; set; }
     public string? GoogleSubject { get; set; }
@@ -70,6 +71,7 @@ public sealed class UserSettings
         BreakMinutes = BreakMinutes,
         DataMode = DataMode,
         Language = Language,
+        Theme = Theme,
         ProtectedToken = ProtectedToken,
         ProtectedGoogleRefreshToken = ProtectedGoogleRefreshToken,
         GoogleSubject = GoogleSubject,

@@ -29,4 +29,14 @@
 
     <SolidColorBrush x:Key="Brush.Warning.Surface" Color="#FFF7E6" />
     <SolidColorBrush x:Key="Brush.Warning.Text" Color="#92400E" />
+
+    <!-- Shell navigation and status-surface tokens (ASSUMPTION, phase 006). -->
+    <SolidColorBrush x:Key="Brush.Text.Navigation" Color="#34445E" />
+    <SolidColorBrush x:Key="Brush.Text.NavigationSelected" Color="#304EB4" />
+    <SolidColorBrush x:Key="Brush.Surface.NavigationHover" Color="#EEF3FF" />
+    <SolidColorBrush x:Key="Brush.Surface.NavigationSelected" Color="#E7EDFF" />
+    <SolidColorBrush x:Key="Brush.Success.Surface" Color="#E7F7F1" />
+    <SolidColorBrush x:Key="Brush.Success.Text" Color="#267B64" />
+    <SolidColorBrush x:Key="Brush.Error.Surface" Color="#FCEBED" />
+    <SolidColorBrush x:Key="Brush.Error.Text" Color="#A43D45" />
 </ResourceDictionary>

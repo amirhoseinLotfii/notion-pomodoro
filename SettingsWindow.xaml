@@ -4,31 +4,37 @@
         Title="Settings" Uid="settings.window" Icon="pack://application:,,,/Assets/NotionPomodoro.png"
         Width="560" Height="700" MinWidth="520" MinHeight="480"
         WindowStartupLocation="CenterOwner" FlowDirection="LeftToRight"
-        Background="#F3F6FB" FontFamily="Segoe UI" FontSize="14"
+        Background="{DynamicResource Brush.Surface.Canvas}" FontFamily="Segoe UI" FontSize="14"
         ResizeMode="CanResize" UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Grid Margin="26">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid Grid.Row="0" Margin="2,0,2,18">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Uid="settings.heading" Text="Settings" FontSize="23" FontWeight="Bold" Foreground="#17243A" />
-                <TextBlock Uid="settings.subtitle" Text="Choose a language, set timer lengths, and manage Notion." Margin="0,5,0,0" Foreground="#718096" TextWrapping="Wrap" />
+                <TextBlock Uid="settings.heading" Text="Settings" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource Brush.Text.Primary}" />
+                <TextBlock Uid="settings.subtitle" Text="Choose a language, set timer lengths, and manage Notion." Margin="0,5,0,0" Foreground="{DynamicResource Brush.Text.Secondary}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,3,0,0">
-                <TextBlock Uid="settings.language" Text="Language" FontWeight="SemiBold" Foreground="#718096" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Uid="settings.language" Text="Language" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <ComboBox x:Name="LanguagePicker" Width="115" Height="38" FontSize="13" ItemTemplate="{x:Null}">
                     <ComboBoxItem Content="English" Tag="en" />
                     <ComboBoxItem Content="فارسی" Tag="fa" />
+                </ComboBox>
+                <TextBlock Uid="settings.theme" Text="Theme" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" Margin="16,0,8,0" />
+                <ComboBox x:Name="ThemePicker" Width="115" Height="38" FontSize="13" AutomationProperties.Name="Theme">
+                    <ComboBoxItem Uid="settings.theme.system" Content="System" Tag="System" />
+                    <ComboBoxItem Uid="settings.theme.light" Content="Light" Tag="Light" />
+                    <ComboBoxItem Uid="settings.theme.dark" Content="Dark" Tag="Dark" />
                 </ComboBox>
             </StackPanel>
         </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" Padding="0,0,6,0">
         <StackPanel>
-            <Border Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="16" Padding="17" Margin="0,0,0,13">
+            <Border Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="16" Padding="17" Margin="0,0,0,13">
                 <StackPanel>
-                    <TextBlock Uid="settings.datamode" Text="Notion data mode" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" />
-                    <TextBlock Uid="settings.modehint" Text="Test keeps timer data separate from live task assignments." FontSize="12" Foreground="#718096" Margin="0,3,0,10" />
+                    <TextBlock Uid="settings.datamode" Text="Notion data mode" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" />
+                    <TextBlock Uid="settings.modehint" Text="Test keeps timer data separate from live task assignments." FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,3,0,10" />
                     <ComboBox x:Name="DataModePicker" Height="42" ItemTemplate="{x:Null}" AutomationProperties.Name="Notion data mode">
                         <ComboBoxItem x:Name="TestModeOption" Uid="settings.mode.test" Content="Test" Tag="Test" />
                         <ComboBoxItem x:Name="LiveModeOption" Uid="settings.mode.live" Content="Live" Tag="Live" />
@@ -36,34 +42,34 @@
                 </StackPanel>
             </Border>
 
-            <Border Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="16" Padding="17" Margin="0,0,0,13">
+            <Border Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="16" Padding="17" Margin="0,0,0,13">
                 <StackPanel>
-                    <TextBlock Uid="settings.focusgroup" Text="Timer lengths" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" />
-                    <TextBlock Uid="settings.focushint" Text="These defaults apply to new blocks." FontSize="12" Foreground="#718096" Margin="0,3,0,13" />
+                    <TextBlock Uid="settings.focusgroup" Text="Timer lengths" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" />
+                    <TextBlock Uid="settings.focushint" Text="These defaults apply to new blocks." FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,3,0,13" />
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Uid="settings.focus" Text="Focus · minutes" FontSize="12" FontWeight="SemiBold" Foreground="#718096" Margin="1,0,0,6" />
+                            <TextBlock Uid="settings.focus" Text="Focus · minutes" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="1,0,0,6" />
                             <TextBox x:Name="FocusBox" Height="44" HorizontalContentAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                            <TextBlock Uid="settings.break" Text="Break · minutes" FontSize="12" FontWeight="SemiBold" Foreground="#718096" Margin="1,0,0,6" />
+                            <TextBlock Uid="settings.break" Text="Break · minutes" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="1,0,0,6" />
                             <TextBox x:Name="BreakBox" Height="44" HorizontalContentAlignment="Center" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="16" Padding="17">
+            <Border Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="16" Padding="17">
                 <StackPanel>
-                    <TextBlock Uid="settings.notion" Text="Notion connection" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" />
-                    <TextBlock x:Name="ConnectionStatus" Text="Connection: no token added" FontSize="12" Foreground="#718096" Margin="0,4,0,11" />
+                    <TextBlock Uid="settings.notion" Text="Notion connection" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" />
+                    <TextBlock x:Name="ConnectionStatus" Text="Connection: no token added" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,4,0,11" />
                     <Button x:Name="OAuthConnectButton" Uid="settings.connectoauth" Content="Connect Google + Notion" HorizontalAlignment="Left" Padding="13,8" />
                     <StackPanel Orientation="Vertical" Margin="0,8,0,12">
                         <Button x:Name="RevokeNotionButton" Uid="settings.revoke" Content="Revoke Notion + forget locally" HorizontalAlignment="Left" Padding="13,8" />
                         <Button x:Name="ForgetLocalButton" Uid="settings.forgetlocal" Content="Forget local connection" HorizontalAlignment="Left" Padding="13,8" Margin="0,7,0,0" />
                     </StackPanel>
-                    <TextBlock x:Name="FormStatus" Text="" Foreground="#B54747" FontSize="12" TextWrapping="Wrap" Margin="1,9,0,0" />
+                    <TextBlock x:Name="FormStatus" Text="" Foreground="{DynamicResource Brush.Status.Error}" FontSize="12" TextWrapping="Wrap" Margin="1,9,0,0" />
                 </StackPanel>
             </Border>
         </StackPanel>
@@ -71,7 +77,7 @@
 
         <Grid Grid.Row="2" Margin="0,15,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <Button x:Name="LogoutButton" Uid="settings.logout" Grid.Column="0" Content="Sign out (keep connection)" HorizontalAlignment="Left" Foreground="#A43D45" Background="#FCEBED" Padding="13,9" />
+            <Button x:Name="LogoutButton" Uid="settings.logout" Grid.Column="0" Content="Sign out (keep connection)" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.Error.Text}" Background="{DynamicResource Brush.Error.Surface}" Padding="13,9" />
             <Button x:Name="CancelButton" Uid="settings.cancel" Grid.Column="1" Content="Cancel" Style="{StaticResource QuietButton}" Padding="13,9" />
             <Button x:Name="SaveButton" Uid="settings.save" Grid.Column="2" Content="Save settings" Style="{StaticResource PrimaryButton}" Padding="16,9" />
         </Grid>

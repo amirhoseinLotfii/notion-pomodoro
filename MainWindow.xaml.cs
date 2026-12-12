@@ -88,6 +88,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _settings = _store.Load();
         _settings.PendingNotionRefreshAckIds ??= [];
+        App.SetThemePreference(_settings.Theme);
         try
         {
             var sound = global::System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/TimerComplete.wav"));
@@ -396,13 +397,13 @@ public partial class MainWindow : Window
     private void SetNavigationButtonState(Button button, bool selected, string localizationKey)
     {
         button.Background = selected
-            ? ResourceBrush("NavSelectedBackgroundBrush", Color.FromRgb(231, 237, 255))
+            ? ResourceBrush("Brush.Surface.NavigationSelected", Color.FromRgb(231, 237, 255))
             : Brushes.Transparent;
         button.Foreground = selected
-            ? ResourceBrush("NavSelectedForegroundBrush", Color.FromRgb(48, 78, 180))
-            : ResourceBrush("NavForegroundBrush", Color.FromRgb(52, 68, 94));
+            ? ResourceBrush("Brush.Text.NavigationSelected", Color.FromRgb(48, 78, 180))
+            : ResourceBrush("Brush.Text.Navigation", Color.FromRgb(52, 68, 94));
         button.BorderBrush = selected
-            ? ResourceBrush("Blue", Color.FromRgb(66, 99, 235))
+            ? ResourceBrush("Brush.Action.Primary", Color.FromRgb(66, 99, 235))
             : Brushes.Transparent;
         button.BorderThickness = new Thickness(selected ? 1 : 0);
         var accessibleName = T(localizationKey);
@@ -1289,12 +1290,12 @@ public partial class MainWindow : Window
     {
         var hasToken = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
         var (background, foreground, dot) = !hasToken
-            ? ("BadgeWarningBackgroundBrush", "BadgeWarningForegroundBrush", "BadgeWarningDotBrush")
+            ? ("Brush.Warning.Surface", "Brush.Warning.Text", "Brush.Status.Warning")
             : _notionConnectionVerified
-                ? ("BadgeOkBackgroundBrush", "BadgeOkForegroundBrush", "BadgeOkDotBrush")
+                ? ("Brush.Success.Surface", "Brush.Success.Text", "Brush.Status.Success")
                 : _notionConnectionFailed
-                    ? ("BadgeErrorBackgroundBrush", "BadgeErrorForegroundBrush", "BadgeErrorDotBrush")
-                    : ("BadgeWarningBackgroundBrush", "BadgeWarningForegroundBrush", "BadgeWarningDotBrush");
+                    ? ("Brush.Error.Surface", "Brush.Error.Text", "Brush.Status.Error")
+                    : ("Brush.Warning.Surface", "Brush.Warning.Text", "Brush.Status.Warning");
         ConnectionBadge.Background = ResourceBrush(background, Color.FromRgb(255, 244, 219));
         ConnectionDot.Fill = ResourceBrush(dot, Color.FromRgb(217, 145, 24));
         ConnectionLabel.Foreground = ResourceBrush(foreground, Color.FromRgb(138, 90, 0));
@@ -1398,11 +1399,11 @@ public partial class MainWindow : Window
         StatusText.Inlines.Clear();
         StatusText.Text = message;
         StatusText.Foreground = isError
-            ? ResourceBrush("StatusErrorForegroundBrush", Color.FromRgb(181, 71, 71))
-            : ResourceBrush("StatusMutedForegroundBrush", Color.FromRgb(113, 128, 150));
+            ? ResourceBrush("Brush.Status.Error", Color.FromRgb(181, 71, 71))
+            : ResourceBrush("Brush.Text.Secondary", Color.FromRgb(113, 128, 150));
         StatusDot.Fill = isError
-            ? ResourceBrush("StatusErrorDotBrush", Color.FromRgb(198, 78, 78))
-            : ResourceBrush("StatusOkDotBrush", Color.FromRgb(53, 168, 137));
+            ? ResourceBrush("Brush.Status.Error", Color.FromRgb(198, 78, 78))
+            : ResourceBrush("Brush.Status.Success", Color.FromRgb(53, 168, 137));
     }
 
     private void ShowError(Exception error)

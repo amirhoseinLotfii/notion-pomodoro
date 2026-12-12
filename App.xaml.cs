@@ -1,5 +1,7 @@
 using System.Windows;
+using Microsoft.Win32;
 using NotionPomodoro.Application.UseCases.Workspace;
+using NotionPomodoro.Design;
 using NotionPomodoro.Infrastructure.Notion;
 using NotionPomodoro.Infrastructure.Storage;
 using NotionPomodoro.Presentation.ViewModels;
@@ -8,9 +10,52 @@ namespace NotionPomodoro;
 
 public partial class App : global::System.Windows.Application
 {
+    /// <summary>Application-wide theme service. Wired once at startup.</summary>
+    public static ThemeService Theme { get; private set; } = null!;
+
+    public static AppTheme ParseThemePreference(string? theme) => theme switch
+    {
+        "Light" => AppTheme.Light,
+        "Dark" => AppTheme.Dark,
+        _ => AppTheme.System
+    };
+
+    /// <summary>Applies a persisted preference ("System", "Light", "Dark").</summary>
+    public static void SetThemePreference(string? theme)
+    {
+        Theme.Preference = ParseThemePreference(theme);
+        Theme.Apply();
+    }
+
+    private static bool IsSystemDark()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            var value = key?.GetValue("AppsUseLightTheme");
+            return value is int light && light == 0;
+        }
+        catch (System.Exception)
+        {
+            return false;
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        Theme = new ThemeService(Resources, IsSystemDark);
+        Theme.Apply();
+        // While the System preference is active, follow OS theme changes live.
+        SystemEvents.UserPreferenceChanged += (_, _) =>
+        {
+            if (Theme.Preference == AppTheme.System)
+            {
+                Theme.Apply();
+            }
+        };
 
         var dataProtector = new WindowsDpapiDataProtector();
         var settingsStore = new SettingsStore(dataProtector);

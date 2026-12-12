@@ -51,6 +51,12 @@ public partial class SettingsWindow : Window
         DataModePicker.IsEnabled = canManageConnection;
         _liveModeRequiresConfirmation = Settings.DataMode != "Live";
         LanguagePicker.SelectedIndex = current.Language == "fa" ? 1 : 0;
+        ThemePicker.SelectedIndex = current.Theme switch
+        {
+            "Light" => 1,
+            "Dark" => 2,
+            _ => 0
+        };
         Localization.Apply(this, _language);
         RefreshDataModeOptions();
         RefreshConnectionStatus();
@@ -72,6 +78,11 @@ public partial class SettingsWindow : Window
             Localization.Apply(this, _language);
             RefreshDataModeOptions();
             RefreshConnectionStatus();
+        };
+        ThemePicker.SelectionChanged += (_, _) =>
+        {
+            if (ThemePicker.SelectedItem is not ComboBoxItem themeItem) return;
+            App.SetThemePreference(themeItem.Tag?.ToString());
         };
         OAuthConnectButton.Click += async (_, _) => await ConnectWithOAuthAsync();
         RevokeNotionButton.Click += async (_, _) => await RevokeAndForgetAsync();
@@ -273,6 +284,7 @@ public partial class SettingsWindow : Window
         Settings.BreakMinutes = rest;
         Settings.DataMode = dataMode;
         Settings.Language = _language;
+        Settings.Theme = ThemePicker.SelectedItem is ComboBoxItem savedTheme ? savedTheme.Tag?.ToString() ?? "System" : "System";
         Settings.ProtectedToken = _protectedToken;
         DialogResult = true;
     }

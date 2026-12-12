@@ -4,15 +4,15 @@
         Title="Notion Pomodoro" Uid="window.main" Icon="pack://application:,,,/Assets/NotionPomodoro.png"
         Height="740" Width="1120" MinHeight="600" MinWidth="950"
         WindowStartupLocation="CenterScreen" FlowDirection="LeftToRight"
-        Background="#F3F6FB" FontFamily="Segoe UI" FontSize="14"
+        Background="{DynamicResource Brush.Surface.Canvas}" FontFamily="Segoe UI" FontSize="14"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
-    <Grid x:Name="ShellLayout" Background="#F3F6FB">
+    <Grid x:Name="ShellLayout" Background="{DynamicResource Brush.Surface.Canvas}">
         <Grid.ColumnDefinitions>
             <ColumnDefinition x:Name="ShellSidebarColumn" Width="228" />
             <ColumnDefinition x:Name="ShellContentColumn" Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border x:Name="ShellSidebar" Grid.Column="0" Background="White" BorderBrush="#E3EAF3" BorderThickness="0,0,1,0" Padding="16,18">
+        <Border x:Name="ShellSidebar" Grid.Column="0" Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,1,0" Padding="16,18">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -26,12 +26,12 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border x:Name="ShellLogo" Width="42" Height="42" CornerRadius="13" Background="#E8EEFF" VerticalAlignment="Center">
+                    <Border x:Name="ShellLogo" Width="42" Height="42" CornerRadius="13" Background="{DynamicResource Brush.Surface.NavigationHover}" VerticalAlignment="Center">
                         <Image Source="pack://application:,,,/Assets/NotionPomodoro.png" Width="34" Height="34" Stretch="Uniform" />
                     </Border>
                     <StackPanel x:Name="ShellBrandCopy" Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Uid="shell.brand" Text="Notion Pomodoro" FontWeight="Bold" Foreground="#17243A" TextWrapping="Wrap" />
-                        <TextBlock Uid="shell.tagline" Text="Focus at your pace" FontSize="11" Foreground="#718096" Margin="0,2,0,0" />
+                        <TextBlock Uid="shell.brand" Text="Notion Pomodoro" FontWeight="Bold" Foreground="{DynamicResource Brush.Text.Primary}" TextWrapping="Wrap" />
+                        <TextBlock Uid="shell.tagline" Text="Focus at your pace" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,2,0,0" />
                     </StackPanel>
                     <Button x:Name="SidebarToggleButton" Grid.Column="2" Width="36" MinWidth="36" Height="42" Padding="7" Margin="5,0,0,0" Style="{StaticResource ShellNavigationButton}" ToolTip="Collapse sidebar" AutomationProperties.Name="Collapse sidebar">
                         <TextBlock Text="☰" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -57,11 +57,11 @@
                 </StackPanel>
 
                 <StackPanel Grid.Row="2">
-                    <Border x:Name="CompactTimerCard" Background="#F6F8FC" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="13" Padding="12,10" Margin="0,0,0,8" Visibility="Collapsed">
+                    <Border x:Name="CompactTimerCard" Background="{DynamicResource Brush.Surface.Muted}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="13" Padding="12,10" Margin="0,0,0,8" Visibility="Collapsed">
                         <StackPanel>
-                            <TextBlock x:Name="CompactTimerHeading" Uid="shell.compacttimer" Text="Active timer" FontSize="11" FontWeight="SemiBold" Foreground="#718096" />
-                            <TextBlock x:Name="CompactTimerText" Text="25:00" FontSize="22" FontWeight="SemiBold" Foreground="#17243A" Margin="0,3,0,0" />
-                            <TextBlock x:Name="CompactTimerState" FontSize="11" Foreground="#718096" Margin="0,1,0,0" />
+                            <TextBlock x:Name="CompactTimerHeading" Uid="shell.compacttimer" Text="Active timer" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                            <TextBlock x:Name="CompactTimerText" Text="25:00" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" Margin="0,3,0,0" />
+                            <TextBlock x:Name="CompactTimerState" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,1,0,0" />
                         </StackPanel>
                     </Border>
                     <Button x:Name="ShellSettingsButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="Settings">
@@ -71,8 +71,8 @@
             </Grid>
         </Border>
 
-        <Grid x:Name="ShellContent" Grid.Column="1" Background="#F3F6FB">
-            <Border x:Name="TimerPage" Background="#F3F6FB" Visibility="Collapsed">
+        <Grid x:Name="ShellContent" Grid.Column="1" Background="{DynamicResource Brush.Surface.Canvas}">
+            <Border x:Name="TimerPage" Background="{DynamicResource Brush.Surface.Canvas}" Visibility="Collapsed">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
     <Grid Margin="28" MinHeight="605">
         <Grid.RowDefinitions>
@@ -89,58 +89,58 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Width="50" Height="50" CornerRadius="15" Background="#E8EEFF" VerticalAlignment="Center">
+            <Border Width="50" Height="50" CornerRadius="15" Background="{DynamicResource Brush.Surface.NavigationHover}" VerticalAlignment="Center">
                 <Image Source="pack://application:,,,/Assets/NotionPomodoro.png" Width="39" Height="39" Stretch="Uniform" />
             </Border>
             <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
-            <TextBlock Uid="main.heading" Text="Focus with Notion tasks" FontSize="24" FontWeight="Bold" Foreground="#17243A" />
-            <TextBlock Uid="main.subtitle" Text="One focus block at a time. Progress is saved to Notion." Margin="0,4,0,0" Foreground="#718096" />
+            <TextBlock Uid="main.heading" Text="Focus with Notion tasks" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource Brush.Text.Primary}" />
+            <TextBlock Uid="main.subtitle" Text="One focus block at a time. Progress is saved to Notion." Margin="0,4,0,0" Foreground="{DynamicResource Brush.Text.Secondary}" />
             </StackPanel>
-            <Border x:Name="ConnectionBadge" Grid.Column="2" Background="#FFF4DB" CornerRadius="20" Padding="12,7" VerticalAlignment="Center" Margin="0,0,8,0">
+            <Border x:Name="ConnectionBadge" Grid.Column="2" Background="{DynamicResource Brush.Warning.Surface}" CornerRadius="20" Padding="12,7" VerticalAlignment="Center" Margin="0,0,8,0">
                 <StackPanel Orientation="Horizontal">
-                    <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="#D99118" VerticalAlignment="Center" Margin="0,0,7,0" />
-                    <TextBlock x:Name="ConnectionLabel" Uid="main.connection" Text="Notion" FontSize="12" FontWeight="SemiBold" Foreground="#267B64" />
+                    <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="{DynamicResource Brush.Status.Warning}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock x:Name="ConnectionLabel" Uid="main.connection" Text="Notion" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Success.Text}" />
                 </StackPanel>
             </Border>
             <Button x:Name="SettingsButton" Uid="main.settings" Grid.Column="3" Content="Settings" Style="{StaticResource QuietButton}" Padding="14,10" VerticalAlignment="Center" />
         </Grid>
 
-        <Border Grid.Row="1" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="17" Padding="18" Margin="0,0,0,18">
+        <Border Grid.Row="1" Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="17" Padding="18" Margin="0,0,0,18">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
-                    <TextBlock Uid="main.days" Text="Tasks by day" FontSize="12" FontWeight="SemiBold" Foreground="#718096" VerticalAlignment="Center" Margin="1,0,12,0" />
+                    <TextBlock Uid="main.days" Text="Tasks by day" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" Margin="1,0,12,0" />
                     <Button x:Name="PreviousDayButton" Uid="main.previous" Content="‹ Previous" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
                     <Button x:Name="YesterdayButton" Uid="main.yesterday" Content="Yesterday" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
                     <Button x:Name="TodayButton" Uid="main.today" Content="Today" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
-                    <TextBlock x:Name="SelectedDateLabel" Uid="main.selectedday" Text="Selected day" FontSize="12" FontWeight="SemiBold" Foreground="#4263EB" VerticalAlignment="Center" Margin="12,0,2,0" />
+                    <TextBlock x:Name="SelectedDateLabel" Uid="main.selectedday" Text="Selected day" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Action.Primary}" VerticalAlignment="Center" Margin="12,0,2,0" />
                     <Button x:Name="NextDayButton" Uid="main.next" Content="Next ›" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
                 </DockPanel>
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                        <TextBlock Uid="main.tasklabel" Text="Task and assignment" FontSize="12" FontWeight="SemiBold" Foreground="#718096" Margin="1,0,0,7" />
+                        <TextBlock Uid="main.tasklabel" Text="Task and assignment" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="1,0,0,7" />
                         <ComboBox x:Name="TaskPicker" Height="56" Padding="12,5" ToolTip="Select an assignment" AutomationProperties.Name="Task or assignment" />
-                        <TextBlock x:Name="PomodoroCount" Uid="main.pomocountempty" Text="Select a task to see its completed Pomodoros." FontSize="11" Foreground="#718096" Margin="2,7,0,0" />
+                        <TextBlock x:Name="PomodoroCount" Uid="main.pomocountempty" Text="Select a task to see its completed Pomodoros." FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="2,7,0,0" />
                     </StackPanel>
                     <Button x:Name="LoadButton" Uid="main.load" Grid.Column="1" Content="Load tasks" Style="{StaticResource PrimaryButton}" Height="48" Margin="5,20,0,0" Padding="18,0" />
                 </Grid>
             </Grid>
         </Border>
 
-        <Border Grid.Row="2" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="22" Padding="28">
+        <Border Grid.Row="2" Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="22" Padding="28">
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="260" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <StackPanel Grid.Row="0" HorizontalAlignment="Center">
-                    <TextBlock x:Name="StateLabel" Uid="main.ready" Text="Ready?" FontSize="15" FontWeight="SemiBold" Foreground="#718096" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="StateLabel" Uid="main.ready" Text="Ready?" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
                 </StackPanel>
                 <Grid Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,10">
-                    <Ellipse Width="230" Height="230" Fill="#F7F9FE" Stroke="#E9EEFA" StrokeThickness="12" />
-                    <Path x:Name="ProgressArc" Width="230" Height="230" Stroke="#4263EB" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" />
+                    <Ellipse Width="230" Height="230" Fill="{DynamicResource Brush.Surface.Muted}" Stroke="{DynamicResource Brush.Border.Subtle}" StrokeThickness="12" />
+                    <Path x:Name="ProgressArc" Width="230" Height="230" Stroke="{DynamicResource Brush.Action.Primary}" StrokeThickness="9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" />
                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <TextBlock Uid="main.remaining" Text="Time remaining" FontSize="12" Foreground="#718096" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="Clock" Text="25:00" FontSize="62" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="#17243A" Margin="0,2,0,0" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="DurationSummary" Uid="main.duration" Text="Focus 25 min  ·  Break 5 min" FontSize="11" Foreground="#8995A8" HorizontalAlignment="Center" />
+                        <TextBlock Uid="main.remaining" Text="Time remaining" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="Clock" Text="25:00" FontSize="62" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI" Foreground="{DynamicResource Brush.Text.Primary}" Margin="0,2,0,0" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="DurationSummary" Uid="main.duration" Text="Focus 25 min  ·  Break 5 min" FontSize="11" Foreground="{DynamicResource Brush.Text.Secondary}" HorizontalAlignment="Center" />
                     </StackPanel>
                 </Grid>
                 <StackPanel Grid.Row="2" HorizontalAlignment="Center">
@@ -151,7 +151,7 @@
                         <Button x:Name="StopButton" Uid="main.finish" Content="Finish" MinWidth="82" Height="46" IsEnabled="False" />
                         <Button x:Name="SkipButton" Uid="main.skip" Content="Skip" Style="{StaticResource QuietButton}" MinWidth="82" Height="46" IsEnabled="False" />
                     </WrapPanel>
-                    <TextBlock Uid="main.finishhint" Text="Finish to save the active time for this block." FontSize="12" Foreground="#718096" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                    <TextBlock Uid="main.finishhint" Text="Finish to save the active time for this block." FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,10,0,0" HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -159,10 +159,10 @@
         <Grid Grid.Row="3" Margin="3,16,3,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#A0AEC0" VerticalAlignment="Top" Margin="0,5,8,0" />
-                <TextBlock x:Name="StatusText" Uid="main.connecthint" Text="Connect Notion and load your assignments to begin." Foreground="#718096" FontSize="12" TextWrapping="Wrap" />
+                <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource Brush.Text.Disabled}" VerticalAlignment="Top" Margin="0,5,8,0" />
+                <TextBlock x:Name="StatusText" Uid="main.connecthint" Text="Connect Notion and load your assignments to begin." Foreground="{DynamicResource Brush.Text.Secondary}" FontSize="12" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock x:Name="SaveModeHint" Grid.Column="1" Text="Connect Notion to save focus blocks" Foreground="#8995A8" FontSize="11" VerticalAlignment="Center" />
+            <TextBlock x:Name="SaveModeHint" Grid.Column="1" Text="Connect Notion to save focus blocks" Foreground="{DynamicResource Brush.Text.Secondary}" FontSize="11" VerticalAlignment="Center" />
         </Grid>
     </Grid>
                 </ScrollViewer>
@@ -171,37 +171,37 @@
             <Grid x:Name="RoutePage" Margin="36">
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                 <StackPanel>
-                    <TextBlock x:Name="RouteTitle" FontSize="28" FontWeight="Bold" Foreground="#17243A" Text="Today" />
-                    <TextBlock x:Name="RouteSubtitle" FontSize="14" Foreground="#718096" Margin="0,6,0,0" Text="Your daily view" />
+                    <TextBlock x:Name="RouteTitle" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource Brush.Text.Primary}" Text="Today" />
+                    <TextBlock x:Name="RouteSubtitle" FontSize="14" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,6,0,0" Text="Your daily view" />
                 </StackPanel>
-                <Border Grid.Row="1" Background="White" BorderBrush="#E3EAF3" BorderThickness="1" CornerRadius="20" Padding="24" Margin="0,28,0,0">
+                <Border Grid.Row="1" Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="20" Padding="24" Margin="0,28,0,0">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" Margin="2,0,2,14" LastChildFill="False">
-                            <TextBlock x:Name="RouteDataCaption" DockPanel.Dock="Left" FontSize="12" Foreground="#718096" VerticalAlignment="Center" />
+                            <TextBlock x:Name="RouteDataCaption" DockPanel.Dock="Left" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" />
                             <Button x:Name="RouteActionButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="110" Height="40" Content="Refresh" AutomationProperties.Name="Refresh" />
                         </DockPanel>
                         <Grid Grid.Row="1">
                             <StackPanel x:Name="RouteStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
-                                <Border Width="58" Height="58" CornerRadius="17" Background="#E8EEFF" HorizontalAlignment="Center">
-                                    <TextBlock x:Name="RouteStateIcon" Text="◈" FontSize="25" Foreground="#4263EB" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border Width="58" Height="58" CornerRadius="17" Background="{DynamicResource Brush.Surface.NavigationHover}" HorizontalAlignment="Center">
+                                    <TextBlock x:Name="RouteStateIcon" Text="◈" FontSize="25" Foreground="{DynamicResource Brush.Action.Primary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
-                                <TextBlock x:Name="RouteStateTitle" FontSize="20" FontWeight="SemiBold" Foreground="#24344E" TextAlignment="Center" Margin="0,18,0,0" Text="Loading from Notion…" />
-                                <TextBlock x:Name="RouteStateDescription" FontSize="14" Foreground="#718096" TextAlignment="Center" TextWrapping="Wrap" LineHeight="22" Margin="0,8,0,0" Text="Using the saved workspace connection." />
+                                <TextBlock x:Name="RouteStateTitle" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" TextAlignment="Center" Margin="0,18,0,0" Text="Loading from Notion…" />
+                                <TextBlock x:Name="RouteStateDescription" FontSize="14" Foreground="{DynamicResource Brush.Text.Secondary}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="22" Margin="0,8,0,0" Text="Using the saved workspace connection." />
                             </StackPanel>
                             <ScrollViewer x:Name="RouteItemsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl x:Name="RouteItemsControl">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="#F8FAFD" BorderBrush="#E8EDF5" BorderThickness="1" CornerRadius="12" Padding="16,13" Margin="0,0,0,10">
+                                            <Border Background="{DynamicResource Brush.Surface.Muted}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="12" Padding="16,13" Margin="0,0,0,10">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="#24344E" TextWrapping="Wrap" />
-                                                        <TextBlock Text="{Binding Details}" FontSize="12" Foreground="#718096" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding Details}" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" Margin="0,5,0,0" TextWrapping="Wrap" />
                                                     </StackPanel>
-                                                    <Border Grid.Column="1" Background="#E8EEFF" CornerRadius="12" Padding="10,6" Margin="16,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="#4263EB" />
+                                                    <Border Grid.Column="1" Background="{DynamicResource Brush.Surface.NavigationHover}" CornerRadius="12" Padding="10,6" Margin="16,0,0,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Action.Primary}" />
                                                     </Border>
                                                 </Grid>
                                             </Border>
