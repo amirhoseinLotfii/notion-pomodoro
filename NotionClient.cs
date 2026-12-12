@@ -57,7 +57,7 @@ public sealed class NotionClient : INotionWorkspaceClient
             var root = response.RootElement;
             foreach (var page in root.GetProperty("results").EnumerateArray())
             {
-                var properties = page.GetProperty("properties");
+                if (!page.TryGetProperty("properties", out var properties) || properties.ValueKind != JsonValueKind.Object) continue;
                 if (GetSelect(properties, "Data Mode") != dataMode) continue;
                 var status = GetSelect(properties, "Status");
                 if (GetBool(properties, "Archived") || status is "Done" or "Cancelled") continue;
@@ -69,20 +69,23 @@ public sealed class NotionClient : INotionWorkspaceClient
                 if (taskIds.Count == 0) continue;
                 var taskPageId = taskIds[0];
                 using var task = await GetPageAsync(taskPageId, cancellationToken);
-                var taskName = GetTitle(task.RootElement.GetProperty("properties"));
+                var taskName = TryGetProperties(task.RootElement, out var taskRootProperties) ? GetTitle(taskRootProperties) : "(بدون عنوان)";
                 var taskUrl = task.RootElement.TryGetProperty("url", out var urlValue)
                     ? urlValue.GetString() ?? $"https://www.notion.so/{taskPageId.Replace("-", "", StringComparison.Ordinal)}"
                     : $"https://www.notion.so/{taskPageId.Replace("-", "", StringComparison.Ordinal)}";
                 var subtasks = new List<string>();
-                var taskProperties = task.RootElement.GetProperty("properties");
-                foreach (var childId in GetRelations(taskProperties, "Subtasks"))
+                if (TryGetProperties(task.RootElement, out var taskProperties))
                 {
-                    try
+                    foreach (var childId in GetRelations(taskProperties, "Subtasks"))
                     {
-                        using var child = await GetPageAsync(childId, cancellationToken);
-                        subtasks.Add(GetTitle(child.RootElement.GetProperty("properties")));
+                        try
+                        {
+                            using var child = await GetPageAsync(childId, cancellationToken);
+                            if (TryGetProperties(child.RootElement, out var childProperties))
+                                subtasks.Add(GetTitle(childProperties));
+                        }
+                        catch (HttpRequestException) { }
                     }
-                    catch (HttpRequestException) { }
                 }
                 var projects = GetRelations(properties, "Project");
                 var assignmentId = page.GetProperty("id").GetString()!;
@@ -93,7 +96,7 @@ public sealed class NotionClient : INotionWorkspaceClient
                 if (subtasks.Count > 0) label += $"  ·  زیرتسک‌ها: {string.Join("، ", subtasks)}";
                 assignments.Add(new TaskAssignment(assignmentId, taskPageId, taskName, assignmentName, projects.FirstOrDefault(), label, taskUrl, plannedStart, status ?? "Not Started", dataMode, dueDate));
             }
-            cursor = root.GetProperty("has_more").GetBoolean() ? root.GetProperty("next_cursor").GetString() : null;
+            cursor = NextCursor(root);
         } while (cursor is not null);
 
         var duplicateIds = assignments.GroupBy(item => item.Display, StringComparer.OrdinalIgnoreCase)
@@ -119,7 +122,7 @@ public sealed class NotionClient : INotionWorkspaceClient
         var root = response.RootElement;
         return root.GetProperty("results").EnumerateArray().Select(page =>
         {
-            var properties = page.GetProperty("properties");
+            TryGetProperties(page, out var properties);
             var id = page.GetProperty("id").GetString()!;
             return new SessionHistoryEntry(
                 id,
@@ -157,7 +160,7 @@ public sealed class NotionClient : INotionWorkspaceClient
             var assignmentRoot = assignmentResponse.RootElement;
             foreach (var assignment in assignmentRoot.GetProperty("results").EnumerateArray())
                 assignmentIds.Add(assignment.GetProperty("id").GetString()!);
-            assignmentCursor = assignmentRoot.GetProperty("has_more").GetBoolean() ? assignmentRoot.GetProperty("next_cursor").GetString() : null;
+            assignmentCursor = NextCursor(assignmentRoot);
         } while (assignmentCursor is not null);
 
         var completedSessionIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -185,12 +188,14 @@ public sealed class NotionClient : INotionWorkspaceClient
                 foreach (var allocation in root.GetProperty("results").EnumerateArray())
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var sessionIds = GetRelations(allocation.GetProperty("properties"), "Session");
+                    var sessionIds = allocation.TryGetProperty("properties", out var allocationProperties) && allocationProperties.ValueKind == JsonValueKind.Object
+                        ? GetRelations(allocationProperties, "Session")
+                        : [];
                     foreach (var sessionId in sessionIds)
                     {
                         if (completedSessionIds.Contains(sessionId)) continue;
                         using var session = await GetPageAsync(sessionId, cancellationToken);
-                        var properties = session.RootElement.GetProperty("properties");
+                        if (!TryGetProperties(session.RootElement, out var properties)) continue;
                         if (GetSelect(properties, "Status") != "Completed" ||
                             GetSelect(properties, "Session Type") != "Pomodoro Focus" ||
                             GetSelect(properties, "Data Mode") != dataMode) continue;
@@ -201,7 +206,7 @@ public sealed class NotionClient : INotionWorkspaceClient
                             completedSessionIds.Add(sessionId);
                     }
                 }
-                cursor = root.GetProperty("has_more").GetBoolean() ? root.GetProperty("next_cursor").GetString() : null;
+                cursor = NextCursor(root);
             } while (cursor is not null);
         }
 
@@ -447,11 +452,35 @@ public sealed class NotionClient : INotionWorkspaceClient
     private static Dictionary<string, object?> Date(DateTimeOffset value) => new() { ["date"] = new { start = value.ToString("o") } };
     private static Dictionary<string, object?> Relation(string id) => new() { ["relation"] = new[] { new { id } } };
 
+    /// <summary>Explicit projection guard: a page without a properties object
+    /// (possible under newer API versions with a title-only default) maps to
+    /// an empty projection instead of throwing.</summary>
+    private static bool TryGetProperties(JsonElement page, out JsonElement properties)
+    {
+        if (page.ValueKind == JsonValueKind.Object &&
+            page.TryGetProperty("properties", out var value) &&
+            value.ValueKind == JsonValueKind.Object)
+        {
+            properties = value;
+            return true;
+        }
+
+        properties = default;
+        return false;
+    }
+
+    private static string? NextCursor(JsonElement root) =>
+        root.TryGetProperty("has_more", out var hasMore) && hasMore.ValueKind == JsonValueKind.True &&
+        root.TryGetProperty("next_cursor", out var next)
+            ? next.GetString()
+            : null;
+
     private static string GetTitle(JsonElement properties)
     {
+        if (properties.ValueKind != JsonValueKind.Object) return "(بدون عنوان)";
         foreach (var property in properties.EnumerateObject())
         {
-            if (property.Value.TryGetProperty("type", out var type) && type.GetString() == "title" && property.Value.TryGetProperty("title", out var title))
+            if (property.Value.ValueKind == JsonValueKind.Object && property.Value.TryGetProperty("type", out var type) && type.GetString() == "title" && property.Value.TryGetProperty("title", out var title))
                 return string.Concat(title.EnumerateArray().Select(part => part.TryGetProperty("plain_text", out var plain) ? plain.GetString() : ""));
         }
         return "(بدون عنوان)";
@@ -459,19 +488,22 @@ public sealed class NotionClient : INotionWorkspaceClient
 
     private static List<string> GetRelations(JsonElement properties, string name)
     {
-        if (!properties.TryGetProperty(name, out var value) || !value.TryGetProperty("relation", out var relation)) return [];
+        if (properties.ValueKind != JsonValueKind.Object ||
+            !properties.TryGetProperty(name, out var value) ||
+            value.ValueKind != JsonValueKind.Object ||
+            !value.TryGetProperty("relation", out var relation)) return [];
         return relation.EnumerateArray().Select(item => item.GetProperty("id").GetString()!).ToList();
     }
 
     private static string? GetSelect(JsonElement properties, string name)
     {
-        if (!properties.TryGetProperty(name, out var property)) return null;
+        if (properties.ValueKind != JsonValueKind.Object || !properties.TryGetProperty(name, out var property) || property.ValueKind != JsonValueKind.Object) return null;
         foreach (var kind in new[] { "select", "status" })
             if (property.TryGetProperty(kind, out var value) && value.ValueKind == JsonValueKind.Object && value.TryGetProperty("name", out var title)) return title.GetString();
         return null;
     }
 
-    private static bool GetBool(JsonElement properties, string name) => properties.TryGetProperty(name, out var property) && property.TryGetProperty("checkbox", out var value) && value.GetBoolean();
+    private static bool GetBool(JsonElement properties, string name) => properties.ValueKind == JsonValueKind.Object && properties.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Object && property.TryGetProperty("checkbox", out var value) && value.GetBoolean();
 
     public static string NormalizeDataMode(string? dataMode) => dataMode == "Live" ? "Live" : "Test";
 
@@ -505,7 +537,10 @@ public sealed class NotionClient : INotionWorkspaceClient
 
     private static bool HasPositiveValidation(JsonElement properties, string name)
     {
-        if (!properties.TryGetProperty(name, out var property) || !property.TryGetProperty("formula", out var formula)) return false;
+        if (properties.ValueKind != JsonValueKind.Object ||
+            !properties.TryGetProperty(name, out var property) ||
+            property.ValueKind != JsonValueKind.Object ||
+            !property.TryGetProperty("formula", out var formula)) return false;
         if (formula.TryGetProperty("boolean", out var boolean)) return boolean.ValueKind == JsonValueKind.True;
         if (!formula.TryGetProperty("string", out var stringValue) || stringValue.ValueKind != JsonValueKind.String) return false;
         var value = stringValue.GetString()?.Trim() ?? "";
@@ -516,7 +551,9 @@ public sealed class NotionClient : INotionWorkspaceClient
     }
 
     private static double? GetNumber(JsonElement properties, string name) =>
+        properties.ValueKind == JsonValueKind.Object &&
         properties.TryGetProperty(name, out var property) &&
+        property.ValueKind == JsonValueKind.Object &&
         property.TryGetProperty("number", out var value) &&
         value.ValueKind == JsonValueKind.Number
             ? value.GetDouble()
@@ -524,7 +561,9 @@ public sealed class NotionClient : INotionWorkspaceClient
 
     private static DateTimeOffset? GetDate(JsonElement properties, string name)
     {
-        if (!properties.TryGetProperty(name, out var property) ||
+        if (properties.ValueKind != JsonValueKind.Object ||
+            !properties.TryGetProperty(name, out var property) ||
+            property.ValueKind != JsonValueKind.Object ||
             !property.TryGetProperty("date", out var value) ||
             value.ValueKind != JsonValueKind.Object ||
             !value.TryGetProperty("start", out var start) ||

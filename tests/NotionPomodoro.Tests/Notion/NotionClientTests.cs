@@ -39,6 +39,52 @@ public sealed class NotionClientResiliencyTests
 
     private static HttpResponseMessage EmptyQuery() => FakeHttp.Json("""{"results":[],"has_more":false}""");
 
+    // Phase 011: absent/null properties and pagination fixtures. The pinned
+    // 2026-03-11 contract returns full properties, but the 2026-12-01 default
+    // is title-only, so the parser must tolerate missing or null properties
+    // and a missing has_more cursor.
+
+    [Fact]
+    public async Task SessionQuery_WithNullPropertyValues_MapsToEmptyDefaults()
+    {
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(
+            """{"results":[{"id":"s-1","properties":{"Session Type":null,"Status":null,"Started At":null,"Ended At":null,"Goal minutes":null,"Active minutes":null}}],"has_more":false}"""));
+        using var client = CreateClient(handler);
+
+        var sessions = await client.GetRecentSessionsAsync("Test", 10);
+
+        var entry = Assert.Single(sessions);
+        Assert.Equal("s-1", entry.Id);
+        Assert.Equal("", entry.Type);
+        Assert.Equal("", entry.Status);
+        Assert.Null(entry.StartedAt);
+    }
+
+    [Fact]
+    public async Task SessionQuery_WithoutPropertiesObject_MapsToEmptyProjection()
+    {
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(
+            """{"results":[{"id":"s-1","properties":{"title":[],"Session Type":{"select":{"name":"Pomodoro Focus"}}}}],"has_more":false}"""));
+        using var client = CreateClient(handler);
+
+        var sessions = await client.GetRecentSessionsAsync("Test", 10);
+
+        Assert.Single(sessions);
+    }
+
+    [Fact]
+    public async Task AssignmentQuery_WithoutHasMore_StopsAfterSinglePage()
+    {
+        var handler = new FakeHttpHandler((_, _, _) => FakeHttp.Json(
+            """{"results":[]}"""));
+        using var client = CreateClient(handler);
+
+        var assignments = await client.GetActiveAssignmentsAsync(null, "Test");
+
+        Assert.Empty(assignments);
+    }
+
+
     [Fact]
     public async Task RateLimitOnReadQuery_RetriesWithRetryAfterHeader()
     {
