@@ -13,6 +13,8 @@ public sealed class OAuthDesktopClient : IDisposable
 {
     private const string GoogleAuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
     private const string NotionAuthorizationEndpoint = "https://api.notion.com/v1/oauth/authorize";
+    private const string DefaultWorkerBaseUrl = "https://notion-pomodoro-oauth-api.math-scratchpad-redux.workers.dev";
+    private const string DefaultGoogleDesktopClientId = "506871353131-t1tr2v0du0kl0bkol80r431ncf80i5dr.apps.googleusercontent.com";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HttpClient _http;
     private readonly string _workerBaseUrl;
@@ -50,7 +52,7 @@ public sealed class OAuthDesktopClient : IDisposable
         if (!File.Exists(path))
         {
             File.WriteAllText(path,
-                "{\r\n  \"workerBaseUrl\": \"\",\r\n  \"googleDesktopClientId\": \"\"\r\n}\r\n",
+                "{\"workerBaseUrl\": \"" + DefaultWorkerBaseUrl + "\", \"googleDesktopClientId\": \"" + DefaultGoogleDesktopClientId + "\"}",
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
         }
 
