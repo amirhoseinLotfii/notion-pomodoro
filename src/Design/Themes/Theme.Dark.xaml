@@ -1,0 +1,11 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark theme: dark color tokens + all shared token files. -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Color.Dark.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Typography.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Spacing.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Radius.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/NotionPomodoro;component/src/Design/Tokens/Motion.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

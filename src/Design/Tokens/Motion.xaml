@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Motion tokens. When the Windows "Show animations in Windows" setting
+         is off, MotionService resolves every duration to zero. -->
+    <Duration x:Key="Duration.Fast">0:0:0.120</Duration>
+    <Duration x:Key="Duration.Normal">0:0:0.200</Duration>
+    <Duration x:Key="Duration.Slow">0:0:0.280</Duration>
+</ResourceDictionary>

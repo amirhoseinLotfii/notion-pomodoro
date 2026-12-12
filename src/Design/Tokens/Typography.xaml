@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- Typography tokens. Latin: Segoe UI Variable, then Segoe UI.
+         Persian: Vazirmatn when bundled, otherwise Segoe UI. Latin digits
+         stay until the owner confirms Persian digits. -->
+    <FontFamily x:Key="Typography.FontFamily.Latin">Segoe UI Variable, Segoe UI</FontFamily>
+    <FontFamily x:Key="Typography.FontFamily.Persian">Vazirmatn, Segoe UI</FontFamily>
+    <FontFamily x:Key="Typography.FontFamily">Segoe UI Variable, Segoe UI, Vazirmatn</FontFamily>
+
+    <sys:Double x:Key="Typography.Size.Caption">12</sys:Double>
+    <sys:Double x:Key="Typography.Size.Body">14</sys:Double>
+    <sys:Double x:Key="Typography.Size.BodyLarge">16</sys:Double>
+    <sys:Double x:Key="Typography.Size.Title">20</sys:Double>
+    <sys:Double x:Key="Typography.Size.Display">32</sys:Double>
+
+    <FontWeight x:Key="Typography.Weight.Regular">Normal</FontWeight>
+    <FontWeight x:Key="Typography.Weight.SemiBold">SemiBold</FontWeight>
+
+    <sys:Double x:Key="Typography.LineHeight.Body">1.45</sys:Double>
+</ResourceDictionary>
