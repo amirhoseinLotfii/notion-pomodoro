@@ -32,38 +32,11 @@ function Invoke-Step {
 }
 
 if (-not $SkipTests) {
-    Invoke-Step "Worker tests (node --test)" { Push-Location backend\notion-pomodoro-oauth-worker; npm test; Pop-Location }
-    Invoke-Step "Worker typecheck" { Push-Location backend\notion-pomodoro-oauth-worker; npm run typecheck; Pop-Location }
-    Invoke-Step "Contract tests (28 checks)" {
-        dotnet run --project tests\NotionPomodoro.ContractTests -c Release
-    }
-    Invoke-Step "xUnit suite (tests\NotionPomodoro.Tests)" {
-        $trxDir = "tests\NotionPomodoro.Tests\TestResults"
-        Get-ChildItem $trxDir -Filter *.trx -ErrorAction SilentlyContinue | Remove-Item -Force
-        dotnet test tests\NotionPomodoro.Tests -c Release --logger "trx" --logger "console;verbosity=normal"
-        if ($LASTEXITCODE -ne 0) {
-            # The four ProvisionerTargetSchemaTests are intentionally red until the owner uploads
-            # schema/source/notion-export-current.md. Fail only if anything else failed.
-            $expected = @(
-                "TargetSchema_All29SourcesResolvedFromExport",
-                "TargetSchema_All82ViewsProvisionable",
-                "TargetSchema_NoUnresolvedItemsRemain",
-                "TargetSchema_UniqueIdPrefixesKnown"
-            )
-            $trx = Get-ChildItem $trxDir -Filter *.trx | Select-Object -First 1
-            if (-not $trx) { throw "xUnit suite failed and no trx file was produced." }
-            [xml]$xml = Get-Content $trx.FullName
-            $failed = @($xml.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq "Failed" } | ForEach-Object { $_.testName })
-            $unexpected = @($failed | Where-Object { $name = $_.Substring($_.LastIndexOf('.') + 1); $expected -notcontains $name })
-            if ($unexpected.Count -gt 0) {
-                throw "xUnit suite failed with unexpected failures: $($unexpected -join ', ')"
-            }
-            Write-Host "  NOTE: $($failed.Count) expected PENDING_EXPORT failures skipped (ProvisionerTargetSchemaTests await the owner's export)." -ForegroundColor Yellow
-            $global:LASTEXITCODE = 0
-        }
-    }
-    Invoke-Step "UI smoke suite (tests\NotionPomodoro.UiTests)" {
-        dotnet test tests\NotionPomodoro.UiTests -c Release --logger "console;verbosity=normal"
+    # Tests are delegated to the verification gate. The gate itself handles the
+    # four ProvisionerTargetSchemaTests as EXPECTED_RED; this script keeps no
+    # allowlist of its own.
+    Invoke-Step "Verification gate (scripts/verify.ps1 -Tier 2)" {
+        powershell -NoProfile -ExecutionPolicy Bypass -File "$repoRoot\scripts\verify.ps1" -Tier 2
     }
 }
 
