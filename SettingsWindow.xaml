@@ -63,12 +63,6 @@
                         <Button x:Name="RevokeNotionButton" Uid="settings.revoke" Content="Revoke Notion + forget locally" HorizontalAlignment="Left" Padding="13,8" />
                         <Button x:Name="ForgetLocalButton" Uid="settings.forgetlocal" Content="Forget local connection" HorizontalAlignment="Left" Padding="13,8" Margin="0,7,0,0" />
                     </StackPanel>
-                    <TextBlock Uid="settings.tokenlabel" Text="Internal Connection token" FontSize="12" FontWeight="SemiBold" Foreground="#718096" Margin="1,0,0,6" />
-                    <PasswordBox x:Name="TokenBox" Height="44" AutomationProperties.Name="Notion connection token" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <Button x:Name="PasteTokenButton" Uid="settings.paste" Content="Import from clipboard" Padding="13,8" />
-                    </StackPanel>
-                    <TextBlock x:Name="TokenHint" Uid="settings.tokenhint" Text="A saved token stays hidden. Leave this field blank to keep it." FontSize="11" Foreground="#8995A8" TextWrapping="Wrap" Margin="2,7,0,0" />
                     <TextBlock x:Name="FormStatus" Text="" Foreground="#B54747" FontSize="12" TextWrapping="Wrap" Margin="1,9,0,0" />
                 </StackPanel>
             </Border>

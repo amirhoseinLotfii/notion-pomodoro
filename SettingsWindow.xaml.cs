@@ -10,7 +10,6 @@ public partial class SettingsWindow : Window
     private string? _protectedToken;
     private string _language = "en";
     private bool _liveModeRequiresConfirmation;
-    private bool _tokenReadyToSave;
     private readonly ITokenProtector _tokenProtector;
     private readonly OAuthDesktopClient _oauthClient;
     private readonly Func<UserSettings, Task<OAuthSession>> _ensureOAuthSession;
@@ -59,8 +58,6 @@ public partial class SettingsWindow : Window
         OAuthConnectButton.IsEnabled = canManageConnection;
         RevokeNotionButton.IsEnabled = canManageConnection && HasOAuthConnection(Settings);
         ForgetLocalButton.IsEnabled = canManageConnection && HasLocalConnection(Settings);
-        TokenBox.IsEnabled = canManageConnection;
-        PasteTokenButton.IsEnabled = canManageConnection;
         if (!canManageConnection)
         {
             OAuthConnectButton.ToolTip = Localization.Get(_language, "settings.logoutblocked");
@@ -68,13 +65,6 @@ public partial class SettingsWindow : Window
             ForgetLocalButton.ToolTip = Localization.Get(_language, "settings.logoutblocked");
         }
 
-        PasteTokenButton.Click += (_, _) => ImportTokenFromClipboard();
-        TokenBox.PasswordChanged += (_, _) =>
-        {
-            _tokenReadyToSave = !string.IsNullOrWhiteSpace(TokenBox.Password);
-            RevokeNotionButton.IsEnabled = _canManageConnection && !_tokenReadyToSave && HasOAuthConnection(Settings);
-            RefreshConnectionStatus();
-        };
         LanguagePicker.SelectionChanged += (_, _) =>
         {
             if (LanguagePicker.SelectedItem is not ComboBoxItem item) return;
@@ -102,33 +92,6 @@ public partial class SettingsWindow : Window
             }
             _oauthCancellation?.Cancel();
         };
-    }
-
-    private void ImportTokenFromClipboard()
-    {
-        try
-        {
-            var token = Clipboard.GetText().Trim();
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                FormStatus.Text = Localization.Get(_language, "settings.noclipboard");
-                return;
-            }
-
-            var protectedToken = _tokenProtector.ProtectToken(token);
-            Clipboard.Clear();
-            _protectedToken = protectedToken;
-            ClearOAuthMetadata(Settings);
-            TokenBox.Clear();
-            _tokenReadyToSave = true;
-            RefreshConnectionStatus();
-            FormStatus.Foreground = System.Windows.Media.Brushes.SeaGreen;
-            FormStatus.Text = Localization.Get(_language, "settings.tokenimported");
-        }
-        catch
-        {
-            FormStatus.Text = Localization.Get(_language, "settings.tokenerror");
-        }
     }
 
     private async Task ConnectWithOAuthAsync()
@@ -163,10 +126,6 @@ public partial class SettingsWindow : Window
             Settings = updated;
             _protectedToken = updated.ProtectedToken;
             PendingConnection = pending;
-            TokenBox.Clear();
-            TokenBox.IsEnabled = false;
-            PasteTokenButton.IsEnabled = false;
-            _tokenReadyToSave = false;
             FormStatus.Foreground = System.Windows.Media.Brushes.SeaGreen;
             FormStatus.Text = Localization.Get(_language, "settings.oauth.ready");
             RefreshConnectionStatus();
@@ -270,9 +229,6 @@ public partial class SettingsWindow : Window
 
         ClearLocalConnection(Settings);
         _protectedToken = null;
-        TokenBox.Clear();
-        TokenBox.IsEnabled = true;
-        PasteTokenButton.IsEnabled = true;
         ForgetLocalRequested = true;
         FormStatus.Foreground = System.Windows.Media.Brushes.SeaGreen;
         FormStatus.Text = Localization.Get(_language, "settings.oauth.forgetok");
@@ -313,13 +269,6 @@ public partial class SettingsWindow : Window
             }
         }
 
-        var enteringManualToken = !string.IsNullOrWhiteSpace(TokenBox.Password);
-        if (enteringManualToken)
-        {
-            _protectedToken = _tokenProtector.ProtectToken(TokenBox.Password.Trim());
-            ClearOAuthMetadata(Settings);
-        }
-
         Settings.FocusMinutes = focus;
         Settings.BreakMinutes = rest;
         Settings.DataMode = dataMode;
@@ -331,12 +280,10 @@ public partial class SettingsWindow : Window
     private void RefreshConnectionStatus()
     {
         var hasSavedToken = !string.IsNullOrWhiteSpace(_protectedToken);
-        var statusKey = _tokenReadyToSave ? "settings.tokenready" : hasSavedToken ? "settings.connected" : "settings.notconnected";
-        var hintKey = _tokenReadyToSave ? "settings.tokenhint.ready" : hasSavedToken ? "settings.tokenhint.saved" : "settings.tokenhint.empty";
-        ConnectionStatus.Text = !_tokenReadyToSave && HasOAuthConnection(Settings)
+        var statusKey = hasSavedToken ? "settings.connected" : "settings.notconnected";
+        ConnectionStatus.Text = HasOAuthConnection(Settings)
             ? Localization.Get(_language, "settings.connected.oauth", Settings.NotionWorkspaceName ?? "Notion")
             : Localization.Get(_language, statusKey);
-        TokenHint.Text = Localization.Get(_language, hintKey);
     }
 
     private void RefreshDataModeOptions()
@@ -356,7 +303,7 @@ public partial class SettingsWindow : Window
     {
         var canChange = enabled && PendingConnection is null;
         OAuthConnectButton.IsEnabled = canChange;
-        RevokeNotionButton.IsEnabled = canChange && !_tokenReadyToSave && HasOAuthConnection(Settings);
+        RevokeNotionButton.IsEnabled = canChange && HasOAuthConnection(Settings);
         ForgetLocalButton.IsEnabled = canChange && HasLocalConnection(Settings);
         SaveButton.IsEnabled = enabled;
         CancelButton.IsEnabled = true;
