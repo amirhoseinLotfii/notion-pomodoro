@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using NotionPomodoro.Application.Abstractions;
 using NotionPomodoro.Infrastructure.OAuth;
@@ -51,6 +52,8 @@ public partial class SettingsWindow : Window
         DataModePicker.IsEnabled = canManageConnection;
         _liveModeRequiresConfirmation = Settings.DataMode != "Live";
         LanguagePicker.SelectedIndex = current.Language == "fa" ? 1 : 0;
+        CompletionSoundToggle.IsChecked = current.CompletionSoundEnabled;
+        CompletionSoundToggle.SetBinding(AutomationProperties.NameProperty, new System.Windows.Data.Binding("Content") { Source = CompletionSoundToggle, Mode = System.Windows.Data.BindingMode.OneWay });
         ThemePicker.SelectedIndex = current.Theme switch
         {
             "Light" => 1,
@@ -282,6 +285,7 @@ public partial class SettingsWindow : Window
 
         Settings.FocusMinutes = focus;
         Settings.BreakMinutes = rest;
+        Settings.CompletionSoundEnabled = CompletionSoundToggle.IsChecked == true;
         Settings.DataMode = dataMode;
         Settings.Language = _language;
         Settings.Theme = ThemePicker.SelectedItem is ComboBoxItem savedTheme ? savedTheme.Tag?.ToString() ?? "System" : "System";

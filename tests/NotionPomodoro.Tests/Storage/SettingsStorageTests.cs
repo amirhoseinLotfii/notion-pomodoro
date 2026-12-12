@@ -23,6 +23,7 @@ public sealed class SettingsStoreTests : IDisposable
         var settings = store.Load();
         Assert.Equal("Test", settings.DataMode);
         Assert.Equal(25, settings.FocusMinutes);
+        Assert.True(settings.CompletionSoundEnabled);
         Assert.Null(settings.ProtectedToken);
     }
 
@@ -38,6 +39,7 @@ public sealed class SettingsStoreTests : IDisposable
             Language = "fa",
             GoogleSubject = "subject-a",
             NotionWorkspaceId = "ws-a",
+            CompletionSoundEnabled = false,
             ProtectedToken = _protector.ProtectToken("notion-token")
         };
         store.Save(settings);
@@ -47,6 +49,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal("Live", loaded.DataMode);
         Assert.Equal("fa", loaded.Language);
         Assert.Equal("subject-a", loaded.GoogleSubject);
+        Assert.False(loaded.CompletionSoundEnabled);
         Assert.Equal("notion-token", _protector.UnprotectToken(loaded.ProtectedToken));
     }
 

@@ -202,7 +202,8 @@ public static class Localization
         ["settings.oauth.forgetconfirm"] = ("This removes the saved Google and Notion credentials from this app. It does not revoke access at Notion.", "اطلاعات ذخیره‌شدهٔ Google و نوشن از این برنامه پاک می‌شود؛ این کار دسترسی را در نوشن لغو نمی‌کند."),
         ["settings.oauth.forgetok"] = ("Local connection data was removed.", "اطلاعات اتصال محلی پاک شد."),
         ["settings.invalidfocus"] = ("Focus duration must be between 1 and 240 minutes.", "مدت تمرکز باید عددی بین ۱ تا ۲۴۰ دقیقه باشد."),
-        ["settings.invalidbreak"] = ("Break duration must be between 1 and 240 minutes.", "مدت استراحت باید عددی بین ۱ تا ۲۴۰ دقیقه باشد.")
+        ["settings.invalidbreak"] = ("Break duration must be between 1 and 240 minutes.", "مدت استراحت باید عددی بین ۱ تا ۲۴۰ دقیقه باشد."),
+        ["settings.completionsound"] = ("Play a sound when a block completes", "پس از پایان هر بازه صدا پخش شود.")
     };
 
     public static string Get(string? language, string key, params object[] args)
@@ -233,6 +234,7 @@ public static class Localization
                         case Window childWindow: childWindow.Title = localized; break;
                         case TextBlock textBlock: textBlock.Text = localized; break;
                         case Button button: button.Content = localized; break;
+                        case CheckBox checkBox: checkBox.Content = localized; break;
                     }
                 }
                 Visit(child);

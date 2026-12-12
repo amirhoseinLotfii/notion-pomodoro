@@ -52,6 +52,7 @@ public sealed class UserSettings
     public string DataMode { get; set; } = "Test";
     public string Language { get; set; } = "en";
     public string Theme { get; set; } = "System";
+    public bool CompletionSoundEnabled { get; set; } = true;
     public string? ProtectedToken { get; set; }
     public string? ProtectedGoogleRefreshToken { get; set; }
     public string? GoogleSubject { get; set; }
@@ -72,6 +73,7 @@ public sealed class UserSettings
         DataMode = DataMode,
         Language = Language,
         Theme = Theme,
+        CompletionSoundEnabled = CompletionSoundEnabled,
         ProtectedToken = ProtectedToken,
         ProtectedGoogleRefreshToken = ProtectedGoogleRefreshToken,
         GoogleSubject = GoogleSubject,

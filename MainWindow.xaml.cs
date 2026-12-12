@@ -714,7 +714,7 @@ public partial class MainWindow : Window
     private async Task FinishPeriodAsync(bool voided, bool timerCompleted = false)
     {
         if (_current is null || _isBusy) return;
-        if (timerCompleted) PlayCompletionSound();
+        if (timerCompleted && _settings.CompletionSoundEnabled) PlayCompletionSound();
         if (!_current.IsPaused) _remainingSeconds = _countdown.RemainingSeconds;
         var now = DateTimeOffset.Now;
         var activeSeconds = Math.Max(0, _current.GoalMinutes * 60 - _remainingSeconds);
@@ -943,7 +943,7 @@ public partial class MainWindow : Window
                 _needsRecoveryDecision = true;
             else
             {
-                PlayCompletionSound();
+                if (_settings.CompletionSoundEnabled) PlayCompletionSound();
                 StatusText.Text = T("main.expired");
             }
         }

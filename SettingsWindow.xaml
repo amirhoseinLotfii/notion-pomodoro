@@ -57,6 +57,7 @@
                             <TextBox x:Name="BreakBox" Height="44" HorizontalContentAlignment="Center" />
                         </StackPanel>
                     </Grid>
+                    <CheckBox x:Name="CompletionSoundToggle" Uid="settings.completionsound" Content="Play a sound when a block completes" Margin="1,14,0,0" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
 
