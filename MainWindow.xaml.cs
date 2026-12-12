@@ -281,6 +281,7 @@ public partial class MainWindow : Window
             !string.IsNullOrWhiteSpace(_settings.ProtectedToken),
             _settings.HasReadyNotionWorkspace,
             NotionClient.NormalizeDataMode(_settings.DataMode));
+        RefreshHistorySyncState();
     }
 
     private void BindWorkspacePage()
@@ -296,13 +297,61 @@ public partial class MainWindow : Window
         RouteActionButton.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(WorkspacePageViewModel.ActionText)));
         RouteItemsControl.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(WorkspacePageViewModel.Items)));
 
+        BindButtonContent(HistoryFilterAll, nameof(WorkspacePageViewModel.FilterAllText));
+        HistoryFilterAll.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(WorkspacePageViewModel.FilterAllText)));
+        BindButtonContent(HistoryFilterCompleted, nameof(WorkspacePageViewModel.FilterCompletedText));
+        HistoryFilterCompleted.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(WorkspacePageViewModel.FilterCompletedText)));
+        BindButtonContent(HistoryFilterInterrupted, nameof(WorkspacePageViewModel.FilterInterruptedText));
+        HistoryFilterInterrupted.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(WorkspacePageViewModel.FilterInterruptedText)));
+        BindButtonContent(HistoryFilterVoided, nameof(WorkspacePageViewModel.FilterVoidedText));
+        HistoryFilterVoided.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(WorkspacePageViewModel.FilterVoidedText)));
+        BindText(RouteSyncCaption, nameof(WorkspacePageViewModel.SyncStateText));
+
         var visibilityConverter = new BooleanToVisibilityConverter();
         RouteItemsScroll.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(WorkspacePageViewModel.IsItemsVisible)) { Converter = visibilityConverter });
         RouteStatePanel.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(WorkspacePageViewModel.IsStateVisible)) { Converter = visibilityConverter });
+        RouteFilterPanel.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(WorkspacePageViewModel.IsHistoryRoute)) { Converter = visibilityConverter });
+        RouteSyncCaption.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(WorkspacePageViewModel.IsSyncStateVisible)) { Converter = visibilityConverter });
+    }
+
+    private void OnHistoryFilterClick(object sender, RoutedEventArgs eventArgs)
+    {
+        if (sender is not Button button) return;
+        var filter = button.Name switch
+        {
+            nameof(HistoryFilterCompleted) => "Completed",
+            nameof(HistoryFilterInterrupted) => "Interrupted",
+            nameof(HistoryFilterVoided) => "Voided",
+            _ => "All"
+        };
+        try { _workspacePageViewModel.SetStatusFilter(filter); }
+        catch (ArgumentOutOfRangeException) { return; }
+        HighlightActiveHistoryFilter(button);
+    }
+
+    private void HighlightActiveHistoryFilter(Button? active)
+    {
+        foreach (var button in new[] { HistoryFilterAll, HistoryFilterCompleted, HistoryFilterInterrupted, HistoryFilterVoided })
+        {
+            button.Background = ReferenceEquals(button, active)
+                ? (System.Windows.Media.Brush)FindResource("Brush.Surface.NavigationHover")
+                : System.Windows.Media.Brushes.Transparent;
+        }
+    }
+
+    private void RefreshHistorySyncState()
+    {
+        if (_navigator.Current != ShellRoute.History) return;
+        var pendingItems = _syncQueue.Pending();
+        var reconciliation = pendingItems.Count(item => item.State == SyncQueueItemState.ReconciliationRequired);
+        _workspacePageViewModel.ConfigureSyncState(pendingItems.Count - reconciliation, reconciliation);
     }
 
     private void BindText(TextBlock target, string propertyName) =>
         target.SetBinding(TextBlock.TextProperty, new Binding(propertyName));
+
+    private void BindButtonContent(Button target, string propertyName) =>
+        target.SetBinding(ContentControl.ContentProperty, new Binding(propertyName));
 
     private async Task LoadRouteDataAsync(ShellRoute route)
     {
@@ -981,6 +1030,7 @@ public partial class MainWindow : Window
                     AppDataLocations.DataRoot()))
                 .ExecuteAsync(client, _syncQueue, _settings.NotionWorkspaceId ?? "", CancellationToken.None);
             if (report.Confirmed > 0) SetStatus(T("main.syncqueueflushed", report.Confirmed));
+            RefreshHistorySyncState();
         }
         catch { }
     }

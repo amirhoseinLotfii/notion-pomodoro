@@ -176,12 +176,19 @@
                 </StackPanel>
                 <Border Grid.Row="1" Background="{DynamicResource Brush.Surface.Default}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1" CornerRadius="20" Padding="24" Margin="0,28,0,0">
                     <Grid>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <DockPanel Grid.Row="0" Margin="2,0,2,14" LastChildFill="False">
                             <TextBlock x:Name="RouteDataCaption" DockPanel.Dock="Left" FontSize="12" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" />
                             <Button x:Name="RouteActionButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="110" Height="40" Content="Refresh" AutomationProperties.Name="Refresh" />
                         </DockPanel>
-                        <Grid Grid.Row="1">
+                        <StackPanel x:Name="RouteFilterPanel" Grid.Row="1" Orientation="Horizontal" Margin="2,0,2,12" Visibility="Collapsed">
+                            <Button x:Name="HistoryFilterAll" Style="{StaticResource QuietButton}" Padding="12,6" Margin="0,0,8,0" Click="OnHistoryFilterClick" />
+                            <Button x:Name="HistoryFilterCompleted" Style="{StaticResource QuietButton}" Padding="12,6" Margin="0,0,8,0" Click="OnHistoryFilterClick" />
+                            <Button x:Name="HistoryFilterInterrupted" Style="{StaticResource QuietButton}" Padding="12,6" Margin="0,0,8,0" Click="OnHistoryFilterClick" />
+                            <Button x:Name="HistoryFilterVoided" Style="{StaticResource QuietButton}" Padding="12,6" Click="OnHistoryFilterClick" />
+                            <TextBlock x:Name="RouteSyncCaption" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Status.Warning}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                        </StackPanel>
+                        <Grid Grid.Row="2">
                             <StackPanel x:Name="RouteStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
                                 <Border Width="58" Height="58" CornerRadius="17" Background="{DynamicResource Brush.Surface.NavigationHover}" HorizontalAlignment="Center">
                                     <TextBlock x:Name="RouteStateIcon" Text="◈" FontSize="25" Foreground="{DynamicResource Brush.Action.Primary}" HorizontalAlignment="Center" VerticalAlignment="Center" />

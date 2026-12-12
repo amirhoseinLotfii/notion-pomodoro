@@ -285,6 +285,186 @@ public sealed class WorkspacePageViewModelTests
         Assert.Empty(viewModel.Items);
         Assert.Null(viewModel.LoadedStatusText);
     }
+
+    private static SessionHistoryEntry Session(string status) =>
+        new($"s-{status}", $"Session {status}", "Pomodoro Focus", status, null, null, 25, 25);
+
+    private static async Task<WorkspacePageViewModel> LoadHistoryAsync(RecordingClient client, string language = "en")
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.History, language, hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        await viewModel.LoadAsync(WorkspacePageKind.History, client, new DateTime(2026, 11, 10), "Live", language);
+        return viewModel;
+    }
+
+    [Fact]
+    public async Task HistoryFilter_DefaultsToAll_AndShowsEverySession()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed"), Session("Voided"), Session("Running")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        Assert.Equal("All", viewModel.StatusFilter);
+        Assert.True(viewModel.IsHistoryRoute);
+        Assert.Equal(3, viewModel.Items.Count);
+    }
+
+    [Fact]
+    public async Task HistoryFilter_Completed_ShowsOnlyCompletedSessions()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed"), Session("Voided")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        viewModel.SetStatusFilter("Completed");
+        var item = Assert.Single(viewModel.Items);
+        Assert.Equal("Completed", item.RawStatus);
+    }
+
+    [Fact]
+    public async Task HistoryFilter_Interrupted_ShowsOnlyVoidedSessions()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed"), Session("Voided")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        viewModel.SetStatusFilter("Interrupted");
+        var item = Assert.Single(viewModel.Items);
+        Assert.Equal("Voided", item.RawStatus);
+    }
+
+    [Fact]
+    public async Task HistoryFilter_All_RestoresEverySession()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed"), Session("Voided")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        viewModel.SetStatusFilter("Interrupted");
+        viewModel.SetStatusFilter("All");
+        Assert.Equal(2, viewModel.Items.Count);
+    }
+
+    [Fact]
+    public async Task HistoryFilter_PersistsAcrossReload()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed"), Session("Voided")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        viewModel.SetStatusFilter("Voided");
+        await viewModel.LoadAsync(WorkspacePageKind.History, client, new DateTime(2026, 11, 10), "Live", "en");
+        Assert.Equal("Voided", viewModel.StatusFilter);
+        var item = Assert.Single(viewModel.Items);
+        Assert.Equal("Voided", item.RawStatus);
+    }
+
+    [Fact]
+    public async Task HistoryFilter_EmptyResult_ShowsFilterEmptyState()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        viewModel.SetStatusFilter("Voided");
+        Assert.Empty(viewModel.Items);
+        Assert.False(viewModel.IsItemsVisible);
+        Assert.Equal(Localization.Get("en", "shell.data.filter.empty.title"), viewModel.StateTitle);
+    }
+
+    [Fact]
+    public void HistoryFilter_UnknownStatus_IsRejected()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        Assert.Throws<ArgumentOutOfRangeException>(() => viewModel.SetStatusFilter("Archived"));
+    }
+
+    [Fact]
+    public async Task HistoryFilter_TodayPage_IsIgnored()
+    {
+        var viewModel = await LoadAsync();
+        viewModel.SetStatusFilter("Completed");
+        Assert.Single(viewModel.Items);
+    }
+
+    [Fact]
+    public async Task HistoryFilter_RouteSwitchAway_HidesFilter()
+    {
+        var client = new RecordingClient
+        {
+            SessionsToReturn = [Session("Completed")]
+        };
+        var viewModel = await LoadHistoryAsync(client);
+        Assert.True(viewModel.IsHistoryRoute);
+        viewModel.ConfigureRoute(ShellRoute.Today, "en", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        Assert.False(viewModel.IsHistoryRoute);
+        Assert.Equal("All", viewModel.StatusFilter);
+    }
+
+    [Fact]
+    public void ConfigureRoute_History_LocalizesFilterButtons()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.History, "fa", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        Assert.Equal(Localization.Get("fa", "shell.history.filter.all"), viewModel.FilterAllText);
+        Assert.Equal(Localization.Get("fa", "shell.history.filter.completed"), viewModel.FilterCompletedText);
+        Assert.Equal(Localization.Get("fa", "shell.history.filter.interrupted"), viewModel.FilterInterruptedText);
+        Assert.Equal(Localization.Get("fa", "shell.history.filter.voided"), viewModel.FilterVoidedText);
+    }
+
+    [Fact]
+    public void ConfigureRoute_NonHistory_HidesFilterButtons()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.Tasks, "en", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        Assert.False(viewModel.IsHistoryRoute);
+    }
+
+    [Fact]
+    public void SyncState_EmptyQueue_IsHidden()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.History, "en", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        viewModel.ConfigureSyncState(0, 0);
+        Assert.False(viewModel.IsSyncStateVisible);
+        Assert.Equal("", viewModel.SyncStateText);
+    }
+
+    [Fact]
+    public void SyncState_PendingOnly_ShowsPendingCount()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.History, "en", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        viewModel.ConfigureSyncState(2, 0);
+        Assert.True(viewModel.IsSyncStateVisible);
+        Assert.Contains("2", viewModel.SyncStateText, StringComparison.Ordinal);
+        Assert.Contains("pending sync", viewModel.SyncStateText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SyncState_PendingAndReconciliation_ShowsBothParts()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.History, "en", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        viewModel.ConfigureSyncState(2, 1);
+        Assert.Contains("pending sync", viewModel.SyncStateText, StringComparison.Ordinal);
+        Assert.Contains("need reconciliation", viewModel.SyncStateText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SyncState_Persian_LocalizesCaption()
+    {
+        var viewModel = new WorkspacePageViewModel(new LoadWorkspacePageUseCase());
+        viewModel.ConfigureRoute(ShellRoute.History, "fa", hasSavedToken: true, hasReadyWorkspace: true, "Live");
+        viewModel.ConfigureSyncState(1, 0);
+        Assert.Contains(Localization.Get("fa", "shell.data.sync.pending").Replace("{0}", "۱"), viewModel.SyncStateText, StringComparison.Ordinal);
+    }
 }
 
 public sealed class UserSettingsModelTests

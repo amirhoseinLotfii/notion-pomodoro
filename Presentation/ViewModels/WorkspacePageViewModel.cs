@@ -23,6 +23,13 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
     private bool _actionOpensSettings;
     private string? _loadedStatusText;
     private int _loadRequestId;
+    private string _statusFilter = "All";
+    private IReadOnlyList<RouteListItem> _allItems = [];
+    private WorkspacePageKind _loadedPage;
+    private string _syncStateText = "";
+
+    /// <summary>Status filters for the History page; "All" disables filtering.</summary>
+    public static readonly IReadOnlyList<string> HistoryStatusFilters = ["All", "Completed", "Interrupted", "Voided"];
 
     public WorkspacePageViewModel(LoadWorkspacePageUseCase loadWorkspacePage)
     {
@@ -53,6 +60,14 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
     public bool IsStateVisible => !IsItemsVisible;
     public bool ActionOpensSettings { get => _actionOpensSettings; private set => SetProperty(ref _actionOpensSettings, value); }
     public string? LoadedStatusText { get => _loadedStatusText; private set => SetProperty(ref _loadedStatusText, value); }
+    public string StatusFilter => _statusFilter;
+    public bool IsHistoryRoute { get; private set; }
+    public string SyncStateText { get => _syncStateText; private set { if (SetProperty(ref _syncStateText, value)) OnPropertyChanged(nameof(IsSyncStateVisible)); } }
+    public bool IsSyncStateVisible => SyncStateText.Length > 0;
+    public string FilterAllText { get; private set; } = "";
+    public string FilterCompletedText { get; private set; } = "";
+    public string FilterInterruptedText { get; private set; } = "";
+    public string FilterVoidedText { get; private set; } = "";
 
     internal void ConfigureRoute(ShellRoute route, string? language, bool hasSavedToken, bool hasReadyWorkspace, string dataMode)
     {
@@ -76,6 +91,16 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
         IsItemsVisible = false;
         IsLoading = false;
         LoadedStatusText = null;
+        IsHistoryRoute = route == ShellRoute.History;
+        _allItems = [];
+        _loadedPage = default;
+        _statusFilter = "All";
+        OnPropertyChanged(nameof(StatusFilter));
+        SyncStateText = "";
+        FilterAllText = T("shell.history.filter.all");
+        FilterCompletedText = T("shell.history.filter.completed");
+        FilterInterruptedText = T("shell.history.filter.interrupted");
+        FilterVoidedText = T("shell.history.filter.voided");
 
         var isWorkspaceDataRoute = route is ShellRoute.Today or ShellRoute.Tasks or ShellRoute.History;
         ActionOpensSettings = route is ShellRoute.Setup or ShellRoute.Settings || !hasSavedToken;
@@ -130,19 +155,31 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
             Items = page == WorkspacePageKind.History
                 ? data.Sessions.Select(ToRouteSessionItem).ToList()
                 : data.Assignments.Select(ToRouteAssignmentItem).ToList();
+            _allItems = Items;
+            _loadedPage = page;
+            IsHistoryRoute = page == WorkspacePageKind.History;
+            if (page == WorkspacePageKind.History) ApplyStatusFilter();
 
             var displayCount = FormatCount(Items.Count);
             DataCaption = T("shell.data.caption.count", displayCount, T(string.Equals(dataMode, "Live", StringComparison.OrdinalIgnoreCase) ? "shell.data.mode.live" : "shell.data.mode.test"));
             if (Items.Count == 0)
             {
-                var emptyKey = page switch
+                if (page == WorkspacePageKind.History && _statusFilter != "All" && data.Sessions.Count > 0)
                 {
-                    WorkspacePageKind.Today => "today",
-                    WorkspacePageKind.Tasks => "tasks",
-                    _ => "history"
-                };
-                StateTitle = T($"shell.data.empty.{emptyKey}.title");
-                StateDescription = T($"shell.data.empty.{emptyKey}.description");
+                    StateTitle = T("shell.data.filter.empty.title");
+                    StateDescription = T("shell.data.filter.empty.description");
+                }
+                else
+                {
+                    var emptyKey = page switch
+                    {
+                        WorkspacePageKind.Today => "today",
+                        WorkspacePageKind.Tasks => "tasks",
+                        _ => "history"
+                    };
+                    StateTitle = T($"shell.data.empty.{emptyKey}.title");
+                    StateDescription = T($"shell.data.empty.{emptyKey}.description");
+                }
             }
             else
             {
@@ -177,6 +214,47 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
         ActionText = T(requiresSettings ? "shell.action.settings" : "shell.action.refresh");
     }
 
+    /// <summary>
+    /// Reflects the local sync queue (ADR-005) in the History page so a
+    /// partially synced or reconciling history is visible, not silent.
+    /// </summary>
+    public void ConfigureSyncState(int pending, int reconciliationRequired)
+    {
+        var parts = new List<string>();
+        if (pending > 0) parts.Add(T("shell.data.sync.pending", FormatCount(pending)));
+        if (reconciliationRequired > 0) parts.Add(T("shell.data.sync.reconciliation", FormatCount(reconciliationRequired)));
+        SyncStateText = string.Join(" · ", parts);
+    }
+
+    /// <summary>Applies a History status filter; ignored outside the History page.</summary>
+    public void SetStatusFilter(string statusFilter)
+    {
+        if (!HistoryStatusFilters.Contains(statusFilter, StringComparer.Ordinal))
+            throw new ArgumentOutOfRangeException(nameof(statusFilter), statusFilter, "Unknown history status filter.");
+        _statusFilter = statusFilter;
+        OnPropertyChanged(nameof(StatusFilter));
+        ApplyStatusFilter();
+    }
+
+    private void ApplyStatusFilter()
+    {
+        if (_loadedPage != WorkspacePageKind.History) return;
+        Items = _statusFilter == "All"
+            ? _allItems
+            : _allItems.Where(item => MatchesStatusFilter(item, _statusFilter)).ToList();
+        IsItemsVisible = Items.Count > 0;
+        if (Items.Count == 0 && _allItems.Count > 0)
+        {
+            StateTitle = T("shell.data.filter.empty.title");
+            StateDescription = T("shell.data.filter.empty.description");
+        }
+    }
+
+    private bool MatchesStatusFilter(RouteListItem item, string statusFilter) =>
+        statusFilter == "Interrupted"
+            ? item.RawStatus is "Voided" or "Interrupted"
+            : string.Equals(item.RawStatus ?? item.Status, statusFilter, StringComparison.Ordinal);
+
     private RouteListItem ToRouteAssignmentItem(TaskAssignment assignment)
     {
         var status = LocalizeRouteStatus(assignment.Status);
@@ -194,7 +272,7 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
         };
         var details = $"{sessionType} · {FormatRouteDate(session.EndedAt ?? session.StartedAt)} · {T("shell.data.minutes.details", FormatMinutes(session.GoalMinutes), FormatMinutes(session.ActiveMinutes))}";
         var status = LocalizeRouteStatus(session.Status);
-        return new(session.Name, details, status);
+        return new(session.Name, details, status, session.Status);
     }
 
     private string LocalizeRouteStatus(string status) => status switch
@@ -205,6 +283,7 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
         "Cancelled" => T("shell.data.status.cancelled"),
         "Completed" => T("shell.data.status.completed"),
         "Voided" => T("shell.data.status.voided"),
+        "Interrupted" => T("shell.data.status.interrupted"),
         "Running" => T("shell.data.status.running"),
         _ => status
     };
@@ -254,4 +333,4 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
     private void OnPropertyChanged(string? propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }
 
-public sealed record RouteListItem(string Title, string Details, string Status);
+public sealed record RouteListItem(string Title, string Details, string Status, string? RawStatus = null);
