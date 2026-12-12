@@ -1,0 +1,35 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Session and task badges, fully rounded, token colors only.
+         Interrupted uses the Warning accent per the product rules (R-10). -->
+    <Style x:Key="Style.Badge.Base" TargetType="Border">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius999}" />
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style x:Key="Style.Badge.Interrupted" TargetType="Border" BasedOn="{StaticResource Style.Badge.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Warning.Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning}" />
+    </Style>
+
+    <Style x:Key="Style.Badge.Completed" TargetType="Border" BasedOn="{StaticResource Style.Badge.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Success}" />
+    </Style>
+
+    <Style x:Key="Style.Badge.Running" TargetType="Border" BasedOn="{StaticResource Style.Badge.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Action.Primary}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Action.Primary}" />
+    </Style>
+
+    <Style x:Key="Style.Badge.Verified" TargetType="Border" BasedOn="{StaticResource Style.Badge.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Info}" />
+    </Style>
+
+    <Style x:Key="Style.Badge.Warning" TargetType="Border" BasedOn="{StaticResource Style.Badge.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Warning.Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning}" />
+    </Style>
+</ResourceDictionary>

@@ -18,14 +18,29 @@
 
 ## فورک قالب‌ها
 
-تا این لحظه هیچ قالب شخص ثالثی فورک نشده است؛ اجزا با سبک‌های
-ResourceDictionary روی WPF خالص ساخته می‌شوند. بستهٔ WPF-UI هنوز اضافه
-نشده (به docs/design/BRAND.md مراجعه کنید).
+بستهٔ WPF-UI اضافه نشد: نسخهٔ ۴٫۳٫۰ (آخرین نسخه) فقط برای
+net8.0-windows و net9.0-windows بسته‌بندی شده و نسخه‌ای با هدف
+net10.0-windows وجود ندارد. طبق قاعدهٔ مخزن، بسته‌ای که هدف آن net10
+نیست اضافه نمی‌شود. هیچ قالب شخص ثالثی فورک نشده؛ اجزا با سبک‌های
+ResourceDictionary روی WPF خالص ساخته می‌شوند.
 
-## اجزای برنامه‌ریزی‌شده
+## اجزای ساخته‌شده (src/Design/Components)
 
-Button (Primary، Secondary، Subtle، Danger)، IconButton، TextInput،
-SearchBox، Toggle، Card، NavItem، Badge (Interrupted، Completed، Running،
-Verified، Warning)، Alert (Info، Success، Warning، Error)، Dialog،
-ProgressRing، SessionRow، TaskRow، FilterChip، EmptyState، SectionHeader،
-ConnectionStatus.
+- Buttons.xaml — Style.Button.Primary/Secondary/Subtle/Danger،
+  Style.IconButton؛ همه با حالت‌های hover/pressed/focus/disabled و
+  حداقل ارتفاع ۳۶ پیکسل.
+- Inputs.xaml — Style.TextInput، Style.Toggle.
+- Cards.xaml — Style.Card، Style.SectionHeader.
+- Badges.xaml — Style.Badge.Interrupted/Completed/Running/Verified/Warning
+  (Interrupted با رنگ‌های Warning).
+- Alerts.xaml — Style.Alert.Info/Success/Warning/Error.
+
+آزمون‌ها: ComponentLibraryTests (وجود کلیدها، حفظ حلقهٔ فوکوس، حداقل
+ارتفاع) و NoHexLiteralsTests (نبود هگز). آزمون‌های رفتاری FlaUI برای
+این اجزا همراه کار صفحه‌ها (وظیفهٔ ۵) افزوده می‌شود و هنوز نوشته
+نشده است.
+
+## اجزای باقی‌مانده
+
+Dialog، ProgressRing، SessionRow، TaskRow، FilterChip، EmptyState،
+NavItem، SearchBox، ConnectionStatus — هنوز ساخته نشده‌اند.

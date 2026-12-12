@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Alerts: surface uses the status color at surface level, text uses
+         the readable status color. All values are semantic tokens. -->
+    <Style x:Key="Style.Alert.Base" TargetType="Border">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius8}" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style x:Key="Style.Alert.Info" TargetType="Border" BasedOn="{StaticResource Style.Alert.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Info}" />
+    </Style>
+
+    <Style x:Key="Style.Alert.Success" TargetType="Border" BasedOn="{StaticResource Style.Alert.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Success}" />
+    </Style>
+
+    <Style x:Key="Style.Alert.Warning" TargetType="Border" BasedOn="{StaticResource Style.Alert.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Warning.Surface}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Warning}" />
+    </Style>
+
+    <Style x:Key="Style.Alert.Error" TargetType="Border" BasedOn="{StaticResource Style.Alert.Base}">
+        <Setter Property="Background" Value="{StaticResource Brush.Surface.Muted}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Brush.Status.Error}" />
+    </Style>
+</ResourceDictionary>
