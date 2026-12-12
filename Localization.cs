@@ -203,7 +203,8 @@ public static class Localization
         ["settings.oauth.forgetok"] = ("Local connection data was removed.", "اطلاعات اتصال محلی پاک شد."),
         ["settings.invalidfocus"] = ("Focus duration must be between 1 and 240 minutes.", "مدت تمرکز باید عددی بین ۱ تا ۲۴۰ دقیقه باشد."),
         ["settings.invalidbreak"] = ("Break duration must be between 1 and 240 minutes.", "مدت استراحت باید عددی بین ۱ تا ۲۴۰ دقیقه باشد."),
-        ["settings.completionsound"] = ("Play a sound when a block completes", "پس از پایان هر بازه صدا پخش شود.")
+        ["settings.completionsound"] = ("Play a sound when a block completes", "پس از پایان هر بازه صدا پخش شود."),
+        ["settings.focusplan"] = ("Suggest a focus plan from my tasks (preview, no external service yet)", "پیشنهاد برنامهٔ تمرکز از تسک‌های من (پیش‌نمایش؛ هنوز سرویس بیرونی ندارد).")
     };
 
     public static string Get(string? language, string key, params object[] args)

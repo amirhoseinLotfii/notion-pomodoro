@@ -53,6 +53,7 @@ public partial class SettingsWindow : Window
         _liveModeRequiresConfirmation = Settings.DataMode != "Live";
         LanguagePicker.SelectedIndex = current.Language == "fa" ? 1 : 0;
         CompletionSoundToggle.IsChecked = current.CompletionSoundEnabled;
+        FocusPlanAiToggle.IsChecked = current.FocusPlanAiEnabled;
         CompletionSoundToggle.SetBinding(AutomationProperties.NameProperty, new System.Windows.Data.Binding("Content") { Source = CompletionSoundToggle, Mode = System.Windows.Data.BindingMode.OneWay });
         ThemePicker.SelectedIndex = current.Theme switch
         {
@@ -286,6 +287,7 @@ public partial class SettingsWindow : Window
         Settings.FocusMinutes = focus;
         Settings.BreakMinutes = rest;
         Settings.CompletionSoundEnabled = CompletionSoundToggle.IsChecked == true;
+        Settings.FocusPlanAiEnabled = FocusPlanAiToggle.IsChecked == true;
         Settings.DataMode = dataMode;
         Settings.Language = _language;
         Settings.Theme = ThemePicker.SelectedItem is ComboBoxItem savedTheme ? savedTheme.Tag?.ToString() ?? "System" : "System";

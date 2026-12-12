@@ -58,6 +58,7 @@
                         </StackPanel>
                     </Grid>
                     <CheckBox x:Name="CompletionSoundToggle" Uid="settings.completionsound" Content="Play a sound when a block completes" Margin="1,14,0,0" HorizontalAlignment="Left" />
+                    <CheckBox x:Name="FocusPlanAiToggle" Uid="settings.focusplan" Content="Suggest a focus plan from my tasks (preview)" Margin="1,6,0,0" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
 

@@ -53,6 +53,7 @@ public sealed class UserSettings
     public string Language { get; set; } = "en";
     public string Theme { get; set; } = "System";
     public bool CompletionSoundEnabled { get; set; } = true;
+    public bool FocusPlanAiEnabled { get; set; } = false;
     public string? ProtectedToken { get; set; }
     public string? ProtectedGoogleRefreshToken { get; set; }
     public string? GoogleSubject { get; set; }
@@ -74,6 +75,7 @@ public sealed class UserSettings
         Language = Language,
         Theme = Theme,
         CompletionSoundEnabled = CompletionSoundEnabled,
+        FocusPlanAiEnabled = FocusPlanAiEnabled,
         ProtectedToken = ProtectedToken,
         ProtectedGoogleRefreshToken = ProtectedGoogleRefreshToken,
         GoogleSubject = GoogleSubject,
