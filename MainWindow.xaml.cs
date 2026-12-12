@@ -7,6 +7,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Navigation;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -17,6 +18,7 @@ using NotionPomodoro.Domain.Timer;
 using NotionPomodoro.Infrastructure.OAuth;
 using NotionPomodoro.Infrastructure.Storage;
 using NotionPomodoro.Application.UseCases.Workspace;
+using NotionPomodoro.Presentation.Diagnostics;
 using NotionPomodoro.Presentation.Navigation;
 using NotionPomodoro.Presentation.ViewModels;
 
@@ -55,7 +57,7 @@ public partial class MainWindow : Window
     private bool _allowCloseAfterConfirmation;
     private bool _needsRecoveryDecision;
     private bool _workspaceVerifiedThisRun;
-    private ShellRoute _currentRoute = ShellRoute.Today;
+    private readonly ShellNavigator _navigator = new();
 
     public MainWindow(
         ISettingsStore store,
@@ -86,6 +88,7 @@ public partial class MainWindow : Window
             AppDataLocations.DataRoot());
         _countdown = new MonotonicCountdown(timeProvider);
         InitializeComponent();
+        BindingDiagnostics.Install();
         _settings = _store.Load();
         _settings.PendingNotionRefreshAckIds ??= [];
         App.SetThemePreference(_settings.Theme);
@@ -111,6 +114,7 @@ public partial class MainWindow : Window
         LoadButton.Click += async (_, _) => await LoadAssignmentsAsync();
         SettingsButton.Click += async (_, _) => await OpenSettingsAsync();
         ShellSettingsButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Settings);
+        PreviewKeyDown += OnShellShortcutKeyDown;
         SidebarToggleButton.Click += (_, _) => ToggleSidebar();
         TodayNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Today);
         TasksNavButton.Click += async (_, _) => await NavigateToAsync(ShellRoute.Tasks);
@@ -255,7 +259,7 @@ public partial class MainWindow : Window
     private async Task NavigateToAsync(ShellRoute route)
     {
         _routeLoadCancellation?.Cancel();
-        _currentRoute = route;
+        _navigator.Navigate(route);
         var isTimerRoute = route == ShellRoute.Timer;
         TimerPage.Visibility = isTimerRoute ? Visibility.Visible : Visibility.Collapsed;
         RoutePage.Visibility = isTimerRoute ? Visibility.Collapsed : Visibility.Visible;
@@ -270,9 +274,9 @@ public partial class MainWindow : Window
 
     private void UpdateShellRouteContent()
     {
-        if (_currentRoute == ShellRoute.Timer) return;
+        if (_navigator.Current == ShellRoute.Timer) return;
         _workspacePageViewModel.ConfigureRoute(
-            _currentRoute,
+            _navigator.Current,
             _settings.Language,
             !string.IsNullOrWhiteSpace(_settings.ProtectedToken),
             _settings.HasReadyNotionWorkspace,
@@ -302,7 +306,7 @@ public partial class MainWindow : Window
 
     private async Task LoadRouteDataAsync(ShellRoute route)
     {
-        if (!IsWorkspaceDataRoute(route) || route != _currentRoute) return;
+        if (!IsWorkspaceDataRoute(route) || route != _navigator.Current) return;
 
         _routeLoadCancellation?.Cancel();
         var cancellation = new CancellationTokenSource();
@@ -328,7 +332,7 @@ public partial class MainWindow : Window
                 _ => throw new InvalidOperationException($"Unsupported workspace route: {route}.")
             };
             await _workspacePageViewModel.LoadAsync(page, client, _selectedDate, mode, _settings.Language, cancellation.Token);
-            if (cancellation.IsCancellationRequested || route != _currentRoute) return;
+            if (cancellation.IsCancellationRequested || route != _navigator.Current) return;
 
             _notionConnectionVerified = true;
             _notionConnectionFailed = false;
@@ -341,7 +345,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error)
         {
-            if (route != _currentRoute) return;
+            if (route != _navigator.Current) return;
             _notionConnectionVerified = false;
             _notionConnectionFailed = !string.IsNullOrWhiteSpace(_settings.ProtectedToken);
             RefreshConnectionBadge();
@@ -372,26 +376,47 @@ public partial class MainWindow : Window
 
     private async Task OnRouteActionAsync()
     {
-        if (_workspacePageViewModel.ActionOpensSettings || _currentRoute is ShellRoute.Setup or ShellRoute.Settings)
+        if (_workspacePageViewModel.ActionOpensSettings || _navigator.Current is ShellRoute.Setup or ShellRoute.Settings)
         {
             await OpenSettingsAsync();
             return;
         }
 
-        if (IsWorkspaceDataRoute(_currentRoute))
-            await LoadRouteDataAsync(_currentRoute);
+        if (IsWorkspaceDataRoute(_navigator.Current))
+            await LoadRouteDataAsync(_navigator.Current);
     }
 
-    private static bool IsWorkspaceDataRoute(ShellRoute route) => route is ShellRoute.Today or ShellRoute.Tasks or ShellRoute.History;
+    private static bool IsWorkspaceDataRoute(ShellRoute route) => ShellNavigator.IsWorkspaceDataRoute(route);
+
+    private async void OnShellShortcutKeyDown(object sender, KeyEventArgs e)
+    {
+        var number = e.Key switch
+        {
+            >= Key.D1 and <= Key.D5 => e.Key - Key.D1 + 1,
+            >= Key.NumPad1 and <= Key.NumPad5 => e.Key - Key.NumPad1 + 1,
+            _ => 0
+        };
+        if (e.KeyboardDevice.Modifiers == ModifierKeys.Alt && number > 0
+            && ShellNavigator.RouteForShortcut(number) is { } route)
+        {
+            e.Handled = true;
+            await NavigateToAsync(route);
+        }
+        else if (e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key == Key.OemComma)
+        {
+            e.Handled = true;
+            await NavigateToAsync(ShellRoute.Settings);
+        }
+    }
 
     private void UpdateNavigationButtonStates()
     {
-        SetNavigationButtonState(TodayNavButton, _currentRoute == ShellRoute.Today, "shell.nav.today");
-        SetNavigationButtonState(TasksNavButton, _currentRoute == ShellRoute.Tasks, "shell.nav.tasks");
-        SetNavigationButtonState(TimerNavButton, _currentRoute == ShellRoute.Timer, "shell.nav.timer");
-        SetNavigationButtonState(HistoryNavButton, _currentRoute == ShellRoute.History, "shell.nav.history");
-        SetNavigationButtonState(SetupNavButton, _currentRoute == ShellRoute.Setup, "shell.nav.setup");
-        SetNavigationButtonState(ShellSettingsButton, _currentRoute == ShellRoute.Settings, "shell.nav.settings");
+        SetNavigationButtonState(TodayNavButton, _navigator.Current == ShellRoute.Today, "shell.nav.today");
+        SetNavigationButtonState(TasksNavButton, _navigator.Current == ShellRoute.Tasks, "shell.nav.tasks");
+        SetNavigationButtonState(TimerNavButton, _navigator.Current == ShellRoute.Timer, "shell.nav.timer");
+        SetNavigationButtonState(HistoryNavButton, _navigator.Current == ShellRoute.History, "shell.nav.history");
+        SetNavigationButtonState(SetupNavButton, _navigator.Current == ShellRoute.Setup, "shell.nav.setup");
+        SetNavigationButtonState(ShellSettingsButton, _navigator.Current == ShellRoute.Settings, "shell.nav.settings");
     }
 
     private void SetNavigationButtonState(Button button, bool selected, string localizationKey)
@@ -1126,16 +1151,16 @@ public partial class MainWindow : Window
             _pomodoroCounts.Clear();
             TaskPicker.ItemsSource = null;
             TaskPicker.SelectedIndex = -1;
-            if (_currentRoute == ShellRoute.Timer && !string.IsNullOrWhiteSpace(_settings.ProtectedToken))
+            if (_navigator.Current == ShellRoute.Timer && !string.IsNullOrWhiteSpace(_settings.ProtectedToken))
                 await LoadAssignmentsAsync();
-            else if (IsWorkspaceDataRoute(_currentRoute))
-                await LoadRouteDataAsync(_currentRoute);
+            else if (IsWorkspaceDataRoute(_navigator.Current))
+                await LoadRouteDataAsync(_navigator.Current);
             else if (string.IsNullOrWhiteSpace(_settings.ProtectedToken))
                 SetStatus(T("main.connecthint"));
         }
-        else if (IsWorkspaceDataRoute(_currentRoute))
+        else if (IsWorkspaceDataRoute(_navigator.Current))
         {
-            await LoadRouteDataAsync(_currentRoute);
+            await LoadRouteDataAsync(_navigator.Current);
         }
         else
         {
