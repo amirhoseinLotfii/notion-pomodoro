@@ -75,11 +75,11 @@ public sealed class WorkspacePageViewModel : INotifyPropertyChanged
         _language = language == "fa" ? "fa" : "en";
         var content = route switch
         {
-            ShellRoute.Today => ("shell.page.today.title", "shell.page.today.subtitle", "shell.page.today.state", "shell.page.today.description", "◷"),
-            ShellRoute.Tasks => ("shell.page.tasks.title", "shell.page.tasks.subtitle", "shell.page.tasks.state", "shell.page.tasks.description", "☷"),
-            ShellRoute.History => ("shell.page.history.title", "shell.page.history.subtitle", "shell.page.history.state", "shell.page.history.description", "↺"),
-            ShellRoute.Setup => ("shell.page.setup.title", "shell.page.setup.subtitle", "shell.page.setup.state", "shell.page.setup.description", "◈"),
-            _ => ("shell.page.settings.title", "shell.page.settings.subtitle", "shell.page.settings.state", "shell.page.settings.description", "⚙")
+            ShellRoute.Today => ("shell.page.today.title", "shell.page.today.subtitle", "shell.page.today.state", "shell.page.today.description", "calendar"),
+            ShellRoute.Tasks => ("shell.page.tasks.title", "shell.page.tasks.subtitle", "shell.page.tasks.state", "shell.page.tasks.description", "list"),
+            ShellRoute.History => ("shell.page.history.title", "shell.page.history.subtitle", "shell.page.history.state", "shell.page.history.description", "history"),
+            ShellRoute.Setup => ("shell.page.setup.title", "shell.page.setup.subtitle", "shell.page.setup.state", "shell.page.setup.description", "diamond"),
+            _ => ("shell.page.settings.title", "shell.page.settings.subtitle", "shell.page.settings.state", "shell.page.settings.description", "gear")
         };
 
         Title = T(content.Item1);

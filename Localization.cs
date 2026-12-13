@@ -8,7 +8,7 @@ public static class Localization
 {
     private static readonly Dictionary<string, (string English, string Persian)> Texts = new()
     {
-        ["window.main"] = ("Notion Pomodoro", "تایمر پومودورو نوشن"),
+        ["window.main"] = ("Notion Pomodoro", "پومودوروی نوشن"),
         ["shell.brand"] = ("Notion Pomodoro", "پومودورو نوشن"),
         ["shell.tagline"] = ("Focus at your pace", "با ریتم خودت تمرکز کن"),
         ["shell.nav.today"] = ("Today", "امروز"),
@@ -47,14 +47,14 @@ public static class Localization
         ["shell.action.settings"] = ("Open settings", "بازکردن تنظیمات"),
         ["shell.action.refresh"] = ("Refresh", "بارگذاری دوباره"),
         ["shell.data.connect.title"] = ("Connect Notion to view your workspace", "برای دیدن فضای کاری، نوشن را وصل کن"),
-        ["shell.data.connect.description"] = ("Connect once in Settings. The saved connection is shared by Today, Tasks, Timer, and History.", "یک‌بار از تنظیمات وصل شو؛ Today، Tasks، Timer و History از همان اتصال ذخیره‌شده استفاده می‌کنند."),
+        ["shell.data.connect.description"] = ("Connect once in Settings. The saved connection is shared by Today, Tasks, Timer, and History.", "یک‌بار از تنظیمات وصل شو؛ امروز، کارها، زمان‌سنج و تاریخچه از همان اتصال ذخیره‌شده استفاده می‌کنند."),
         ["shell.data.setup.pending.title"] = ("Preparing your Notion workspace", "در حال آماده‌سازی فضای کاری نوشن"),
         ["shell.data.setup.pending.description"] = ("The app will create and verify its required databases in your connected workspace.", "برنامه پایگاه‌داده‌های لازم را در فضای کاری متصل‌شده می‌سازد و بررسی می‌کند."),
         ["shell.data.loading.title"] = ("Loading from Notion…", "در حال خواندن از نوشن..."),
         ["shell.data.loading.description"] = ("Using the saved workspace connection.", "از اتصال ذخیره‌شدهٔ فضای کاری استفاده می‌شود."),
         ["shell.data.error.title"] = ("Could not load workspace data", "خواندن اطلاعات فضای کاری ناموفق بود"),
         ["shell.data.empty.today.title"] = ("No active assignments for this day", "برای این روز واگذاری فعالی نیست"),
-        ["shell.data.empty.today.description"] = ("Try another date or review all active assignments in Tasks.", "تاریخ دیگری را انتخاب کن یا همهٔ واگذاری‌های فعال را در Tasks ببین."),
+        ["shell.data.empty.today.description"] = ("Try another date or review all active assignments in Tasks.", "تاریخ دیگری را انتخاب کن یا همهٔ واگذاری‌های فعال را در کارها ببین."),
         ["shell.data.empty.tasks.title"] = ("No active assignments", "واگذاری فعالی نیست"),
         ["shell.data.empty.tasks.description"] = ("There are no active assignments in the selected data mode.", "در حالت دادهٔ انتخاب‌شده واگذاری فعالی وجود ندارد."),
         ["shell.data.empty.history.title"] = ("No sessions found", "نشستی پیدا نشد"),
@@ -156,7 +156,7 @@ public static class Localization
         ["main.revokesavedfailed"] = ("Notion confirmed revocation, but local cleanup could not be saved. The old local credentials remain on this device.", "نوشن لغو دسترسی را تأیید کرد، اما پاک‌سازی محلی ذخیره نشد؛ اطلاعات قبلی روی این دستگاه باقی مانده است."),
         ["main.oauthsignin"] = ("Google sign-in needs attention. Reconnect Google and Notion from Settings.", "ورود Google نیاز به بررسی دارد؛ از تنظیمات Google و نوشن را دوباره وصل کن."),
         ["main.oauthreconnect"] = ("The Notion connection needs to be reconnected from Settings. Existing local credentials are kept until a replacement is saved.", "اتصال نوشن باید از تنظیمات دوباره برقرار شود؛ اطلاعات محلی قبلی تا ذخیرهٔ جایگزین حفظ می‌شوند."),
-        ["main.oauthrefreshpending"] = ("Notion is still processing the token refresh. Try again later; the current saved credentials are kept.", "نوشن هنوز در حال پردازش refresh است. بعداً دوباره تلاش کن؛ اطلاعات ذخیره‌شدهٔ فعلی حفظ می‌شوند."),
+        ["main.oauthrefreshpending"] = ("Notion is still processing the token refresh. Try again later; the current saved credentials are kept.", "نوشن هنوز در حال پردازش توکن تازه‌سازی است. بعداً دوباره تلاش کن؛ اطلاعات ذخیره‌شدهٔ فعلی حفظ می‌شوند."),
         ["main.oautherror"] = ("The secure connection could not be completed. Check the OAuth setup and try again.", "اتصال امن کامل نشد؛ تنظیمات OAuth را بررسی و دوباره تلاش کن."),
         ["main.oauthconfigure"] = ("Set workerBaseUrl and googleDesktopClientId in this file, then reopen Settings:\n{0}", "مقدارهای workerBaseUrl و googleDesktopClientId را در این فایل وارد کن و تنظیمات را دوباره باز کن:\n{0}"),
         ["main.connecttoken"] = ("Add your Notion Internal Connection token in Settings.", "برای اتصال، از تنظیمات برنامه توکن Internal Connection نوشن را وارد کن."),
@@ -164,8 +164,10 @@ public static class Localization
         ["settings.heading"] = ("Settings", "تنظیمات تایمر"),
         ["settings.subtitle"] = ("Choose a language, set timer lengths, and manage Notion.", "مدت‌های پیش‌فرض و اتصال نوشن را مدیریت کن."),
         ["settings.language"] = ("Language", "زبان"),
+        ["settings.language.english"] = ("English", "انگلیسی"),
+        ["settings.language.persian"] = ("Persian", "فارسی"),
         ["settings.theme"] = ("Theme", "پوسته"),
-        ["settings.theme.system"] = ("System", "سیستم"),
+        ["settings.theme.system"] = ("System", "مطابق سیستم"),
         ["settings.theme.light"] = ("Light", "روشن"),
         ["settings.theme.dark"] = ("Dark", "تیره"),
         ["settings.focusgroup"] = ("Timer lengths", "مدت بازه‌ها"),
@@ -179,15 +181,18 @@ public static class Localization
         ["settings.focus"] = ("Focus · minutes", "تمرکز · دقیقه"),
         ["settings.break"] = ("Break · minutes", "استراحت · دقیقه"),
         ["settings.notion"] = ("Notion connection", "اتصال به نوشن"),
-        ["settings.connectoauth"] = ("Connect Google + Notion", "اتصال Google و نوشن"),
-        ["settings.revoke"] = ("Revoke Notion + forget locally", "لغو دسترسی نوشن و پاک‌کردن محلی"),
-        ["settings.forgetlocal"] = ("Forget local connection", "پاک‌کردن اتصال محلی"),
-        ["settings.logout"] = ("Sign out (keep connection)", "خروج از نشست؛ نگه‌داشتن اتصال"),
+        ["settings.connectoauth"] = ("Connect Google and Notion", "اتصال گوگل و نوشن"),
+        ["settings.revoke"] = ("Revoke Notion access and forget locally", "لغو دسترسی نوشن و پاک کردن اتصال از این دستگاه"),
+        ["settings.forgetlocal"] = ("Forget connection on this device", "پاک کردن اتصال از این دستگاه"),
+        ["settings.logout"] = ("Sign out and keep connection", "خروج با حفظ اتصال"),
         ["settings.cancel"] = ("Cancel", "انصراف"),
         ["settings.save"] = ("Save settings", "ذخیرهٔ تنظیمات"),
         ["settings.connected"] = ("Connection: token saved on this device", "وضعیت اتصال: توکن روی این دستگاه ذخیره شده است"),
         ["settings.connected.oauth"] = ("Google and Notion are connected to {0}.", "Google و نوشن به فضای «{0}» وصل هستند."),
         ["settings.notconnected"] = ("Connection: no token added", "وضعیت اتصال: توکن وارد نشده است"),
+        ["settings.connectionfailed"] = ("Connection failed — check your network and reconnect.", "اتصال ناموفق بود — شبکه را بررسی کن و دوباره وصل شو."),
+        ["settings.appearance"] = ("Appearance", "ظاهر برنامه"),
+        ["settings.appearancehint"] = ("Language and theme apply immediately.", "زبان و پوسته بلافاصله اعمال می‌شوند."),
         ["settings.logoutblocked"] = ("Connection changes are disabled while a timer is active.", "تا پایان بازهٔ فعال، تغییر اتصال ممکن نیست."),
         ["settings.oauth.configure"] = ("Set workerBaseUrl and googleDesktopClientId in this file, then reopen Settings:\n{0}", "مقدارهای workerBaseUrl و googleDesktopClientId را در این فایل وارد کن و تنظیمات را دوباره باز کن:\n{0}"),
         ["settings.oauth.ready"] = ("Connection received. Save settings to store it securely on this device.", "اتصال دریافت شد. برای ذخیرهٔ امن روی این دستگاه، «ذخیرهٔ تنظیمات» را بزن."),
@@ -221,6 +226,25 @@ public static class Localization
         if (!string.IsNullOrWhiteSpace(window.Uid)) window.Title = Get(language, window.Uid);
         Visit(window);
 
+        // The visual tree alone misses page content that has never been
+        // rendered (e.g. a route hidden since startup), so also walk the
+        // logical tree, which contains all parsed XAML regardless of
+        // visibility or render state.
+        VisitLogical(window);
+
+        void Localize(FrameworkElement element)
+        {
+            var localized = Get(language, element.Uid);
+            switch (element)
+            {
+                case Window childWindow: childWindow.Title = localized; break;
+                case TextBlock textBlock: textBlock.Text = localized; break;
+                case Button button: button.Content = localized; break;
+                case CheckBox checkBox: checkBox.Content = localized; break;
+                case ComboBoxItem comboBoxItem: comboBoxItem.Content = localized; break;
+            }
+        }
+
         void Visit(DependencyObject parent)
         {
             var count = VisualTreeHelper.GetChildrenCount(parent);
@@ -229,16 +253,22 @@ public static class Localization
                 var child = VisualTreeHelper.GetChild(parent, index);
                 if (child is FrameworkElement element && !string.IsNullOrWhiteSpace(element.Uid))
                 {
-                    var localized = Get(language, element.Uid);
-                    switch (element)
-                    {
-                        case Window childWindow: childWindow.Title = localized; break;
-                        case TextBlock textBlock: textBlock.Text = localized; break;
-                        case Button button: button.Content = localized; break;
-                        case CheckBox checkBox: checkBox.Content = localized; break;
-                    }
+                    Localize(element);
                 }
                 Visit(child);
+            }
+        }
+
+        void VisitLogical(DependencyObject parent)
+        {
+            foreach (var child in LogicalTreeHelper.GetChildren(parent))
+            {
+                if (child is not DependencyObject dependencyObject) continue;
+                if (child is FrameworkElement element && !string.IsNullOrWhiteSpace(element.Uid))
+                {
+                    Localize(element);
+                }
+                VisitLogical(dependencyObject);
             }
         }
     }

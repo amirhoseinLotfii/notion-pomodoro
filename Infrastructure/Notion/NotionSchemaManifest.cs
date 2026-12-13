@@ -8,6 +8,9 @@ public sealed class NotionSchemaManifest
     public string GoogleSubject { get; set; } = "";
     public string WorkspaceId { get; set; } = "";
     public string ProvisioningId { get; set; } = "";
+    // Optional destination scope, same contract as NotionWorkspaceManifest:
+    // when set, provisioned databases are created under this page (fail-closed).
+    public string ProvisionParentPageId { get; set; } = "";
     public string SchemaVersion { get; set; } = "";
     public bool IsReady { get; set; }
     public string? PendingSourceName { get; set; }
@@ -25,6 +28,7 @@ public sealed class NotionSchemaManifest
         GoogleSubject = GoogleSubject,
         WorkspaceId = WorkspaceId,
         ProvisioningId = ProvisioningId,
+        ProvisionParentPageId = ProvisionParentPageId,
         SchemaVersion = SchemaVersion,
         IsReady = IsReady,
         PendingSourceName = PendingSourceName,

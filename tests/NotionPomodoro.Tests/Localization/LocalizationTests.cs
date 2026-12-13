@@ -110,6 +110,38 @@ public sealed class LocalizationTests
         Assert.NotEqual("shell.data.loading.title", Localization.Get("fa", "shell.data.loading.title"));
     }
 
+    [Fact]
+    public void Apply_SetsRightToLeftFlowForPersianWindow()
+    {
+        // The runtime Persian settings probe recorded UIA FlowDirection as
+        // empty (WPF does not surface it through UIA), so the RTL contract is
+        // asserted directly against the Localization.Apply implementation.
+        RunSta(() =>
+        {
+            var window = new System.Windows.Window();
+            try
+            {
+                Localization.Apply(window, "fa");
+                Assert.Equal(System.Windows.FlowDirection.RightToLeft, window.FlowDirection);
+
+                Localization.Apply(window, "en");
+                Assert.Equal(System.Windows.FlowDirection.LeftToRight, window.FlowDirection);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    private static void RunSta(Action action)
+    {
+        var thread = new Thread(() => action());
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+    }
+
     private static List<KeyValuePair<string, (string English, string Persian)>> LocalizationEntries()
     {
         var dictionaryField = typeof(Localization).GetField("Texts",

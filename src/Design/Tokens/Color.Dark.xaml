@@ -29,6 +29,17 @@
     <SolidColorBrush x:Key="Brush.Warning.Surface" Color="#2B2110" />
     <SolidColorBrush x:Key="Brush.Warning.Text" Color="#FCD34D" />
 
+    <!-- Interactive control state surfaces (implicit Button/CheckBox templates). -->
+    <SolidColorBrush x:Key="Brush.Surface.ControlHover" Color="#232F55" />
+    <SolidColorBrush x:Key="Brush.Surface.ControlPressed" Color="#2C3A66" />
+    <SolidColorBrush x:Key="Brush.Surface.ControlDisabled" Color="#16203A" />
+
+    <!-- ScrollBar track and thumb tokens (thumb meets 3:1 non-text against Surface.Default). -->
+    <SolidColorBrush x:Key="Brush.Scroll.Track" Color="#111A2E" />
+    <SolidColorBrush x:Key="Brush.Scroll.Thumb" Color="#5B6883" />
+    <SolidColorBrush x:Key="Brush.Scroll.ThumbHover" Color="#7C89A6" />
+    <SolidColorBrush x:Key="Brush.Border.Control" Color="#5B6883" />
+
     <!-- Shell navigation and status-surface tokens (ASSUMPTION, phase 006). -->
     <SolidColorBrush x:Key="Brush.Text.Navigation" Color="#A3B0C8" />
     <SolidColorBrush x:Key="Brush.Text.NavigationSelected" Color="#95A7F8" />

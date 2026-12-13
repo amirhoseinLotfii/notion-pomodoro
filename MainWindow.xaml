@@ -20,7 +20,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="0,0,0,22">
+                <Grid  Grid.Row="0" Margin="0,0,0,22">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -39,20 +39,38 @@
                 </Grid>
 
                 <StackPanel x:Name="ShellNavigation" Grid.Row="1">
+                    <!-- Vector nav icons: original 16x16 geometry, 1.6 stroke, round caps,
+                         aligned in a fixed 25 DIP slot so every icon shares one optical
+                         column independent of glyph metrics. Non-directional: no RTL flip. -->
                     <Button x:Name="TodayNavButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="Today">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="◷" Width="25" FontSize="17" /><TextBlock x:Name="TodayNavLabel" Uid="shell.nav.today" Text="Today" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="25"><Path Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M 8,1.75 A 6.25,6.25 0 1 1 7.99,1.75 Z M 8,4.75 L 8,8 L 10.5,9.5" /></Border>
+                            <TextBlock x:Name="TodayNavLabel" Uid="shell.nav.today" Text="Today" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                     <Button x:Name="TasksNavButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="Tasks">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="☷" Width="25" FontSize="17" /><TextBlock x:Name="TasksNavLabel" Uid="shell.nav.tasks" Text="Tasks" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="25"><Path Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M 3,4.5 L 13,4.5 M 3,8 L 10.5,8 M 3,11.5 L 13,11.5" /></Border>
+                            <TextBlock x:Name="TasksNavLabel" Uid="shell.nav.tasks" Text="Tasks" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                     <Button x:Name="TimerNavButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="Timer">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="◴" Width="25" FontSize="17" /><TextBlock x:Name="TimerNavLabel" Uid="shell.nav.timer" Text="Timer" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="25"><Path Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M 8,2.25 L 8,3.75 M 5.75,2.25 L 10.25,2.25 M 13.25,9.25 A 5.25,5.25 0 1 1 7.99,9.25 Z M 8,9.25 L 8,6.25" /></Border>
+                            <TextBlock x:Name="TimerNavLabel" Uid="shell.nav.timer" Text="Timer" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                     <Button x:Name="HistoryNavButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="History">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="↺" Width="25" FontSize="17" /><TextBlock x:Name="HistoryNavLabel" Uid="shell.nav.history" Text="History" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="25"><Path Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M 13.25,8 A 5.25,5.25 0 1 1 8,2.75 M 8,0.75 L 8,2.75 M 8,2.75 L 10,4.75 M 8,5.25 L 8,8 L 10.25,9.25" /></Border>
+                            <TextBlock x:Name="HistoryNavLabel" Uid="shell.nav.history" Text="History" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                     <Button x:Name="SetupNavButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="Workspace setup">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="◈" Width="25" FontSize="17" /><TextBlock x:Name="SetupNavLabel" Uid="shell.nav.setup" Text="Setup" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="25"><Path Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M 8,1.75 L 14.25,8 L 8,14.25 L 1.75,8 Z M 8,5.5 L 10.5,8 L 8,10.5 L 5.5,8 Z" /></Border>
+                            <TextBlock x:Name="SetupNavLabel" Uid="shell.nav.setup" Text="Setup" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                 </StackPanel>
 
@@ -65,7 +83,10 @@
                         </StackPanel>
                     </Border>
                     <Button x:Name="ShellSettingsButton" Style="{StaticResource ShellNavigationButton}" AutomationProperties.Name="Settings">
-                        <StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Width="25" FontSize="16" /><TextBlock x:Name="ShellSettingsLabel" Uid="shell.nav.settings" Text="Settings" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="25"><Path Stroke="{DynamicResource Brush.Text.Secondary}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Center" Data="M 9.5,8 A 1.5,1.5 0 1 1 6.5,8 A 1.5,1.5 0 1 1 9.5,8 Z M 13.1,8 C 13.1,8.45 13.05,8.9 12.95,9.3 L 14.55,10.2 L 13.25,12.45 L 11.6,11.75 C 10.95,12.35 10.2,12.8 9.35,13.05 L 9.2,14.85 L 6.8,14.85 L 6.65,13.05 C 5.8,12.8 5.05,12.35 4.4,11.75 L 2.75,12.45 L 1.45,10.2 L 3.05,9.3 C 2.95,8.9 2.9,8.45 2.9,8 C 2.9,7.55 2.95,7.1 3.05,6.7 L 1.45,5.8 L 2.75,3.55 L 4.4,4.25 C 5.05,3.65 5.8,3.2 6.65,2.95 L 6.8,1.15 L 9.2,1.15 L 9.35,2.95 C 10.2,3.2 10.95,3.65 11.6,4.25 L 13.25,3.55 L 14.55,5.8 L 12.95,6.7 C 13.05,7.1 13.1,7.55 13.1,8 Z" /></Border>
+                            <TextBlock x:Name="ShellSettingsLabel" Uid="shell.nav.settings" Text="Settings" VerticalAlignment="Center" />
+                        </StackPanel>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -74,7 +95,7 @@
         <Grid x:Name="ShellContent" Grid.Column="1" Background="{DynamicResource Brush.Surface.Canvas}">
             <Border x:Name="TimerPage" Background="{DynamicResource Brush.Surface.Canvas}" Visibility="Collapsed">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
-    <Grid Margin="28" MinHeight="605">
+    <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -99,7 +120,7 @@
             <Border x:Name="ConnectionBadge" Grid.Column="2" Background="{DynamicResource Brush.Warning.Surface}" CornerRadius="20" Padding="12,7" VerticalAlignment="Center" Margin="0,0,8,0">
                 <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="ConnectionDot" Width="7" Height="7" Fill="{DynamicResource Brush.Status.Warning}" VerticalAlignment="Center" Margin="0,0,7,0" />
-                    <TextBlock x:Name="ConnectionLabel" Uid="main.connection" Text="Notion" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Success.Text}" />
+                    <TextBlock x:Name="ConnectionLabel" Uid="main.connection" Text="Notion" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Warning.Text}" />
                 </StackPanel>
             </Border>
             <Button x:Name="SettingsButton" Uid="main.settings" Grid.Column="3" Content="Settings" Style="{StaticResource QuietButton}" Padding="14,10" VerticalAlignment="Center" />
@@ -109,12 +130,16 @@
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,0,0,12">
-                    <TextBlock Uid="main.days" Text="Tasks by day" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" Margin="1,0,12,0" />
-                    <Button x:Name="PreviousDayButton" Uid="main.previous" Content="‹ Previous" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
-                    <Button x:Name="YesterdayButton" Uid="main.yesterday" Content="Yesterday" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
-                    <Button x:Name="TodayButton" Uid="main.today" Content="Today" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
-                    <TextBlock x:Name="SelectedDateLabel" Uid="main.selectedday" Text="Selected day" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Action.Primary}" VerticalAlignment="Center" Margin="12,0,2,0" />
-                    <Button x:Name="NextDayButton" Uid="main.next" Content="Next ›" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
+                    <TextBlock Uid="main.days" Text="Tasks by day" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Secondary}" VerticalAlignment="Center" Margin="1,0,0,0" />
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="16,0,0,0">
+                        <Button x:Name="PreviousDayButton" Uid="main.previous" Content="‹ Previous" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
+                        <Button x:Name="YesterdayButton" Uid="main.yesterday" Content="Yesterday" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
+                        <Button x:Name="TodayButton" Uid="main.today" Content="Today" Style="{StaticResource QuietButton}" Padding="11,6" Margin="2" />
+                        <Button x:Name="NextDayButton" Uid="main.next" Content="Next ›" Style="{StaticResource QuietButton}" Padding="9,6" Margin="2" />
+                    </StackPanel>
+                    <Border DockPanel.Dock="Right" Background="{DynamicResource Brush.Surface.NavigationHover}" CornerRadius="9" Padding="11,5" VerticalAlignment="Center">
+                        <TextBlock x:Name="SelectedDateLabel" Uid="main.selectedday" Text="Selected day" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.NavigationSelected}" />
+                    </Border>
                 </DockPanel>
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -191,7 +216,7 @@
                         <Grid Grid.Row="2">
                             <StackPanel x:Name="RouteStatePanel" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
                                 <Border Width="58" Height="58" CornerRadius="17" Background="{DynamicResource Brush.Surface.NavigationHover}" HorizontalAlignment="Center">
-                                    <TextBlock x:Name="RouteStateIcon" Text="◈" FontSize="25" Foreground="{DynamicResource Brush.Action.Primary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Path x:Name="RouteStateIcon" Width="28" Height="28" Stretch="Uniform" Stroke="{DynamicResource Brush.Action.Primary}" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="{DynamicResource Brush.Action.Primary}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <TextBlock x:Name="RouteStateTitle" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text.Primary}" TextAlignment="Center" Margin="0,18,0,0" Text="Loading from Notion…" />
                                 <TextBlock x:Name="RouteStateDescription" FontSize="14" Foreground="{DynamicResource Brush.Text.Secondary}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="22" Margin="0,8,0,0" Text="Using the saved workspace connection." />

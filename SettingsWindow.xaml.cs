@@ -16,6 +16,7 @@ public partial class SettingsWindow : Window
     private readonly Func<UserSettings, Task<OAuthSession>> _ensureOAuthSession;
     private readonly bool _canManageConnection;
     private readonly bool _hasAppSession;
+    private readonly bool? _connectionVerified;
     private CancellationTokenSource? _oauthCancellation;
     private bool _remoteOperationInProgress;
     private bool _allowCloseAfterRemoteOperation;
@@ -32,7 +33,8 @@ public partial class SettingsWindow : Window
         bool canManageConnection,
         bool hasAppSession,
         OAuthDesktopClient oauthClient,
-        Func<UserSettings, Task<OAuthSession>> ensureOAuthSession)
+        Func<UserSettings, Task<OAuthSession>> ensureOAuthSession,
+        bool? connectionVerified = null)
     {
         ArgumentNullException.ThrowIfNull(tokenProtector);
         ArgumentNullException.ThrowIfNull(oauthClient);
@@ -42,6 +44,7 @@ public partial class SettingsWindow : Window
         _ensureOAuthSession = ensureOAuthSession;
         _canManageConnection = canManageConnection;
         _hasAppSession = hasAppSession;
+        _connectionVerified = connectionVerified;
         InitializeComponent();
         Settings = current.Copy();
         _language = current.Language;
@@ -298,10 +301,16 @@ public partial class SettingsWindow : Window
     private void RefreshConnectionStatus()
     {
         var hasSavedToken = !string.IsNullOrWhiteSpace(_protectedToken);
-        var statusKey = hasSavedToken ? "settings.connected" : "settings.notconnected";
         ConnectionStatus.Text = HasOAuthConnection(Settings)
             ? Localization.Get(_language, "settings.connected.oauth", Settings.NotionWorkspaceName ?? "Notion")
-            : Localization.Get(_language, statusKey);
+            : _connectionVerified == false
+                ? Localization.Get(_language, "settings.connectionfailed")
+                : Localization.Get(_language, hasSavedToken ? "settings.connected" : "settings.notconnected");
+        ConnectionStatus.Foreground = HasOAuthConnection(Settings) || _connectionVerified == true
+            ? (System.Windows.Media.Brush)FindResource("Brush.Status.Success")
+            : _connectionVerified == false
+                ? (System.Windows.Media.Brush)FindResource("Brush.Status.Error")
+                : (System.Windows.Media.Brush)FindResource("Brush.Text.Secondary");
     }
 
     private void RefreshDataModeOptions()

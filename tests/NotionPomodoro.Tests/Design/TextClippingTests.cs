@@ -124,18 +124,16 @@ public sealed class TextClippingTests
     }
 
     /// <summary>
-    /// Available width for the settings subtitle: window width minus the outer grid margin,
-    /// the header row margin, and the language column (picker width, its label and gaps).
+    /// Available width for the settings subtitle: window width minus the outer grid margin
+    /// and the full-width header block margin (title and subtitle now span the whole header;
+    /// the language/theme pickers live in the Appearance card below).
     /// </summary>
     private static double SettingsSubtitleAvailableWidthDip(string xaml)
     {
         var windowWidth = RequireNumber(xaml, @"Width=""(\d+)"" Height=""");
         var outerMargin = RequireNumber(xaml, @"<Grid Margin=""(\d+)"">");
-        var headerMargin = RequireNumber(xaml, @"<Grid Grid.Row=""0"" Margin=""(\d+),\d+,\d+,\d+""");
-        var languageLabelWidth = MeasureTextDipAtScale("Language", 14, semiBold: true);
-        var pickerWidth = RequireNumber(xaml, @"LanguagePicker""[^>]*Width=""(\d+)");
-        // StackPanel Margin left=12, label right margin=8.
-        return windowWidth - 2 * outerMargin - 2 * headerMargin - 12 - languageLabelWidth - 8 - pickerWidth;
+        var headerMargin = RequireNumber(xaml, @"<StackPanel Grid.Row=""0"" Margin=""(\d+),\d+,\d+,\d+""");
+        return windowWidth - 2 * outerMargin - 2 * headerMargin;
     }
 
     private static double RequireNumber(string xaml, string pattern)

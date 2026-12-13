@@ -1,5 +1,3 @@
-using NotionPomodoro.Infrastructure.Storage;
-
 namespace NotionPomodoro.Application.Abstractions;
 
 public enum SyncQueueItemState

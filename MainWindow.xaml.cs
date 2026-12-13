@@ -217,10 +217,15 @@ public partial class MainWindow : Window
             var manifest = settings.NotionWorkspaceManifest;
             if (manifest is null || !manifest.BelongsTo(settings.GoogleSubject, settings.NotionWorkspaceId))
             {
+                // Rebuild for this account, but never silently drop the configured
+                // destination scope: a stale or foreign manifest must not become a
+                // workspace-root fallback. Access to the parent is verified
+                // fail-closed before the first create.
                 manifest = new NotionWorkspaceManifest
                 {
                     GoogleSubject = settings.GoogleSubject,
-                    WorkspaceId = settings.NotionWorkspaceId
+                    WorkspaceId = settings.NotionWorkspaceId,
+                    ProvisionParentPageId = settings.NotionWorkspaceManifest?.ProvisionParentPageId ?? ""
                 };
             }
 
@@ -291,7 +296,7 @@ public partial class MainWindow : Window
         BindText(RouteSubtitle, nameof(WorkspacePageViewModel.Subtitle));
         BindText(RouteStateTitle, nameof(WorkspacePageViewModel.StateTitle));
         BindText(RouteStateDescription, nameof(WorkspacePageViewModel.StateDescription));
-        BindText(RouteStateIcon, nameof(WorkspacePageViewModel.StateIcon));
+        BindRouteStateIcon();
         BindText(RouteDataCaption, nameof(WorkspacePageViewModel.DataCaption));
         RouteActionButton.SetBinding(ContentControl.ContentProperty, new Binding(nameof(WorkspacePageViewModel.ActionText)));
         RouteActionButton.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(WorkspacePageViewModel.ActionText)));
@@ -349,6 +354,13 @@ public partial class MainWindow : Window
 
     private void BindText(TextBlock target, string propertyName) =>
         target.SetBinding(TextBlock.TextProperty, new Binding(propertyName));
+
+    // RouteStateIcon is now vector geometry, not a glyph, so the route state
+    // machine drives its Data directly instead of a TextBlock text binding.
+    private void BindRouteStateIcon()
+    {
+        RouteStateIcon.SetBinding(System.Windows.Shapes.Path.DataProperty, new Binding(nameof(WorkspacePageViewModel.StateIcon)) { Converter = new RouteStateIconConverter() });
+    }
 
     private void BindButtonContent(Button target, string propertyName) =>
         target.SetBinding(ContentControl.ContentProperty, new Binding(propertyName));
@@ -1125,7 +1137,10 @@ public partial class MainWindow : Window
                 canManageConnection: _current is null,
                 hasAppSession: _appSession is not null,
                 oauthClient: ReloadOAuthClient(),
-                ensureOAuthSession: EnsureOAuthSessionAsync)
+                ensureOAuthSession: EnsureOAuthSessionAsync,
+                connectionVerified: _notionConnectionFailed
+                    ? false
+                    : _notionConnectionVerified ? true : null)
             { Owner = this };
         }
         catch (Exception error)
@@ -1401,6 +1416,9 @@ public partial class MainWindow : Window
         LoadButton.IsEnabled = !busy && _current is null;
         SettingsButton.IsEnabled = !busy;
         StartFocus.IsEnabled = !busy && _current is null && TaskPicker.SelectedItem is TaskAssignment;
+        StartFocus.ToolTip = !_isBusy && _current is null && TaskPicker.SelectedItem is not TaskAssignment
+            ? T("main.focusstart")
+            : null;
         StartBreak.IsEnabled = !busy && _current is null;
         PauseButton.IsEnabled = !busy && _current is not null;
         StopButton.IsEnabled = !busy && _current is not null;
@@ -1513,4 +1531,29 @@ public partial class MainWindow : Window
     }
 
     private string T(string key, params object[] args) => Localization.Get(_settings.Language, key, args);
+}
+
+/// <summary>
+/// Maps the route state machine's icon key (formerly a text glyph) to vector
+/// geometry. Unknown keys fall back to the neutral diamond so a new state can
+/// never render an empty icon.
+/// </summary>
+public sealed class RouteStateIconConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
+    {
+        var key = value as string ?? "";
+        return Geometry.Parse(key switch
+        {
+            "calendar" => "M 4,5 L 12,5 A 1.5,1.5 0 0 1 13.5,6.5 L 13.5,12.5 A 1.5,1.5 0 0 1 12,14 L 4,14 A 1.5,1.5 0 0 1 2.5,12.5 L 2.5,6.5 A 1.5,1.5 0 0 1 4,5 Z M 2.5,8 L 13.5,8 M 5.5,3 L 5.5,6 M 10.5,3 L 10.5,6 M 5.5,10.5 L 7.5,12.5 L 10.5,9.5",
+            "list" => "M 3,4.5 L 13,4.5 M 3,8 L 10.5,8 M 3,11.5 L 13,11.5 M 11.2,10.2 L 12.4,11.5 L 14.4,9",
+            "history" => "M 13.25,8 A 5.25,5.25 0 1 1 8,2.75 M 8,0.75 L 8,2.75 M 8,2.75 L 10,4.75 M 8,5.25 L 8,8 L 10.25,9.25",
+            "diamond" => "M 8,1.75 L 14.25,8 L 8,14.25 L 1.75,8 Z M 8,5.5 L 10.5,8 L 8,10.5 L 5.5,8 Z",
+            "gear" => "M 9.5,8 A 1.5,1.5 0 1 1 6.5,8 A 1.5,1.5 0 1 1 9.5,8 Z M 13.1,8 C 13.1,8.45 13.05,8.9 12.95,9.3 L 14.55,10.2 L 13.25,12.45 L 11.6,11.75 C 10.95,12.35 10.2,12.8 9.35,13.05 L 9.2,14.85 L 6.8,14.85 L 6.65,13.05 C 5.8,12.8 5.05,12.35 4.4,11.75 L 2.75,12.45 L 1.45,10.2 L 3.05,9.3 C 2.95,8.9 2.9,8.45 2.9,8 C 2.9,7.55 2.95,7.1 3.05,6.7 L 1.45,5.8 L 2.75,3.55 L 4.4,4.25 C 5.05,3.65 5.8,3.2 6.65,2.95 L 6.8,1.15 L 9.2,1.15 L 9.35,2.95 C 10.2,3.2 10.95,3.65 11.6,4.25 L 13.25,3.55 L 14.55,5.8 L 12.95,6.7 C 13.05,7.1 13.1,7.55 13.1,8 Z",
+            _ => "M 8,1.75 L 14.25,8 L 8,14.25 L 1.75,8 Z"
+        });
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
 }

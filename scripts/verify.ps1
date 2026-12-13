@@ -112,9 +112,9 @@ if ($Tier -ge 1) {
 }
 
 if ($Tier -ge 2) {
-    Invoke-Step -Name 'unit-tests (without expected red)' -Command 'dotnet test Tests --filter FullyQualifiedName!~ProvisionerTargetSchemaTests!~DependencyDirectionTests' -Action {
+    Invoke-Step -Name 'unit-tests (without expected red)' -Command 'dotnet test Tests --filter FullyQualifiedName!~ProvisionerTargetSchemaTests' -Action {
         dotnet test tests/NotionPomodoro.Tests/NotionPomodoro.Tests.csproj -c Release --nologo --no-build `
-            --filter 'FullyQualifiedName!~ProvisionerTargetSchemaTests&FullyQualifiedName!~DependencyDirectionTests' `
+            --filter 'FullyQualifiedName!~ProvisionerTargetSchemaTests' `
             --logger 'trx;LogFileName=unit.trx' --results-directory artifacts/trx | Out-Host
     }
 
@@ -125,11 +125,6 @@ if ($Tier -ge 2) {
     Invoke-Step -Name 'target-schema-tests (expected red)' -Command 'dotnet test Tests --filter ProvisionerTargetSchemaTests' -ExpectRed -Action {
         dotnet test tests/NotionPomodoro.Tests/NotionPomodoro.Tests.csproj -c Release --nologo --no-build `
             --filter 'FullyQualifiedName~ProvisionerTargetSchemaTests' | Out-Host
-    }
-
-    Invoke-Step -Name 'dependency-direction (expected red, unused using in Application/Abstractions/OfflineData.cs)' -Command 'dotnet test Tests --filter DependencyDirectionTests' -ExpectRed -Action {
-        dotnet test tests/NotionPomodoro.Tests/NotionPomodoro.Tests.csproj -c Release --nologo --no-build `
-            --filter 'FullyQualifiedName~DependencyDirectionTests' | Out-Host
     }
 }
 

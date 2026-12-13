@@ -3,6 +3,7 @@ using Microsoft.Win32;
 using NotionPomodoro.Application.UseCases.Workspace;
 using NotionPomodoro.Design;
 using NotionPomodoro.Infrastructure.Notion;
+using NotionPomodoro.Infrastructure.Observability;
 using NotionPomodoro.Infrastructure.Storage;
 using NotionPomodoro.Presentation.ViewModels;
 
@@ -10,6 +11,8 @@ namespace NotionPomodoro;
 
 public partial class App : global::System.Windows.Application
 {
+    private LangfuseTracing? _langfuseTracing;
+
     /// <summary>Application-wide theme service. Wired once at startup.</summary>
     public static ThemeService Theme { get; private set; } = null!;
 
@@ -58,6 +61,7 @@ public partial class App : global::System.Windows.Application
         };
 
         var dataProtector = new WindowsDpapiDataProtector();
+        _langfuseTracing = LangfuseTracing.TryCreateFromEnvironment();
         var settingsStore = new SettingsStore(dataProtector);
         var timeProvider = TimeProvider.System;
         var notionClientFactory = new NotionWorkspaceClientFactory();
@@ -78,5 +82,11 @@ public partial class App : global::System.Windows.Application
                 MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _langfuseTracing?.Dispose();
+        base.OnExit(e);
     }
 }

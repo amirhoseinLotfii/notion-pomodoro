@@ -55,6 +55,8 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
             saveCheckpoint(manifest.Copy());
         }
 
+        await VerifyDestinationParentAsync(token, manifest.ProvisionParentPageId, cancellationToken);
+
         foreach (var name in CoreNames)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -112,9 +114,10 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
     {
         var spec = GetDatabaseSpec(name);
         var marker = GetMarker(manifest, name);
+        var parent = ParentPayload(manifest.ProvisionParentPageId);
         var body = new Dictionary<string, object?>
         {
-            ["parent"] = new { type = "workspace", workspace = true },
+            ["parent"] = parent,
             ["title"] = new[] { new { type = "text", text = new { content = spec.Title } } },
             ["description"] = new[] { new { type = "text", text = new { content = marker } } },
             ["is_inline"] = false,
@@ -173,6 +176,7 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
             throw new InvalidOperationException("Notion did not return the parent database for the recovered data source.");
         var databaseId = parentDatabaseId.GetString()!;
         using var database = await SendAsync(token, HttpMethod.Get, $"databases/{databaseId}", null, cancellationToken);
+        AssertDatabaseUnderDestination(database.RootElement, manifest.ProvisionParentPageId);
         var dataSources = database.RootElement.GetProperty("data_sources");
         if (dataSources.ValueKind != JsonValueKind.Array || dataSources.GetArrayLength() != 1 ||
             !string.Equals(RequiredId(dataSources[0], "id"), dataSourceId, StringComparison.Ordinal))
@@ -244,6 +248,12 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
                     throw new InvalidOperationException($"Notion did not confirm the required '{property.Key}' property on '{name}'.");
             }
 
+            if (ScopedParentPageId(manifest.ProvisionParentPageId) is not null)
+            {
+                using var database = await SendAsync(token, HttpMethod.Get, $"databases/{databaseId}", null, cancellationToken);
+                AssertDatabaseUnderDestination(database.RootElement, manifest.ProvisionParentPageId);
+            }
+
             foreach (var relation in GetRelations().Where(item => item.Source == name))
             {
                 if (!properties.TryGetProperty(relation.Name, out var actual) || !RelationTargets(actual, manifest.DataSourceIds[relation.Target]))
@@ -295,6 +305,63 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         !string.IsNullOrWhiteSpace(value.GetString())
             ? value.GetString()!
             : throw new InvalidOperationException($"Notion did not return '{property}'.");
+
+    // Destination scope helpers: when the configured parent page ID is present,
+    // every database is created under that page and every verify/recovery step
+    // re-checks the parent before touching anything. Root provisioning keeps the
+    // existing workspace-scoped behavior unchanged.
+    internal static string? ScopedParentPageId(string? configuredParentPageId)
+    {
+        if (string.IsNullOrWhiteSpace(configuredParentPageId)) return null;
+        return NormalizePageId(configuredParentPageId);
+    }
+
+    internal static object ParentPayload(string? configuredParentPageId)
+    {
+        var scopedParent = ScopedParentPageId(configuredParentPageId);
+        return scopedParent is null
+            ? new { type = "workspace", workspace = true }
+            : new { type = "page_id", page_id = scopedParent };
+    }
+
+    private static void AssertDatabaseUnderDestination(JsonElement database, string? configuredParentPageId)
+    {
+        var scopedParent = ScopedParentPageId(configuredParentPageId);
+        if (scopedParent is null) return;
+        if (!database.TryGetProperty("parent", out var parent) ||
+            !parent.TryGetProperty("type", out var parentType) || parentType.GetString() != "page_id" ||
+            !parent.TryGetProperty("page_id", out var parentPage) ||
+            !string.Equals(parentPage.GetString(), scopedParent, StringComparison.Ordinal))
+            throw new InvalidOperationException("A Notion database is not under the configured destination parent page. Setup stopped to prevent writing outside the approved destination.");
+    }
+
+    private static string NormalizePageId(string pageId)
+    {
+        var compact = pageId.Trim().Replace("-", "").ToLowerInvariant();
+        if (compact.Length != 32 || !compact.All(Uri.IsHexDigit))
+            throw new InvalidOperationException("The configured Notion destination parent page ID is invalid. Setup stopped without creating anything.");
+        return $"{compact[..8]}-{compact[8..12]}-{compact[12..16]}-{compact[16..20]}-{compact[20..]}";
+    }
+
+    private async Task<string> VerifyDestinationParentAsync(
+        string token,
+        string? configuredParentPageId,
+        CancellationToken cancellationToken)
+    {
+        var scopedParent = ScopedParentPageId(configuredParentPageId);
+        if (scopedParent is null) return "";
+        try
+        {
+            using var page = await SendAsync(token, HttpMethod.Get, $"pages/{scopedParent}", null, cancellationToken);
+            if (!string.Equals(RequiredId(page.RootElement, "id"), scopedParent, StringComparison.Ordinal))
+                throw new InvalidOperationException("The configured destination parent page did not confirm its identity. Setup stopped without creating anything.");
+        }
+        catch (HttpRequestException)
+        {
+            throw new InvalidOperationException("The configured destination parent page is not accessible with the current connection. Setup stopped without creating anything.");
+        }
+        return scopedParent;
+    }
 
     private static string ReadRichText(JsonElement item, string property)
     {
@@ -408,6 +475,8 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
             saveCheckpoint(manifest.Copy());
         }
 
+        await VerifyDestinationParentAsync(token, manifest.ProvisionParentPageId, cancellationToken);
+
         if (!string.IsNullOrWhiteSpace(manifest.PendingSourceName))
         {
             var recoveredSource = await FindPendingSchemaSourceAsync(token, schema, manifest, manifest.PendingSourceName, cancellationToken);
@@ -502,7 +571,7 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
     {
         var body = new Dictionary<string, object?>
         {
-            ["parent"] = new { type = "workspace", workspace = true },
+            ["parent"] = ParentPayload(manifest.ProvisionParentPageId),
             ["title"] = new[] { new { type = "text", text = new { content = name } } },
             ["description"] = new[] { new { type = "text", text = new { content = SchemaMarkerFor(schema, manifest, name) } } },
             ["is_inline"] = false,
@@ -559,7 +628,10 @@ public sealed class NotionWorkspaceProvisioner : INotionWorkspaceProvisioner, ID
         if (!match.Value.TryGetProperty("parent", out var parent) ||
             !parent.TryGetProperty("database_id", out var parentDatabaseId) || parentDatabaseId.ValueKind != JsonValueKind.String)
             throw new InvalidOperationException("Notion did not return the parent database for the recovered data source.");
-        return (parentDatabaseId.GetString()!, dataSourceId);
+        var databaseId = parentDatabaseId.GetString()!;
+        using var database = await SendAsync(token, HttpMethod.Get, $"databases/{databaseId}", null, cancellationToken);
+        AssertDatabaseUnderDestination(database.RootElement, manifest.ProvisionParentPageId);
+        return (databaseId, dataSourceId);
     }
 
     private async Task EnsureSchemaRelationAsync(

@@ -113,6 +113,10 @@ public sealed class NotionWorkspaceManifest
     public string GoogleSubject { get; set; } = "";
     public string WorkspaceId { get; set; } = "";
     public string ProvisioningId { get; set; } = "";
+    // Optional destination scope: when set, every provisioned database is created
+    // under this Notion page instead of the workspace root, and provisioning
+    // verifies access to it before the first create (fail-closed).
+    public string ProvisionParentPageId { get; set; } = "";
     public string? PendingDatabaseName { get; set; }
     public string? PendingRelation { get; set; }
     public string? CoreSchemaVersion { get; set; }
@@ -135,6 +139,7 @@ public sealed class NotionWorkspaceManifest
         GoogleSubject = GoogleSubject,
         WorkspaceId = WorkspaceId,
         ProvisioningId = ProvisioningId,
+        ProvisionParentPageId = ProvisionParentPageId,
         PendingDatabaseName = PendingDatabaseName,
         PendingRelation = PendingRelation,
         CoreSchemaVersion = CoreSchemaVersion,
